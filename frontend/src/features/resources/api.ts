@@ -1,12 +1,11 @@
 import { ApiError, request } from "../../shared/api/client";
 import type { DataRow, Region } from "../../shared/api/operations";
 
-export const RESOURCE_SERVICES = ["HCLOUD", "CCS"] as const;
-export type ResourceService = (typeof RESOURCE_SERVICES)[number];
+export type ResourceOptions = { service: string[]; region_code: string[] };
 
 export interface ResourceInput {
   region: number;
-  service: ResourceService;
+  service: string;
   host_count: number;
   vm_count: number | null;
   compute_rack_count: number | null;
@@ -33,6 +32,18 @@ export interface ResourceSaveResponse {
 }
 
 const root = "/api/operations/resources";
+
+export const getResourceOptions = () =>
+  request<ResourceOptions>("GET", `${root}/options/`);
+
+export const createResourceService = (value: string) =>
+  request<{ value: string }>("POST", `${root}/options/`, { kind: "service", value });
+
+export const updateResourceService = (previous: string, value: string) =>
+  request<{ value: string }>("PATCH", `${root}/options/`, { kind: "service", previous, value });
+
+export const deleteResourceService = (value: string) =>
+  request<void>("DELETE", `${root}/options/`, { kind: "service", value });
 
 export const createResource = (
   month: string,
@@ -66,6 +77,15 @@ export const createRegion = (regionName: string, countryCode: string) =>
     region_name: regionName,
     country_code: countryCode,
   });
+
+export const updateRegion = (id: number, regionName: string, countryCode: string) =>
+  request<Region>("PATCH", `/api/db-admin/common/regions/${id}/`, {
+    region_name: regionName,
+    country_code: countryCode,
+  });
+
+export const deleteRegion = (id: number) =>
+  request<void>("DELETE", `/api/db-admin/common/regions/${id}/`);
 
 export function readResourceConflict(error: unknown) {
   if (!(error instanceof ApiError) || error.status !== 409) return null;

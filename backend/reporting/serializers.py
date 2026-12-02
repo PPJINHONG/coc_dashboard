@@ -1,12 +1,17 @@
 from rest_framework import serializers
 
-from .models import Region, StaffMember
+from .models import REGION_CODES, Region, StaffMember
 
 
 class RegionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Region
         fields = ['id', 'region_name', 'country_code']
+
+    def validate_country_code(self, value):
+        if value not in REGION_CODES and value != getattr(self.instance, 'country_code', None):
+            raise serializers.ValidationError('리전 코드는 KR, NA, EU 중에서 선택하세요.')
+        return value
 
 
 class StaffMemberSerializer(serializers.ModelSerializer):

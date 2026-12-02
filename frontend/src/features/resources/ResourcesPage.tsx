@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../shared/api/client";
-import type { Bootstrap, DataRow } from "../../shared/api/operations";
+import type { Bootstrap, DataRow, Region } from "../../shared/api/operations";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import Icon from "../../shared/components/Icon";
 import { errorMessage } from "../../shared/errors";
 import {
   createRegion,
   createResource,
+  createResourceService,
+  deleteRegion,
   deleteResource,
+  deleteResourceService,
+  getResourceOptions,
+  updateRegion,
   updateResource,
+  updateResourceService,
   type ResourceInput,
+  type ResourceOptions,
 } from "./api";
-import ResourceForm, { type ResourceChanges } from "./ResourceForm";
+import ResourceForm, { type ResourceChanges, type ResourceSelection } from "./ResourceForm";
+import ResourceRegistryDialog, { registryLabels, type ResourceRegistryEntry, type ResourceRegistryKind } from "./ResourceRegistryDialog";
 import ResourceTopology from "./ResourceTopology";
 import { areaCode, areaOrder } from "./resourceMetrics";
 
@@ -84,9 +92,15 @@ export default function ResourcesPage({
   const [formDirty, setFormDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [options, setOptions] = useState<ResourceOptions | null>(null);
+  const [optionsError, setOptionsError] = useState("");
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  const [registryDialog, setRegistryDialog] = useState<ResourceRegistryKind | null>(null);
+  const [regions, setRegions] = useState<Region[]>(data.regions);
+  const [selection, setSelection] = useState<ResourceSelection | null>(null);
   const limit = selectedLimit;
   const regionInfo = (id: number | undefined) =>
-    data.regions.find((item) => item.id === id);
+    regions.find((item) => item.id === id);
   const regionName = (id: number | undefined) => regionInfo(id)?.region_name ?? "미등록 리전";
   const serviceName = (value: unknown) => String(value ?? "—");
   const services = [...new Set(rows.map((row) => String(row.service ?? "")).filter(Boolean))]
@@ -104,7 +118,7 @@ export default function ResourcesPage({
       country
         ? rows.filter((row) => groupCode(regionInfo(row.region)?.country_code) === country)
         : rows,
-    [rows, data, country],
+    [rows, regions, country],
   );
   const filtered = useMemo(
     () =>
@@ -141,7 +155,7 @@ export default function ResourcesPage({
                 })) * direction
           );
         }),
-    [countryRows, data, region, service, query, sort, direction],
+    [countryRows, regions, region, service, query, sort, direction],
   );
   const pages = Math.max(1, Math.ceil(filtered.length / limit));
   const currentPage = Math.min(page, pages - 1);
@@ -171,19 +185,33 @@ export default function ResourcesPage({
     [setDirty],
   );
   useEffect(() => () => setDirty(false), [setDirty]);
+  useEffect(() => { setRegions(data.regions); }, [data.regions]);
   useEffect(() => {
     if (!canManage) {
       setEditMode(false);
       setEditor(null);
+      setRegistryDialog(null);
+      setSelection(null);
       setDeleteConfirm(null);
       onFormDirty(false);
     }
   }, [canManage, onFormDirty]);
 
+  useEffect(() => {
+    if (!editMode || !canManage) return;
+    let active = true;
+    setOptionsError("");
+    getResourceOptions()
+      .then(result => { if (active) setOptions(result); })
+      .catch(cause => { if (active) setOptionsError(errorMessage(cause)); });
+    return () => { active = false; };
+  }, [editMode, canManage, optionsAttempt]);
+
   function discardEditor() {
     if (saving) return false;
     if (formDirty && !window.confirm("입력 중인 내용을 취소하시겠습니까?")) return false;
     setEditor(null);
+    setSelection(null);
     onFormDirty(false);
     setError("");
     return true;
@@ -197,6 +225,7 @@ export default function ResourcesPage({
     if (!discardEditor()) return;
     setDeleteConfirm(null);
     setEditMode(false);
+    setOptions(null);
   }
 
   async function saveResource(
@@ -214,6 +243,7 @@ export default function ResourcesPage({
         resetFilters();
       }
       setEditor(null);
+      setSelection(null);
       setDeleteConfirm(null);
       onFormDirty(false);
       try {
@@ -227,16 +257,49 @@ export default function ResourcesPage({
     }
   }
 
-  async function registerRegion(name: string, countryCode: string) {
+  async function changeRegistry(kind: ResourceRegistryKind, entry: ResourceRegistryEntry | null, next?: { value: string; code: string }) {
     setPageBusy(true);
     try {
-      const registered = await createRegion(name, countryCode);
+      if (kind === "region") {
+        if (next) {
+          const saved = entry
+            ? await updateRegion(Number(entry.id), next.value, next.code)
+            : await createRegion(next.value, next.code);
+          setRegions(current => entry
+            ? current.map(item => item.id === saved.id ? saved : item)
+            : [...current, saved]);
+          if (!entry && editor) setSelection({ field: "region", value: saved.id });
+        } else if (entry) {
+          await deleteRegion(Number(entry.id));
+          setRegions(current => current.filter(item => item.id !== entry.id));
+          setRegion(current => current === String(entry.id) ? "" : current);
+        }
+      } else {
+        const previous = entry?.value;
+        let value = "";
+        if (next) {
+          const saved = previous === undefined
+            ? await createResourceService(next.value)
+            : await updateResourceService(previous, next.value);
+          value = saved.value;
+        } else if (previous !== undefined) {
+          await deleteResourceService(previous);
+        }
+        setOptions(current => {
+          if (!current) return current;
+          const options = current.service;
+          const updated = previous === undefined ? [...options, value] :
+            options.flatMap(item => item === previous ? (value ? [value] : []) : [item]);
+          return { ...current, service: [...new Set(updated)] };
+        });
+        if (editor) setSelection({ field: "service", value, previous });
+        if (previous !== undefined) setService(current => current === previous ? value : current);
+      }
       try {
         await refresh();
       } catch {
-        // 서버가 반환한 리전을 편집 폼에서 즉시 선택할 수 있습니다.
+        setError("변경은 완료했지만 자원 목록을 갱신하지 못했습니다. 새로고침해 주세요.");
       }
-      return registered;
     } finally {
       setPageBusy(false);
     }
@@ -283,6 +346,20 @@ export default function ResourcesPage({
         </div>
       </header>
       {error && !editor && <ErrorMessage message={error} />}
+      {editMode && optionsError && <div className="resource-conflict-actions">
+        <ErrorMessage message={optionsError} />
+        <button type="button" className="btn btn-sm" onClick={() => setOptionsAttempt(value => value + 1)}>선택 목록 다시 불러오기</button>
+      </div>}
+      {canManage && registryDialog && options && <ResourceRegistryDialog
+        kind={registryDialog}
+        codes={options.region_code}
+        entries={registryDialog === "region"
+          ? regions.map(item => ({ id: item.id, value: item.region_name, code: item.country_code }))
+          : options.service.map(value => ({ id: value, value }))}
+        onClose={() => setRegistryDialog(null)}
+        onSave={(entry, value, code) => changeRegistry(registryDialog, entry, { value, code })}
+        onDelete={(entry) => changeRegistry(registryDialog, entry)}
+      />}
       <div
         className="inventory-country-tabs resource-country-tabs"
         role="group"
@@ -331,11 +408,11 @@ export default function ResourcesPage({
           <div className="inventory-toolbar">
             {canManage && (
               <div className="resource-edit-mode-controls">
-                {editMode && (
+                {editMode && (<>
                   <button
                     type="button"
                     className="btn btn-sm"
-                    disabled={Boolean(editor) || saving || loading}
+                    disabled={Boolean(editor) || saving || loading || !options}
                     onClick={() => {
                       setEditor("new");
                       setDeleteConfirm(null);
@@ -344,7 +421,13 @@ export default function ResourcesPage({
                   >
                     ＋ 행 추가
                   </button>
-                )}
+                  {(["region", "service"] as const).map(kind => (
+                    <button key={kind} type="button" className="btn btn-sm"
+                      disabled={saving || loading || !options} onClick={() => setRegistryDialog(kind)}>
+                      {registryLabels[kind]} 관리
+                    </button>
+                  ))}
+                </>)}
                 <button
                   type="button"
                   className={`btn btn-sm${editMode ? " btn-primary" : ""}`}
@@ -387,7 +470,7 @@ export default function ResourcesPage({
                   }}
                 >
                   <option value="">전체 리전</option>
-                  {data.regions
+                  {regions
                     .filter((item) => !country || groupCode(item.country_code) === country)
                     .map((item) => (
                       <option key={item.id} value={item.id}>
@@ -496,12 +579,13 @@ export default function ResourcesPage({
                 <ResourceForm
                   key={editor === "new" ? "new" : String(editor.id)}
                   row={editor === "new" ? null : editor}
-                  data={data}
+                  regions={regions}
+                  services={options?.service ?? []}
+                  selection={selection}
                   month={month}
                   busy={saving}
                   loading={loading}
                   onSubmit={saveResource}
-                  onCreateRegion={registerRegion}
                   onCancel={closeEditor}
                   onDirty={onFormDirty}
                 />

@@ -83,7 +83,7 @@ def test_current_resource_columns_and_unique_constraint(db):
     assert 'service_code' not in infra_columns
     assert not {'zone_name', 'storage_rack_count', 'environment_name'} & infra_columns
     assert constraints['unique_monthly_resource_service']['columns'] == ['period_month', 'region_id', 'service']
-    assert constraints['resource_valid_service']['columns'] == ['service']
+    assert 'resource_valid_service' not in constraints
     assert 'unique_current_resource_service' not in constraints
     assert 'unique_current_resource_environment' not in constraints
 
@@ -294,3 +294,86 @@ def test_resource_delete_requires_recognizing_changes_to_that_row(client, base):
     assert client.delete(
         url, {'month': month, 'updated_at': updated.data['row']['updated_at']}, format='json',
     ).status_code == 200
+
+
+def test_admin_registers_services_for_resource_rows(client, base):
+    options_url = ROOT + 'resources/options/'
+    assert client.get(options_url).data == {'service': ['HCLOUD', 'CCS'], 'region_code': ['KR', 'NA', 'EU']}
+
+    assert client.post(options_url, {'kind': 'service', 'value': 'hcloud'}, format='json').status_code == 400
+
+    new_service = 'Platform Ops'
+    assert client.post(ROOT + 'resources/', resource(service=new_service), format='json').status_code == 400
+    assert client.post(options_url, {'kind': 'service', 'value': new_service}, format='json').status_code == 201
+    assert client.post(options_url, {'kind': 'service', 'value': 'platform ops'}, format='json').status_code == 400
+    region = client.post(ADMIN + 'common/regions/', {'region_name': '신규 리전', 'country_code': 'NA'}, format='json')
+    assert region.status_code == 201
+    assert new_service in client.get(options_url).data['service']
+    created = client.post(ROOT + 'resources/', {
+        **resource(region=region.data['id'], service=new_service), 'month': '2026-11',
+    }, format='json')
+    assert created.status_code == 201 and created.data['row']['service'] == new_service
+    assert client.patch(
+        ROOT + f"resources/{created.data['row']['id']}/",
+        {'month': '2026-11', 'service': 'CCS', 'original': {'service': new_service}}, format='json',
+    ).status_code == 200
+
+    client.force_login(get_user_model().objects.create_user(username='option-reader'))
+    assert client.get(options_url).status_code == 403
+    assert client.post(options_url, {'kind': 'service', 'value': 'Unauthorized'}, format='json').status_code == 403
+
+
+def test_registry_edits_keep_references_and_delete_only_unused_options(client, base):
+    options = ROOT + 'resources/options/'
+
+    def register(kind, value):
+        assert client.post(options, {'kind': kind, 'value': value}, format='json').status_code == 201
+
+    def rename(kind, previous, value):
+        return client.patch(options, {'kind': kind, 'previous': previous, 'value': value}, format='json')
+
+    def remove(kind, value):
+        return client.delete(options, {'kind': kind, 'value': value}, format='json')
+
+    register('service', 'Compute QA')
+    region = client.post(ADMIN + 'common/regions/', {'region_name': 'QA 리전', 'country_code': 'NA'}, format='json').data
+    row = client.post(ROOT + 'resources/', {
+        **resource(region=region['id'], service='Compute QA'), 'month': '2026-11',
+    }, format='json').data['row']
+
+    assert rename('service', 'Compute QA', 'Compute Ops').status_code == 200
+    saved = InfrastructureResource.objects.get(pk=row['id'])
+    assert (saved.service, saved.region.country_code, saved.host_count) == ('Compute Ops', 'NA', row['host_count'])
+    assert remove('service', 'Compute Ops').status_code == 400
+    assert remove('service', 'CCS').status_code == 204
+    assert 'CCS' not in client.get(options).data['service']
+    assert client.post(ROOT + 'resources/', resource(service='CCS'), format='json').status_code == 400
+
+    region_url = ADMIN + f"common/regions/{region['id']}/"
+    assert client.patch(region_url, {'region_name': '수정된 QA'}, format='json').status_code == 200
+    assert client.delete(region_url).status_code == 400
+    revision = client.get(ROOT + 'current/?month=2026-11').data['revision']
+    assert client.delete(ROOT + f"resources/{row['id']}/", {'month': '2026-11', 'revision': revision}, format='json').status_code == 200
+    assert client.delete(region_url).status_code == 204
+    assert remove('service', 'Compute Ops').status_code == 204
+
+
+def test_region_codes_are_fixed_without_rewriting_legacy_regions(client):
+    options_url = ROOT + 'resources/options/'
+    for method in ('post', 'patch', 'delete'):
+        response = getattr(client, method)(options_url, {
+            'kind': 'region_code', 'value': 'AP-1', 'previous': 'KR',
+        }, format='json')
+        assert response.status_code == 400
+
+    regions_url = ADMIN + 'common/regions/'
+    assert client.post(regions_url, {'region_name': '미지원', 'country_code': 'AP-1'}, format='json').status_code == 400
+    assert client.post(regions_url, {'region_name': '신규 CN', 'country_code': 'CN'}, format='json').status_code == 400
+    legacy = Region.objects.create(id=102, region_name='기존 리전', country_code='CN')
+    url = f'{regions_url}{legacy.pk}/'
+    assert client.patch(url, {'region_name': '기존 리전 수정', 'country_code': 'CN'}, format='json').status_code == 200
+    legacy.refresh_from_db()
+    assert legacy.country_code == 'CN'
+    assert client.patch(url, {'country_code': 'AP-1'}, format='json').status_code == 400
+    for code in ('KR', 'NA', 'EU'):
+        assert client.patch(url, {'country_code': code}, format='json').status_code == 200

@@ -8,6 +8,8 @@ from django.db.models import Case, Q, Value, When
 
 from .months import current_month
 
+REGION_CODES = ('KR', 'NA', 'EU')
+
 # 전체 리전(내수·유럽·북미)은 국가 코드에서 DB가 자동 계산합니다. 아직 화면·API에서는 사용하지 않습니다.
 GLOBAL_REGION_EXPRESSION = Case(
     When(country_code__in=['KR', 'CN'], then=Value('내수')),
