@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from core.roles import is_admin, record_activity
 from reporting.history import capture_history
 from reporting.services import bump, check_revision, lock_state, record_log
-from .calendar_views import StaffView
+from .overview_views import StaffView
 from .models import StaffAssignment, StaffChoice, StaffColumn
 from .items import RESERVED_LABELS, choice_rows, column_order, item_catalog, save_base_positions
 

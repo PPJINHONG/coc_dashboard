@@ -2,6 +2,8 @@ import mimetypes
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Count, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -20,8 +22,8 @@ from reporting.months import request_month
 from reporting.services import bump, lock_state, record_log
 from reporting.history import capture_history
 
-from .models import RegionalRequest, RegionalRequestImage
-from .serializers import RegionalRequestImageSerializer, RegionalRequestSerializer
+from .models import RegionalRequest, RegionalRequestComment, RegionalRequestImage
+from .serializers import RegionalRequestCommentSerializer, RegionalRequestImageSerializer, RegionalRequestSerializer
 
 
 ASSIGNMENT_FIELDS = {"status", "assignee_regions", "assignee_name"}
@@ -34,7 +36,17 @@ CONTENT_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "GIF": "image/gif", "
 
 
 def request_queryset():
-    return RegionalRequest.objects.select_related("author").prefetch_related("images")
+    comment_count = (
+        RegionalRequestComment.objects.filter(request_id=OuterRef("pk"))
+        .order_by()
+        .values("request_id")
+        .annotate(total=Count("pk"))
+        .values("total")
+    )
+    return (
+        RegionalRequest.objects.select_related("author").prefetch_related("images")
+        .annotate(comment_count=Coalesce(Subquery(comment_count), 0))
+    )
 
 
 def image_ids(serializer):
@@ -106,7 +118,7 @@ class RegionalRequestListCreateView(APIView):
         if region:
             if region not in RegionalRequest.ASSIGNEE_REGION_CHOICES:
                 raise ValidationError({"region": ["리전은 KR, NA, EU 중에서 선택하세요."]})
-            tickets = [ticket for ticket in tickets if ticket.region == region]
+            tickets = [ticket for ticket in tickets if region in ticket.assignee_regions]
         now = timezone.now()
         tickets.sort(key=lambda ticket: (abs((ticket.schedule_start - now).total_seconds()), ticket.schedule_start, ticket.pk))
         return Response(RegionalRequestSerializer(tickets, many=True, context={"request": request}).data)
@@ -189,6 +201,29 @@ class RegionalRequestDetailView(APIView):
         record_log(request, "regional_requests", "delete", f"요청작업 삭제 · {title}", before=before, month=period_month)
         record_activity(request, "delete", f"권역 요청작업 #{pk} 삭제: {title}", "regional_request", pk, before=before)
         return Response({"revision": state.revision})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class RegionalRequestCommentsView(APIView):
+    permission_classes = [CanWrite]
+
+    def get(self, request, pk):
+        ticket = get_object_or_404(RegionalRequest, pk=pk)
+        return Response(RegionalRequestCommentSerializer(ticket.comments.all(), many=True).data)
+
+    @transaction.atomic
+    def post(self, request, pk):
+        serializer = RegionalRequestCommentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        state = lock_state()
+        ticket = get_object_or_404(RegionalRequest, pk=pk)
+        capture_history(request, "regional_requests")
+        comment = serializer.save(request=ticket, author_name=display_name(request.user))
+        bump(state)
+        summary = f"요청작업 코멘트 등록 · {ticket.title}"
+        record_log(request, "regional_requests", "create", summary, after=serializer.data, month=ticket.period_month)
+        record_activity(request, "create", summary, "regional_request_comment", comment.pk, after=serializer.data)
+        return Response({"comment": serializer.data, "comment_count": ticket.comments.count()}, status=status.HTTP_201_CREATED)
 
 
 @method_decorator(csrf_protect, name="dispatch")

@@ -10,7 +10,7 @@ from rest_framework import serializers
 from core.regional_time import REGION_ZONES, regional_instant
 from core.roles import can_write, is_admin
 
-from .models import RegionalRequest, RegionalRequestImage
+from .models import RegionalRequest, RegionalRequestComment, RegionalRequestImage
 
 
 TIMEZONES = {
@@ -88,6 +88,16 @@ class RegionalRequestImageSerializer(serializers.ModelSerializer):
         return f"/api/operations/regional_requests/images/{obj.pk}/"
 
 
+class RegionalRequestCommentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RegionalRequestComment
+        fields = ["id", "author_name", "content", "created_at"]
+        read_only_fields = ["id", "author_name", "created_at"]
+        extra_kwargs = {
+            "content": {"error_messages": {"blank": "코멘트를 입력하세요.", "max_length": "코멘트는 2,000자까지 입력할 수 있습니다."}},
+        }
+
+
 class RegionalRequestSerializer(serializers.ModelSerializer):
     month = serializers.SerializerMethodField()
     region_name = serializers.CharField(source="get_region_display", read_only=True)
@@ -99,6 +109,7 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     timezone_label = serializers.CharField(source="get_schedule_timezone_display", read_only=True)
     images = RegionalRequestImageSerializer(many=True, read_only=True)
+    comment_count = serializers.IntegerField(read_only=True)
     can_edit_content = serializers.SerializerMethodField()
     can_update_assignment = serializers.SerializerMethodField()
     can_delete = serializers.SerializerMethodField()
@@ -110,7 +121,7 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
             "requested_at", "schedule_timezone", "timezone_label", "schedule_start", "schedule_end",
             "schedule_start_local", "schedule_end_local", "schedule_start_display", "schedule_end_display",
             "status", "status_label", "assignee_schedules", "assignee_regions", "assignee_name", "author_name",
-            "images", "can_edit_content", "can_update_assignment", "can_delete", "updated_at",
+            "images", "comment_count", "can_edit_content", "can_update_assignment", "can_delete", "updated_at",
         ]
         read_only_fields = [
             "id", "requested_at", "schedule_start", "schedule_end", "schedule_timezone", "author_name", "updated_at",
@@ -162,7 +173,7 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
     def validate_requester(self, value):
         value = value.strip()
         if not value:
-            raise serializers.ValidationError("Requester를 입력하세요.")
+            raise serializers.ValidationError("요청자를 입력하세요.")
         return value
 
     def validate_content_html(self, value):

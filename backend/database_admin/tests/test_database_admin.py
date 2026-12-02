@@ -41,7 +41,7 @@ def test_anonymous_and_non_admin_cannot_access_even_in_development(path):
 @pytest.mark.django_db
 def test_catalog_only_lists_website_tables_and_raw_data_is_readonly(client):
     names = {table['name'] for table in client.get(ROOT).data['tables']}
-    assert names == {'auth_user', 'account_security', 'ops_regions', 'ops_staff_members', 'infra_resources', 'ops_staff_assignments', 'ops_staff_calendar_events', 'ops_staff_responsibilities', 'ops_staff_choices', 'ops_staff_columns', 'ops_staff_headcount_records', 'ops_regional_notices', 'ops_regional_requests', 'ops_regional_request_images', 'ops_regional_handovers', 'ops_regional_handover_images', 'user_activity_logs'}
+    assert names == {'auth_user', 'account_security', 'ops_regions', 'ops_staff_members', 'infra_resources', 'ops_staff_assignments', 'ops_staff_responsibilities', 'ops_staff_choices', 'ops_staff_columns', 'ops_staff_headcount_records', 'ops_regional_notices', 'ops_regional_requests', 'ops_regional_request_images', 'ops_regional_request_comments', 'ops_regional_handovers', 'ops_regional_handover_images', 'ops_work_results', 'user_activity_logs'}
     assert 'ops_services' not in connection.introspection.table_names()
     assert 'services' not in client.get('/api/operations/bootstrap/').data
     assert client.post(ROOT + 'common/services/', {'service_code': 'NEW', 'service_name': '새 서비스'}, format='json').status_code == 400

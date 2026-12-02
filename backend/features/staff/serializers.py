@@ -5,16 +5,15 @@ from rest_framework import serializers
 
 from reporting.serializers import RowSerializer
 
-from .models import StaffAssignment, StaffCalendarEvent, StaffResponsibility
-from .permissions import can_edit_person, can_manage_person, owns_profile
+from .models import StaffAssignment, StaffResponsibility
+from .permissions import can_edit_person, can_manage_person
 from .items import validate_custom_values
 from .dates import DATE_LABELS, validate_staff_dates
 from core.roles import is_admin, user_role, staff_edit_countries
 
 
-EDIT_FIELDS = ['country_code', 'job_title', 'job_description', 'pc_ip', 'autoever_account', 'z_account',
-               'account', *DATE_LABELS, 'custom_values']
-SELF_FIELDS = {'staff_name', 'job_description', 'pc_ip', 'autoever_account', 'z_account', 'custom_values'}
+EDIT_FIELDS = ['country_code', 'job_title', 'account', *DATE_LABELS, 'custom_values']
+SELF_FIELDS = {'staff_name', 'custom_values'}
 TIMEZONES = {'KR': 'Asia/Seoul', 'NA': 'America/Los_Angeles', 'EU': 'Europe/Berlin'}
 DOMAINS = {'KR': '내수', 'NA': '북미', 'EU': '유럽'}
 
@@ -61,8 +60,8 @@ class StaffSerializer(RowSerializer):
 
     class Meta(RowSerializer.Meta):
         model = StaffAssignment
-        fields = ['id', 'country_code', 'staff', 'staff_name', 'job_title', 'job_description',
-                  'pc_ip', 'autoever_account', 'z_account', 'can_edit', 'can_manage', 'account', 'account_name',
+        fields = ['id', 'country_code', 'staff', 'staff_name', 'job_title',
+                  'can_edit', 'can_manage', 'account', 'account_name',
                   *DATE_LABELS, 'global_region', 'employment_status', 'current_status',
                   'work_status', 'status_detail', 'custom_values', 'is_site_representative', 'display_role', 'can_set_site_representative']
 
@@ -106,20 +105,17 @@ class StaffSerializer(RowSerializer):
         return DOMAINS[obj.country_code]
 
     def get_employment_status(self, obj):
-        return 'retired' if obj.resignation_date and obj.resignation_date < local_today(obj.country_code) else 'employed'
+        return 'retired' if obj.resignation_date and obj.resignation_date < local_today('KR') else 'employed'
 
     def work_state(self, obj):
         """권역 현지 날짜·시각과 권역 근무 시간으로 계산한 상태. 실제 출퇴근 기록이 아니라 근무 시간표 기준입니다."""
         cache = self.context.setdefault('_work_states', {})
         if obj.pk not in cache:
             today = local_today(obj.country_code)
-            event = next((item for item in obj.calendar_events.all() if item.start_date <= today <= item.end_date), None)
             if self.get_employment_status(obj) == 'retired':
                 state = ('retired', '퇴사', f'{obj.resignation_date} 퇴사')
             elif obj.deployment_date and obj.deployment_date > today:
                 state = ('planned', '투입 예정', f'{obj.deployment_date} 업무 투입')
-            elif event:
-                state = ('leave', event.get_kind_display(), f'{event.get_kind_display()} · {event.start_date} ~ {event.end_date}')
             else:
                 if '_hours' not in self.context:
                     self.context['_hours'] = {row.country_code: (row.work_start, row.work_end) for row in StaffResponsibility.objects.all()}
@@ -172,28 +168,6 @@ class StaffEditSerializer(RowSerializer):
         validate_staff_dates(attrs, instance)
         if 'custom_values' in attrs:
             attrs['custom_values'] = validate_custom_values(attrs['custom_values'], instance)
-        return attrs
-
-
-class CalendarSerializer(serializers.ModelSerializer):
-    staff_name = serializers.CharField(source='assignment.staff.staff_name', read_only=True)
-    country_code = serializers.CharField(source='assignment.country_code', read_only=True)
-    can_edit = serializers.SerializerMethodField()
-
-    class Meta:
-        model = StaffCalendarEvent
-        fields = ['id', 'assignment', 'staff_name', 'country_code', 'kind', 'title', 'start_date', 'end_date', 'updated_at', 'can_edit']
-        read_only_fields = ['id', 'assignment', 'country_code', 'updated_at', 'can_edit']
-
-    def get_can_edit(self, obj):
-        request = self.context.get('request')
-        return bool(request and owns_profile(request.user, obj.assignment))
-
-    def validate(self, attrs):
-        start = attrs.get('start_date', getattr(self.instance, 'start_date', None))
-        end = attrs.get('end_date', getattr(self.instance, 'end_date', None))
-        if start and end and start > end:
-            raise serializers.ValidationError('종료일은 시작일보다 빠를 수 없습니다.')
         return attrs
 
 

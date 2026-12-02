@@ -25,6 +25,7 @@ const TABS = [HOME, ...FEATURES];
 const isManagementTab = (id: string) => Boolean(FEATURES.find((item) => item.id === id)?.management || TABS.find((item) => item.id === id)?.adminOnly);
 
 const canAccessTab = (id: string, user: User | null) => {
+  if (user?.role === "readonly") return id === "new_report";
   const item = FEATURES.find((feature) => feature.id === id);
   if (item?.management && !user?.is_staff) return false;
   if (item?.adminOnly && !user?.is_staff) return false;
@@ -59,14 +60,16 @@ const DEFAULT_PREFERENCE: NavigationPreference = {
 /** 로그인 후 공통 뼈대: 사이드바·상단바·탭 이동·저장 전 이동 확인. 기능 화면은 각 feature.tsx의 Page가 그립니다. */
 export default function AppShell() {
   const { user, logout } = useAuth();
-  const [tab, setTab] = useState<string>(initialTab);
+  const reportOnly = user?.role === "readonly";
+  const [tab, setTab] = useState<string>(() => reportOnly ? "new_report" : initialTab());
   const [view, setView] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("view") ?? "");
   const [data, setData] = useState<Bootstrap | null>(null),
     [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [preference, setPreference] = useState(DEFAULT_PREFERENCE);
   const [loading, setLoading] = useState(true),
-    [busy, setBusy] = useState(false),
-    [preferenceBusy, setPreferenceBusy] = useState(false);
+    [busy, setBusy] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [managementExpanded, setManagementExpanded] = useState(true);
   const [dirty, setDirty] = useState(false),
     [error, setError] = useState<string | null>(null);
   const [adminLogin, setAdminLogin] = useState(false),
@@ -85,7 +88,7 @@ export default function AppShell() {
   }, []);
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.bootstrap(), api.snapshot(monthRef.current), api.navigationPreference()])
+    Promise.all([api.bootstrap(), api.snapshot(monthRef.current), reportOnly ? DEFAULT_PREFERENCE : api.navigationPreference()])
       .then(([bootstrap, current, preferences]) => {
         if (!cancelled) {
           setData(bootstrap);
@@ -103,7 +106,7 @@ export default function AppShell() {
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user?.id, reportOnly]);
   useEffect(() => {
     const before = (event: BeforeUnloadEvent) => {
       if (dirty) event.preventDefault();
@@ -114,12 +117,14 @@ export default function AppShell() {
   useEffect(() => {
     if (
       !canAccessTab(tab, user) ||
-      preference.hidden_tabs.includes(tab)
+      preference.hidden_tabs.includes(tab) ||
+      (reportOnly && window.location.hash !== "#tab=new_report")
     ) {
-      setTab("home");
-      window.history.replaceState(null, "", "#tab=home");
+      setTab(reportOnly ? "new_report" : "home");
+      setView("");
+      window.history.replaceState(null, "", reportOnly ? "#tab=new_report" : "#tab=home");
     }
-  }, [tab, user, preference.hidden_tabs]);
+  }, [tab, view, user, reportOnly, preference.hidden_tabs]);
   useEffect(() => {
     const back = () => {
       if (!dirty && !busy) {
@@ -131,11 +136,12 @@ export default function AppShell() {
     return () => window.removeEventListener("popstate", back);
   }, [dirty, busy]);
   function guarded(action: () => void) {
-    if (busy || preferenceBusy) return;
+    if (busy) return;
     if (dirty) setConfirm(() => action);
     else action();
   }
   function navigate(next: string, nextView = "") {
+    if (!canAccessTab(next, user)) return;
     guarded(() => {
       setDirty(false);
       setTab(next);
@@ -165,31 +171,13 @@ export default function AppShell() {
         .finally(() => setLoading(false));
     });
   }
-  async function collapseSidebar() {
-    if (preferenceBusy) return;
-    setPreferenceBusy(true);
-    const old = preference;
-    const value = {
-      ...preference,
-      sidebar_collapsed: !preference.sidebar_collapsed,
-    };
-    setPreference(value);
-    try {
-      setPreference(await api.saveNavigationPreference(value));
-    } catch (err) {
-      setPreference(old);
-      setError(errorMessage(err));
-    } finally {
-      setPreferenceBusy(false);
-    }
-  }
   if (!data || !snapshot)
     return (
       <main className="report-start">
         <span className="app-brand-mark">
           <Icon name="cloud" size={23} />
         </span>
-        <h1>COC dashboard</h1>
+        <h1>COC Dashboard</h1>
         {error ? (
           <>
             <ErrorMessage message={error} />
@@ -208,20 +196,22 @@ export default function AppShell() {
   const Page = subpage?.Page ?? feature?.Page;
   const visibleTabs = TABS.filter(
     (item) =>
-      !preference.hidden_tabs.includes(item.id) &&
-      canAccessTab(item.id, user),
+      item.id !== "report" &&
+      (!user?.is_staff && isManagementTab(item.id) ||
+        !preference.hidden_tabs.includes(item.id) && (reportOnly || canAccessTab(item.id, user))),
   );
-  const collapsed = preference.sidebar_collapsed;
-  const selectedView = subpage?.id ?? "";
+  const hiddenTabCount = preference.hidden_tabs.filter(id => id !== "report").length;
   const navButton = (item: (typeof TABS)[number]) => {
     const children = "subpages" in item ? item.subpages : undefined;
+    const selectedView = tab === item.id ? subpage?.id ?? "" : null;
+    const disabled = busy || !canAccessTab(item.id, user);
     return (
       <div className="sidebar-nav-entry" key={item.id}>
         <button
           className={`nav-item${tab === item.id ? " active" : ""}`}
           aria-label={item.label}
           aria-current={tab === item.id ? (subpage ? "location" : "page") : undefined}
-          disabled={busy}
+          disabled={disabled}
           onClick={() => navigate(item.id)}
           title={collapsed ? item.label : undefined}
         >
@@ -229,7 +219,7 @@ export default function AppShell() {
           <span>{item.label}</span>
           {isManagementTab(item.id) && <Icon name="shield" size={12} />}
         </button>
-        {tab === item.id && item.id !== "home" && children?.length && !collapsed ? (
+        {children?.length && !collapsed ? (
           <div className="sidebar-subnav" role="group" aria-label={`${item.label} 하위 메뉴`}>
             {children.map((child) => (
               <button
@@ -237,7 +227,7 @@ export default function AppShell() {
                 key={child.id || "default"}
                 className={`sidebar-subitem${selectedView === child.id ? " active" : ""}`}
                 aria-current={selectedView === child.id ? "page" : undefined}
-                disabled={busy}
+                disabled={disabled}
                 onClick={() => navigate(item.id, child.id)}
               >
                 <i aria-hidden="true" />
@@ -257,70 +247,74 @@ export default function AppShell() {
         <button
           className="sidebar-brand"
           onClick={() => navigate("home")}
+          disabled={reportOnly}
           title="홈"
         >
           <span className="app-brand-mark">
             <Icon name="cloud" size={24} />
           </span>
-          <strong className="sidebar-title">COC dashboard</strong>
+          <strong className="sidebar-title">COC Dashboard</strong>
         </button>
-        <nav className="sidebar-nav" aria-label="기능 탭">
-          {visibleTabs.filter((item) => !isManagementTab(item.id)).map(navButton)}
-        </nav>
-        {visibleTabs.some((item) => isManagementTab(item.id)) && (
-          <nav className="sidebar-admin-nav" aria-label="관리 메뉴">
-            <span className="sidebar-group-label">관리</span>
-            {visibleTabs.filter((item) => isManagementTab(item.id)).map(navButton)}
+        <div className="sidebar-scroll">
+          <nav className="sidebar-nav" aria-label="기능 탭">
+            {visibleTabs.filter((item) => !isManagementTab(item.id)).map(navButton)}
           </nav>
-        )}
-        <div className="sidebar-utilities">
-          {user?.is_staff && (
+          {visibleTabs.some((item) => isManagementTab(item.id)) && (
+            <nav className="sidebar-admin-nav" aria-label="관리 메뉴">
+              <button
+                type="button"
+                className="sidebar-admin-toggle"
+                aria-expanded={managementExpanded}
+                aria-controls="sidebar-management-items"
+                aria-label="관리 메뉴"
+                title={managementExpanded ? "관리 메뉴 접기" : "관리 메뉴 펼치기"}
+                onClick={() => setManagementExpanded(value => !value)}
+              >
+                <Icon name="shield" size={16} />
+                <span>관리</span>
+                <Icon name="chevron" size={13} />
+              </button>
+              <div id="sidebar-management-items" className="sidebar-admin-items" hidden={!managementExpanded}>
+                {managementExpanded && visibleTabs.filter((item) => isManagementTab(item.id)).map(navButton)}
+              </div>
+            </nav>
+          )}
+          <div className="sidebar-utilities">
+            {user?.is_staff && (
+              <button
+                className="nav-item"
+                disabled={busy}
+                onClick={() => setInviteOpen(true)}
+                title={collapsed ? "팀원 초대" : undefined}
+              >
+                <Icon name="users" size={18} />
+                <span>팀원 초대</span>
+              </button>
+            )}
             <button
               className="nav-item"
-              disabled={busy}
-              onClick={() => setInviteOpen(true)}
-              title={collapsed ? "팀원 초대" : undefined}
+              disabled={busy || dirty || reportOnly}
+              onClick={() => setManageTabs(true)}
+              title={collapsed ? "탭 관리" : undefined}
             >
-              <Icon name="users" size={18} />
-              <span>팀원 초대</span>
+              <Icon name="eye" size={18} />
+              <span>탭 관리</span>
+              {hiddenTabCount > 0 && (
+                <small>{hiddenTabCount}</small>
+              )}
             </button>
-          )}
-          <button
-            className="nav-item"
-            disabled={busy || dirty}
-            onClick={() => setManageTabs(true)}
-            title={collapsed ? "탭 관리" : undefined}
-          >
-            <Icon name="eye" size={18} />
-            <span>탭 관리</span>
-            {preference.hidden_tabs.length > 0 && (
-              <small>{preference.hidden_tabs.length}</small>
-            )}
-          </button>
-          <RegionClocks collapsed={collapsed} />
+            <RegionClocks collapsed={collapsed} disabled={reportOnly} />
+          </div>
         </div>
         <div className="sidebar-foot">
           <div className="sidebar-user">
-            <button
-              className="user-avatar"
-              aria-label={user ? "로그아웃" : "관리자 로그인"}
-              title={user ? "로그아웃" : "관리자 로그인"}
-              disabled={busy}
-              onClick={() =>
-                user
-                  ? guarded(() => {
-                      setDirty(false);
-                      void logout();
-                    })
-                  : setAdminLogin(true)
-              }
-            >
+            <span className="user-avatar" title={user?.name || "Visitor"} aria-hidden="true">
               {(user?.name || "V").slice(0, 1).toUpperCase()}
-            </button>
+            </span>
             <div>
               <strong>{user?.name || "Visitor"}</strong>
               <small>
-                {user?.is_staff ? "관리자" : "책임"}
+                {user?.is_staff ? "관리자" : reportOnly ? "옵저버" : "사용자"}
               </small>
             </div>
             <button
@@ -340,10 +334,6 @@ export default function AppShell() {
               <Icon name={user ? "logout" : "shield"} size={16} />
             </button>
           </div>
-          <span className="sidebar-environment">
-            <i />
-            개발 워크스페이스
-          </span>
         </div>
       </aside>
       <div className="main-wrap">
@@ -354,27 +344,24 @@ export default function AppShell() {
               title={collapsed ? "사이드바 펼치기" : "사이드바 접기"}
               aria-label={collapsed ? "사이드바 펼치기" : "사이드바 접기"}
               aria-expanded={!collapsed}
-              disabled={preferenceBusy}
-              onClick={() => {
-                void collapseSidebar();
-              }}
+              onClick={() => setCollapsed(value => !value)}
             >
               <Icon name="panel" size={18} />
             </button>
             <span className="topbar-divider" />
             <nav className="breadcrumbs" aria-label="현재 위치">
-              <button onClick={() => navigate("home")}>워크스페이스</button>
+              <button disabled={reportOnly} onClick={() => navigate("home")}>워크스페이스</button>
               <Icon name="chevron" size={12} />
               <strong>{current.label}</strong>
               {subpage && <><Icon name="chevron" size={12} /><strong>{subpage.label}</strong></>}
             </nav>
           </div>
           <div className="topbar-actions">
-            <MonthPicker
+            {feature?.monthSelection !== false && <MonthPicker
               value={snapshot.month}
               disabled={loading || busy}
               onChange={changeMonth}
-            />
+            />}
             <button
               className={`icon-button borderless${loading ? " is-loading" : ""}`}
               disabled={loading || busy}
@@ -393,23 +380,6 @@ export default function AppShell() {
             >
               <Icon name="refresh" size={16} />
             </button>
-            <button
-              className="btn btn-sm"
-              disabled={busy || dirty}
-              onClick={() => setManageTabs(true)}
-            >
-              <Icon name="eye" size={14} />탭 관리
-            </button>
-            {user?.is_staff && tab !== "database" && (
-              <button
-                className="btn btn-sm btn-primary"
-                disabled={busy}
-                onClick={() => navigate("database")}
-              >
-                <Icon name="database" size={14} />
-                데이터 관리
-              </button>
-            )}
           </div>
         </header>
         <main
@@ -420,7 +390,7 @@ export default function AppShell() {
               <ErrorMessage message={error} />
             </div>
           )}
-          {tab === "home" && (
+          {tab === "home" && !reportOnly && (
             <HomePage
               snapshot={snapshot}
               features={FEATURES.filter((item) => canAccessTab(item.id, user))}
@@ -433,6 +403,7 @@ export default function AppShell() {
             <Page
               data={data}
               snapshot={snapshot}
+              loading={loading}
               user={user}
               features={FEATURES.filter((item) => canAccessTab(item.id, user))}
               navigate={navigate}
@@ -447,7 +418,7 @@ export default function AppShell() {
       {manageTabs && (
         <TabPreferences
           preference={preference}
-          features={FEATURES.filter((item) => canAccessTab(item.id, user))}
+          features={FEATURES.filter((item) => item.id !== "report" && canAccessTab(item.id, user))}
           isAdmin={Boolean(user?.is_staff)}
           onClose={() => setManageTabs(false)}
           onSaved={setPreference}

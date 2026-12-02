@@ -1,6 +1,6 @@
 from reporting.registry import Feature, History
 
-from .models import RegionalRequest, RegionalRequestImage
+from .models import RegionalRequest, RegionalRequestComment, RegionalRequestImage
 
 
 def history_scope(row, snapshots):
@@ -23,7 +23,8 @@ FEATURE = Feature(
     tables={
         "ops_regional_requests": "권역별 요청작업",
         "ops_regional_request_images": "요청작업 이미지",
+        "ops_regional_request_comments": "요청작업 코멘트",
     },
     totals=totals,
-    histories=(History(key='regional_requests', models=(RegionalRequest, RegionalRequestImage), scope=history_scope),),
+    histories=(History(key='regional_requests', models=(RegionalRequest, RegionalRequestImage, RegionalRequestComment), scope=history_scope),),
 )

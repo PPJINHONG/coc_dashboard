@@ -94,17 +94,33 @@ function ResourcePages({ chapter }: { chapter: Chapter }) {
   </>;
 }
 
+function HandoverHighlights({ entries }: { entries: ReportEntry[] }) {
+  const important = entries.filter((entry) => entry.facts.some(([label, value]) => label === "우선순위" && value === "중요"));
+  if (!important.length) return null;
+  const pageSize = 3;
+  const pages = Array.from({ length: Math.ceil(important.length / pageSize) }, (_, index) =>
+    important.slice(index * pageSize, (index + 1) * pageSize));
+
+  return <section className="handover-details" aria-label="중요 핸드오버">
+    {pages.map((page) => <div className="handover-highlight-page" key={page[0].id}>
+      <h2>중요 핸드오버</h2>
+      <div className="handover-highlights">
+        {page.map(({ id, title, content }) => <article key={id}>
+          <h3>{title}</h3>
+          {content && <p>{content}</p>}
+        </article>)}
+      </div>
+    </div>)}
+  </section>;
+}
+
 export default function ReportChapter({ chapter }: { chapter: Chapter }) {
   if (chapter.timeline) return <NoticePages chapter={chapter} events={chapter.timeline} />;
   if (chapter.id === "regional_handovers") {
     const entries = chapter.entries ?? [];
     return <section className="handover-publication" aria-labelledby="handover-summary-title">
       <HandoverSummary entries={entries} title={chapter.label} scope={chapter.scope} />
-      {entries.length > 0 && <section className="handover-details" aria-labelledby="handover-details-title">
-        <header className="handover-running-head"><span>권역별 핸드오버</span><b>상세 내역</b></header>
-        <h2 id="handover-details-title">핸드오버 상세 내역</h2>
-        <div className="handover-columns">{entries.map((entry) => <Entry key={entry.id} entry={entry} />)}</div>
-      </section>}
+      <HandoverHighlights entries={entries} />
     </section>;
   }
   return <section className="publication-chapter"

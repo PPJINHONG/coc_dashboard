@@ -21,7 +21,10 @@ export interface RegionalHandover {
   status_label: string;
   category: HandoverCategory;
   category_label: string;
+  month: string;
+  handover_date: string;
   title: string;
+  report_headline: string;
   content_html: string;
   author_name: string;
   images: HandoverImage[];
@@ -36,7 +39,9 @@ export interface RegionalHandoverInput {
   priority: HandoverPriority;
   status: HandoverStatus;
   category: HandoverCategory;
+  handover_date: string;
   title: string;
+  report_headline: string;
   content_html: string;
 }
 
@@ -47,7 +52,8 @@ interface HandoverListResponse {
 
 const root = "/api/operations/regional_handovers";
 
-export const listHandovers = () => request<HandoverListResponse>("GET", `${root}/`);
+export const listHandovers = (month?: string) =>
+  request<HandoverListResponse>("GET", `${root}/${month ? `?month=${encodeURIComponent(month)}` : ""}`);
 export const createHandover = (revision: number, values: RegionalHandoverInput) =>
   request<{ revision: number; row: RegionalHandover }>("POST", `${root}/`, { revision, ...values });
 export const updateHandover = (id: number, revision: number, values: RegionalHandoverInput) =>

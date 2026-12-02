@@ -34,15 +34,12 @@ function StaffTrendPage(props: FeaturePageProps) {
   return <StaffScreen {...props} view="trend" />;
 }
 
-function StaffCalendarPage(props: FeaturePageProps) {
-  return <StaffScreen {...props} view="calendar" />;
-}
-
 const feature: FeatureDefinition = {
   id: "staff",
   label: "운영 인력",
   icon: "users",
   order: 30,
+  monthSelection: false,
   english: "PEOPLE",
   report: ({ snapshot }) => {
     const people = sectionRows(snapshot, "staff");
@@ -57,11 +54,10 @@ const feature: FeatureDefinition = {
   description: "운영 인력의 배치와 역할, 근무 현황을 확인하세요.",
   homeCount: (snapshot) => `${sectionRows(snapshot, "staff").length}명 배치`,
   subpages: [
-    { id: "", label: "인력 현황 · 일정", Page: StaffOverview },
-    { id: "trend", label: "인력 추이", Page: StaffTrendPage },
-    { id: "calendar", label: "캘린더", Page: StaffCalendarPage },
+    { id: "", label: "인력 추이", Page: StaffTrendPage },
+    { id: "overview", label: "인력 현황", Page: StaffOverview },
   ],
-  Page: StaffOverview,
+  Page: StaffTrendPage,
 };
 
 export default feature;

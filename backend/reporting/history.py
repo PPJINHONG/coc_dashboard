@@ -173,7 +173,9 @@ def history_entry(log):
             regions.update((region['id'], region) for region in scope.get('regions', []))
             countries.update(scope.get('countries', []))
     restored = bool(getattr(log, 'restoration', None))
-    can_restore = bool(captured and history_models(log.section) and not restored and log.action != 'restore')
+    supported = {model._meta.label_lower for model in history_models(log.section)}
+    can_restore = bool(captured and all(change.get('model') in supported for change in captured)
+                       and not restored and log.action != 'restore')
     return {
         'id': log.pk, 'section': log.section, 'month': log.period_month.strftime('%Y-%m') if log.period_month else None,
         'action': log.action, 'actor_name': log.actor_name, 'summary': log.summary, 'created_at': log.created_at,

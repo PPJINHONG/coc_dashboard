@@ -17,13 +17,8 @@ class StaffAssignment(models.Model):
     country_code = models.CharField(max_length=2, choices=[('KR', 'KR'), ('EU', 'EU'), ('NA', 'NA')])
     updated_at = models.DateTimeField(auto_now=True, db_default=models.functions.Now())
     staff = models.ForeignKey(StaffMember, db_column='staff_member_id', on_delete=models.PROTECT)
-    # 직책·소속사는 모르는 경우가 있어 비워 둘 수 있습니다.
+    # 직책은 모르는 경우 기본값인 책임으로 저장합니다.
     job_title = models.CharField(max_length=100, default='책임', db_default='책임')
-    job_description = models.TextField(blank=True, default='', db_default='')
-    # 접속·계정 정보. 형식이 제각각이므로(미확정 IP 포함) 문자열 그대로 저장합니다.
-    pc_ip = models.CharField(max_length=45, blank=True, default='', db_default='', db_comment='PC IP')
-    autoever_account = models.CharField(max_length=40, blank=True, default='', db_default='', db_comment='오토에버 계정')
-    z_account = models.CharField(max_length=40, blank=True, default='', db_default='', db_comment='Z 계정')
 
     class Meta:
         db_table = 'ops_staff_assignments'
@@ -33,26 +28,6 @@ class StaffAssignment(models.Model):
             models.UniqueConstraint(fields=['staff'], name='unique_current_staff_assignment'),
             models.CheckConstraint(condition=Q(country_code__in=['KR', 'EU', 'NA']), name='current_staff_valid_country'),
             models.CheckConstraint(condition=Q(deployment_date__isnull=True) | Q(resignation_date__isnull=True) | Q(resignation_date__gte=models.F('deployment_date')), name='staff_valid_employment_dates'),
-        ]
-
-
-class StaffCalendarEvent(models.Model):
-    assignment = models.ForeignKey(StaffAssignment, on_delete=models.PROTECT, related_name='calendar_events')
-    country_code = models.CharField(max_length=2, choices=[('KR', 'KR'), ('EU', 'EU'), ('NA', 'NA')])
-    # 일정 대분류. 오늘 걸친 일정의 이름이 운영 인력의 현재 상태로 표시됩니다.
-    kind = models.CharField(max_length=20, choices=[('leave', '연차'), ('marriage_leave', '결혼휴가')])
-    title = models.CharField(max_length=100, blank=True, default='', db_default='')
-    start_date = models.DateField()
-    end_date = models.DateField()
-    updated_at = models.DateTimeField(auto_now=True, db_default=models.functions.Now())
-
-    class Meta:
-        db_table = 'ops_staff_calendar_events'
-        ordering = ['start_date', 'assignment__staff__staff_name', 'id']
-        constraints = [
-            models.CheckConstraint(condition=Q(end_date__gte=models.F('start_date')), name='staff_calendar_valid_dates'),
-            models.CheckConstraint(condition=Q(country_code__in=['KR', 'EU', 'NA']), name='staff_calendar_valid_country'),
-            models.CheckConstraint(condition=Q(kind__in=['leave', 'marriage_leave']), name='staff_calendar_valid_kind_v2'),
         ]
 
 
@@ -105,7 +80,7 @@ class StaffChoice(models.Model):
 
 
 class StaffHeadcountRecord(models.Model):
-    """월별 권역 인원 기록. 기록이 있는 달은 인력 추이에 이 값을 쓰고, 없는 달은 투입일·업무 종료일·퇴사일로 계산합니다."""
+    """기존 월별 권역 인원 기록."""
 
     period_month = models.DateField(db_comment='기준 월 (그 달 1일)')
     country_code = models.CharField(max_length=2, choices=[('KR', 'KR'), ('EU', 'EU'), ('NA', 'NA')])

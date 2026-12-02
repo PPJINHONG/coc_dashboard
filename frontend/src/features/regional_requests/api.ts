@@ -11,6 +11,13 @@ export interface RequestImage {
   original_name: string;
 }
 
+export interface RequestComment {
+  id: number;
+  author_name: string;
+  content: string;
+  created_at: string;
+}
+
 export interface RegionalRequest {
   id: number;
   month: string;
@@ -39,6 +46,7 @@ export interface RegionalRequest {
   assignee_name: string;
   author_name: string;
   images: RequestImage[];
+  comment_count: number;
   can_edit_content: boolean;
   can_update_assignment: boolean;
   can_delete: boolean;
@@ -71,6 +79,10 @@ export const updateRequest = (id: number, values: Partial<RegionalRequestInput>)
   request<{ revision: number; row: RegionalRequest }>("PATCH", `${root}/${id}/`, values);
 export const deleteRequest = (id: number) =>
   request<{ revision: number }>("DELETE", `${root}/${id}/`);
+export const listRequestComments = (id: number) =>
+  request<RequestComment[]>("GET", `${root}/${id}/comments/`);
+export const createRequestComment = (id: number, content: string) =>
+  request<{ comment: RequestComment; comment_count: number }>("POST", `${root}/${id}/comments/`, { content });
 
 export async function uploadImage(file: File): Promise<RequestImage> {
   let token = getCookie("csrftoken");

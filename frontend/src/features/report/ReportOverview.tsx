@@ -16,7 +16,7 @@ export default function ReportOverview({ chapters, period }: { chapters: Chapter
   const resources = chapters.find(({ id }) => id === "resources")?.figures ?? [];
   const staff = chapters.find(({ id }) => id === "staff")?.figures ?? [];
   const requests = chapters.find((chapter) => chapter.requests)?.requests;
-  const handovers = chapters.find((chapter) => chapter.entries)?.entries ?? [];
+  const handovers = chapters.find(({ id }) => id === "regional_handovers")?.entries ?? [];
   const notices = chapters.find((chapter) => chapter.timeline)?.timeline ?? [];
   const resource = (label: string) => resources.find((item) => item.label === label);
   const requestNow = requests?.regions.reduce((sum, item) => sum + item.now, 0) ?? 0;
@@ -59,7 +59,7 @@ export default function ReportOverview({ chapters, period }: { chapters: Chapter
 
     <section className="summary-metric-card summary-handover-card">
       <span>HANDOVER</span>
-      <h3>상시 핸드오버</h3>
+      <h3>월간 핸드오버</h3>
       <strong>{format(handovers.length)}<small>건</small></strong>
       <p>미완료 {activeHandovers} · 완료 {completedHandovers} · 중요 {importantHandovers}</p>
     </section>

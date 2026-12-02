@@ -114,7 +114,7 @@ export default function RequestForm({
         {!assignmentOnly && (
           <div className="regional-request-form-grid regional-request-basic-grid">
             <label>
-              <span>리전</span>
+              <span>요청권역</span>
               <select value={values.region} onChange={(event) => changeRequestRegion(event.target.value as AssigneeRegion)} required>
                 <option value="KR">KR</option>
                 <option value="NA">NA</option>
@@ -122,7 +122,7 @@ export default function RequestForm({
               </select>
             </label>
             <label>
-              <span>Requester</span>
+              <span>요청자</span>
               <input value={values.requester} maxLength={200} onChange={(event) => change("requester", event.target.value)} required />
             </label>
             <label className="regional-request-form-wide">
@@ -143,7 +143,7 @@ export default function RequestForm({
               </select>
             </label>
             <div>
-              <span className="regional-request-field-label">담당 권역</span>
+              <span className="regional-request-field-label">담당권역</span>
               <div className="regional-request-choice-row">
                 {(["KR", "NA", "EU"] as AssigneeRegion[]).map((region) => (
                   <label className="regional-request-check-chip" key={region}>

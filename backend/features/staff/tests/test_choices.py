@@ -48,15 +48,15 @@ def test_choices_are_shared_across_regions():
 @pytest.mark.django_db
 def test_deleting_value_preserves_existing_staff_value():
     admin = client(True)
-    created = column(admin, "등급")
-    response = admin.post(ROOT + "choices/", {"revision": revision(), "choice": {"kind": created["key"], "value": "L1"}}, format="json")
+    created = column(admin, "담당 서비스")
+    response = admin.post(ROOT + "choices/", {"revision": revision(), "choice": {"kind": created["key"], "value": "서비스A"}}, format="json")
     choice = StaffChoice.objects.get()
-    person = StaffAssignment.objects.create(staff=StaffMember.objects.create(staff_name="인력"), country_code="KR", custom_values={created["key"]: "L1"})
+    person = StaffAssignment.objects.create(staff=StaffMember.objects.create(staff_name="인력"), country_code="KR", custom_values={created["key"]: "서비스A"})
     assert response.status_code == 200
     assert admin.delete(ROOT + f"choices/{choice.pk}/", {"revision": revision()}, format="json").status_code == 200
-    person.refresh_from_db(); assert person.custom_values[created["key"]] == "L1"
+    person.refresh_from_db(); assert person.custom_values[created["key"]] == "서비스A"
     item = admin.get(ROOT + "options/").data["items"][0]
-    assert item["values"] == [{"value": "L1", "choice_id": None, "uses": 1}]
+    assert item["values"] == [{"value": "서비스A", "choice_id": None, "uses": 1}]
 
 
 @pytest.mark.django_db

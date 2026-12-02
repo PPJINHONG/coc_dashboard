@@ -5,6 +5,9 @@ from rest_framework.test import APIClient
 from core.models import UserActivity
 from core.roles import user_role
 from core.security import must_change_password
+from features.regional_handovers.models import RegionalHandover
+from features.staff.models import StaffAssignment
+from reporting.models import StaffMember
 
 URL = "/api/members/"
 
@@ -33,15 +36,16 @@ def test_members_is_admin_only():
 
 
 @pytest.mark.django_db
-def test_admin_lists_only_two_roles_and_can_promote_user():
+def test_admin_lists_assignable_roles_and_can_promote_user():
     admin = person("Admin", admin=True)
     target = person("Target")
     client = client_for(admin)
     result = client.get(URL)
     assert result.status_code == 200
     assert result.data["assignable_roles"] == [
+        {"value": "user", "label": "사용자"},
         {"value": "admin", "label": "관리자"},
-        {"value": "user", "label": "책임"},
+        {"value": "readonly", "label": "옵저버"},
     ]
     updated = client.patch(f"{URL}{target.pk}/", {"role": "admin"}, format="json")
     assert updated.status_code == 200 and updated.data["role"] == "admin"
@@ -102,3 +106,84 @@ def test_admin_cannot_edit_or_reset_self_or_superuser():
     assert client.post(f"{URL}{admin.pk}/reset-password/", {}, format="json").status_code == 400
     superuser = get_user_model().objects.create_superuser(username="Root", first_name="Root", email="root@example.com", password="1234")
     assert client.patch(f"{URL}{superuser.pk}/", {"role": "user"}, format="json").status_code == 400
+
+
+@pytest.mark.django_db
+def test_report_reader_can_only_use_report_and_account_endpoints():
+    admin = client_for(person("ReportAdmin", admin=True))
+    created = admin.post(URL, {"name": "Reader", "email": "reader@example.com", "role": "readonly"}, format="json")
+    assert created.status_code == 201, created.data
+    reader = get_user_model().objects.get(pk=created.data["id"])
+    assert user_role(reader) == "readonly" and not reader.is_staff
+    session = client_for(reader)
+    assert session.get("/api/operations/current/").status_code == 403
+    assert session.post(
+        "/api/auth/password/", {"password": "report-reader-password", "confirm_password": "report-reader-password"},
+        format="json",
+    ).status_code == 200
+    assert session.get("/api/me/").data["role"] == "readonly"
+
+    StaffAssignment.objects.create(
+        staff=StaffMember.objects.create(staff_name="Report Staffing"),
+        country_code="KR", deployment_date="2026-12-01", custom_values={"internal": "private"},
+    )
+    visible = RegionalHandover.objects.create(
+        region="KR", priority="high", handover_date="2026-12-01", title="Report incident",
+        report_headline="Report summary", content_html="<p>Private details</p>", author_name="Author",
+    )
+    RegionalHandover.objects.create(
+        region="KR", handover_date="2026-12-01", title="Ordinary incident",
+        content_html="<p>Internal only</p>", author_name="Author",
+    )
+    bootstrap = session.get("/api/operations/bootstrap/")
+    assert bootstrap.status_code == 200
+    assert bootstrap.data["staff_members"] == []
+    snapshot = session.get("/api/operations/current/?month=2026-12")
+    assert snapshot.status_code == 200
+    assert set(snapshot.data) == {"revision", "updated_at", "month", "totals", "logs", "resources", "staff", "work_results"}
+    assert snapshot.data["logs"] == []
+    assert snapshot.data["staff"] == [{
+        "country_code": "KR", "staff_name": "Report Staffing", "deployment_date": "2026-12-01",
+        "assignment_end_date": None, "resignation_date": None,
+    }]
+    report_handovers = session.get("/api/operations/regional_handovers/?month=2026-12")
+    assert report_handovers.status_code == 200
+    assert report_handovers.data["rows"] == [{
+        "id": visible.id, "region": "KR", "priority": "high", "title": "Report incident",
+        "report_headline": "Report summary",
+    }]
+
+    for path in (
+        "/api/operations/staff/trend/",
+        "/api/operations/regional_requests/",
+        "/api/operations/regional_handovers/1/",
+        "/api/navigation/preferences/",
+        "/api/members/",
+    ):
+        assert session.get(path).status_code == 403
+    assert session.post("/api/operations/regional_handovers/", {}, format="json").status_code == 403
+
+    assert admin.patch(f"{URL}{reader.pk}/", {"role": "user"}, format="json").status_code == 200
+    assert session.get("/api/me/").data["role"] == "user"
+    assert session.get("/api/navigation/preferences/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_only_admin_can_delete_other_member_after_name_confirmation():
+    admin = person("DeleteAdmin", admin=True)
+    member = person("DeleteMember")
+    admin_client = client_for(admin)
+    member_client = client_for(member)
+    url = f"{URL}{member.pk}/"
+    data = {"confirm_name": member.username}
+
+    assert member_client.delete(url, data, format="json").status_code == 403
+    assert admin_client.delete(url, {"confirm_name": "Wrong"}, format="json").status_code == 400
+    assert admin_client.delete(f"{URL}{admin.pk}/", {"confirm_name": admin.username}, format="json").status_code == 400
+    root = get_user_model().objects.create_superuser(username="DeleteRoot", password="1234", email="delete-root@example.com")
+    assert admin_client.delete(f"{URL}{root.pk}/", {"confirm_name": root.username}, format="json").status_code == 400
+
+    assert admin_client.delete(url, data, format="json").status_code == 204
+    assert not get_user_model().objects.filter(pk=member.pk).exists()
+    assert member_client.get("/api/me/").status_code == 403
+    assert UserActivity.objects.filter(action="delete", target_type="account", target_id=str(member.pk)).exists()

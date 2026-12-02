@@ -1,73 +1,119 @@
-import { useState } from "react";
+import type { ReactNode } from "react";
 import Panel from "../../shared/components/Panel";
-import type { TrendMonth } from "./api";
+import { REGIONS } from "./fields";
+import type { StaffRegion, TrendMonth } from "./api";
 
-type Movement = "hires" | "resignations" | "deployments" | "assignment_ends";
-type Series = { key: Movement; label: string; tone: string };
+const regions = Object.keys(REGIONS) as StaffRegion[];
+const number = new Intl.NumberFormat("ko-KR");
+const signed = new Intl.NumberFormat("ko-KR", { signDisplay: "exceptZero" });
 const formatMonth = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
-const stepSize = (max: number) => Math.max(1, Math.ceil(max / 4));
 
-export function StaffMovementChart({ months, title, series }: {
-  months: TrendMonth[];
-  title: string;
-  series: readonly Series[];
-}) {
-  const [selected, setSelected] = useState("");
-  const active = months.find((row) => row.month === selected) ?? months.at(-1);
-  const step = stepSize(Math.max(...months.flatMap((row) => series.map(({key}) => row[key]))));
-  const max = step * 4;
-  return (
-    <Panel title={title} action={<div className="staff-trend-legend">
-      {series.map(({key, label, tone}) => <span key={key}><i className={tone} />{label}</span>)}
-    </div>}>
-      <div className="staff-trend-scroll">
-        <div className="staff-trend-plot">
-          <div className="staff-trend-scale" aria-hidden="true">
-            {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{tick * step}</span>)}
-          </div>
-          <div className="staff-trend-months">
-            {months.map((row, index) => (
-              <button type="button" key={row.month} aria-pressed={active === row}
-                aria-label={`${formatMonth(row.month)} · ${series.map(({key, label}) => `${label} ${row[key]}명`).join(" · ")}`}
-                onClick={() => setSelected(row.month)} onFocus={() => setSelected(row.month)}>
-                <span className="staff-trend-bars" aria-hidden="true">
-                  {series.map(({key, tone}) => <i key={key} className={tone} style={{ height: `${row[key] * 100 / max}%` }} />)}
-                </span>
-                <span className="staff-trend-month-label">{index === 0 || row.month.endsWith("-01") ? row.month.slice(2).replace("-", ".") : `${Number(row.month.slice(5))}월`}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      {active && <div className="staff-trend-reading" aria-live="polite">
-        <strong>{formatMonth(active.month)}</strong>
-        {series.map(({key, label, tone}) => <span key={key}><i className={tone} />{label} <b>{active[key]}명</b></span>)}
-      </div>}
-    </Panel>
-  );
+function RegionLabel({ region }: { region: StaffRegion }) {
+  return <span className="staff-trend-region"><strong>{region}</strong><span>{REGIONS[region]}</span></span>;
 }
 
-export function StaffHeadcountChart({ months }: { months: TrendMonth[] }) {
-  const max = 4 * stepSize(Math.max(...months.map((row) => row.headcount)));
-  const points = months.map((row, index) => ({ ...row, x: 72 + index * 72, y: 167 - row.headcount * 144 / max }));
-  const plotted = points.filter((row) => !row.future);
-  return <Panel title="월별 운영 인원" subtitle="월말 기준 · 이번 달은 오늘 기준">
-    <div className="staff-trend-scroll staff-headcount-chart">
-      <svg viewBox="0 0 936 210" role="img" aria-label={plotted.map((row) => `${formatMonth(row.month)} ${row.headcount}명${row.recorded ? " (월별 기록)" : ""}`).join(", ") || "집계된 월 없음"}>
-        {[0, 1, 2, 3, 4].map((tick) => <g key={tick}>
-          <text x="35" y={171 - tick * 36} textAnchor="end">{max * tick / 4}</text>
-          <line x1="48" x2="900" y1={167 - tick * 36} y2={167 - tick * 36} />
-        </g>)}
-        <polyline points={plotted.map(({x, y}) => `${x},${y}`).join(" ")} />
-        {points.map((row) => <g key={row.month}>
-          {!row.future && <>
-            <circle cx={row.x} cy={row.y} r="4" className={row.recorded ? "staff-recorded-point" : undefined} />
-            <text x={row.x} y={row.y - 11} textAnchor="middle">{row.headcount}</text>
-          </>}
-          <text x={row.x} y="194" textAnchor="middle">{row.month.slice(2).replace("-", ".")}</text>
-        </g>)}
-      </svg>
+export function StaffHeadcountChart({ headcounts }: { headcounts: Record<StaffRegion, number> }) {
+  const counts = regions.map((region) => headcounts[region]);
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  let offset = 0;
+  const slices = regions.map((region) => {
+    const count = headcounts[region];
+    const share = total ? 100 * count / total : 0;
+    const start = offset;
+    offset += share;
+    return { region, count, share, start };
+  });
+  return <Panel title="리전별 운영 인원" subtitle="현재 업무 투입 인원">
+    <div className="staff-trend-summary">
+      <div className="staff-trend-donut">
+        <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+          <g fill="none" strokeWidth="20" transform="rotate(-90 100 100)">
+            <circle cx="100" cy="100" r="88" stroke="#edf2f7" />
+            {slices.filter(({ share }) => share > 0).map(({ region, share, start }) =>
+              <circle key={region} className={`staff-country-${region.toLowerCase()}`}
+                cx="100" cy="100" r="88" pathLength="100" stroke="var(--staff-color)"
+                strokeDasharray={`${share} ${100 - share}`} strokeDashoffset={-start} />
+            )}
+          </g>
+          {slices.filter(({ share }) => share > 0 && share < 100).map(({ region, start }) =>
+            <line key={region} x1="100" x2="100" y1="2" y2="22" stroke="white"
+              strokeWidth="1.5" transform={`rotate(${start * 3.6} 100 100)`} />
+          )}
+        </svg>
+        <div className="staff-trend-donut-total">
+          <span>전체 인원</span>
+          <strong>{number.format(total)}<small>명</small></strong>
+        </div>
+      </div>
+      <table className="staff-trend-shares" aria-label="리전별 운영 인원과 구성비">
+        <thead><tr><th scope="col">리전</th><th scope="col">인원</th><th scope="col">구성비</th></tr></thead>
+        <tbody>{slices.map(({ region, count, share }) =>
+          <tr key={region} className={`staff-country-${region.toLowerCase()}`}>
+            <th scope="row"><RegionLabel region={region} /></th>
+            <td>{number.format(count)}명</td>
+            <td>{total ? `${Number(share.toFixed(1))}%` : "—"}</td>
+          </tr>
+        )}</tbody>
+      </table>
     </div>
-    {plotted.some((row) => row.recorded) && <p className="staff-trend-footnote">빈 원은 기존 월별 운영 인원 기록입니다.</p>}
+  </Panel>;
+}
+
+function YearlyChange({ months, region }: { months: TrendMonth[]; region: StaffRegion }) {
+  let gains = 0, losses = 0, known = 0;
+  for (const month of months) {
+    const movement = month.movements[region];
+    if (!movement) continue;
+    gains += movement.gains;
+    losses -= movement.losses;
+    known++;
+  }
+  return <li className={`staff-country-${region.toLowerCase()}`}>
+    <strong>{region}</strong>
+    {known ? <span>증가 <b>{signed.format(gains)}명</b><i aria-hidden="true">·</i>감소 <b>{signed.format(losses)}명</b>
+      {known < months.length && <small>{known}개월 집계</small>}
+    </span> : <span>미집계</span>}
+  </li>;
+}
+
+export function StaffMovementChart({ months, filter, year, action, status }: {
+  months: TrendMonth[]; filter: StaffRegion | ""; year: number; action: ReactNode; status?: ReactNode;
+}) {
+  const shown = regions.filter((region) => !filter || filter === region);
+  return <Panel title="월별 리전 인원 증감" subtitle={`${year}년 1월 – ${year}년 12월`} action={action}>
+    {status}
+    {months.length > 0 && <div className="staff-movement-layout">
+      <div className="staff-trend-scroll" tabIndex={0} role="region" aria-label="리전별 월간 증감 인원">
+        <table className="staff-trend-matrix" aria-label="월별 증가 및 감소 인원">
+          <thead><tr>
+            <th scope="col">리전</th>
+            {months.map(({ month }) => <th key={month} scope="col" title={formatMonth(month)}>{month.slice(5)}월</th>)}
+          </tr></thead>
+          <tbody>{shown.map((region) => (
+            <tr key={region} className={`staff-country-${region.toLowerCase()}`}>
+              <th scope="row"><RegionLabel region={region} /></th>
+              {months.map(({ month, movements }) => {
+                const movement = movements[region];
+                const changed = movement && (movement.gains > 0 || movement.losses > 0);
+                const description = movement ? `증가 ${movement.gains}명, 감소 ${movement.losses}명` : "미집계";
+                return <td key={month} title={`${formatMonth(month)} · ${region} · ${description}`} aria-label={description}>
+                  <span className={`staff-movement-tile${changed ? " staff-movement-gain" : ""}`} aria-hidden="true">
+                    {changed ? <>
+                      {movement.gains > 0 && <b>+{number.format(movement.gains)}</b>}
+                      {movement.gains > 0 && movement.losses > 0 && " / "}
+                      {movement.losses > 0 && <b>−{number.format(movement.losses)}</b>}
+                    </> : movement ? <i /> : "—"}
+                  </span>
+                </td>;
+              })}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <aside className="staff-movement-year" aria-label="연간 증감 요약">
+        <h3>연간 증감 요약</h3>
+        <ul>{shown.map((region) => <YearlyChange key={region} months={months} region={region} />)}</ul>
+      </aside>
+    </div>}
   </Panel>;
 }

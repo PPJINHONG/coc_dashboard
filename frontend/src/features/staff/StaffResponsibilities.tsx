@@ -15,7 +15,7 @@ const hhmm = (value?: string | null) => value ? value.slice(0, 5) : "";
 const hours = (item?: Responsibility) => item?.work_start && item.work_end ? `${hhmm(item.work_start)}~${hhmm(item.work_end)} KST` : "09:00~18:00 KST (기본값)";
 
 /**
- * 권역 카드: 현지 시각·근무 시간(KST), 등록 인원, 팀장·그룹장. 카드를 누르면 아래 목록·캘린더를 그 권역으로 거릅니다.
+ * 권역 카드: 현지 시각·근무 시간(KST), 등록 인원, 팀장·그룹장. 카드를 누르면 아래 목록를 그 권역으로 거릅니다.
  * 권역 설정(팀장·그룹장·근무 시간)은 관리 권역(countries)에만 열리며 서버에서도 같은 범위로 검증합니다.
  */
 export default function StaffResponsibilities({ rows, options, countries, revision, refresh, setBusy, region, onRegion }: {
@@ -43,8 +43,8 @@ export default function StaffResponsibilities({ rows, options, countries, revisi
   return <><div className="staff-regions">{Object.entries(REGIONS).map(([country, label]) => {
     const item = options.responsibilities.find((row) => row.country_code === country);
     const count = rows.filter((row) => row.country_code === country).length;
-    return <section key={country} className={`staff-region staff-country-${country.toLowerCase()}${region === country ? " is-active" : ""}`}>
-      <button type="button" className="staff-region-select" aria-pressed={region === country} onClick={() => onRegion(region === country ? "" : country)}>
+    return <section key={country} className={`staff-region staff-country-${country.toLowerCase()}${region === country ? " is-active" : ""}`} onClick={() => onRegion(region === country ? "" : country)}>
+      <button type="button" className="staff-region-select" aria-pressed={region === country}>
         <span className="staff-region-name"><span className="staff-country-badge"><i aria-hidden="true" />{country}</span>{label}</span>
         <span className="staff-region-time">현지 {localTime(country, now)}</span>
         <strong>{count}<small>명</small></strong>
@@ -55,7 +55,7 @@ export default function StaffResponsibilities({ rows, options, countries, revisi
         ))}
         <div><dt>근무 시간</dt><dd>{hours(item)}</dd></div>
       </dl>
-      {countries.includes(country) && <button className="btn btn-sm" onClick={() => open(country)}>권역 설정</button>}
+      {countries.includes(country) && <button className="btn btn-sm" onClick={(event) => { event.stopPropagation(); open(country); }}>권역 설정</button>}
     </section>;
   })}</div>{draft?.country_code && <Modal title={`${draft.country_code} · ${REGIONS[draft.country_code as keyof typeof REGIONS]} 권역 설정`} onClose={() => { if (!saving) setDraft(null); }}>
     <form className="staff-region-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>

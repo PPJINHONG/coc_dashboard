@@ -23,7 +23,7 @@ export default function HomePage({
   return (
     <div className="home-page">
       <header className="home-heading">
-        <h1>COC dashboard</h1>
+        <h1>COC Dashboard</h1>
         <p>인프라 자원과 운영 현황을 확인하고 필요한 기능으로 이동하세요.</p>
       </header>
       <section className="home-grid" aria-label="전체 기능">

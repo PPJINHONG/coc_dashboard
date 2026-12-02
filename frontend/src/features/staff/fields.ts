@@ -15,7 +15,6 @@ export function staffFields(countries: readonly string[] = Object.keys(REGIONS))
 export const WORK_STATUSES = [
   { value: "on_duty", label: "출근" },
   { value: "off_duty", label: "퇴근" },
-  { value: "leave", label: "휴가" },
   { value: "planned", label: "투입 예정" },
   { value: "retired", label: "퇴사" },
 ];

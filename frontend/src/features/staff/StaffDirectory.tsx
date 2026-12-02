@@ -32,6 +32,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   const customItems=options.items.filter(item=>item.custom);
   const [managed, setManaged] = useState(true);
   const [editing, setEditing] = useState(false);
+  const [resizingColumns, setResizingColumns] = useState(false);
   const widthKey = "staff.columnWidths." + user?.id;
   const [widths, setWidths] = useState<Record<string, number>>(() => {
     try { return JSON.parse(localStorage.getItem(widthKey) || "{}") ?? {}; }
@@ -109,7 +110,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   return (
     <div className="report-sections staff-page staff-overview">
       <header className="section-head">
-        <div><h1>{section.label}</h1><p className="section-sub">KR · EU · NA 현지 날짜 기준 오늘의 인력 현황과 일정</p></div>
+        <div><h1>{section.label}</h1><p className="section-sub">KR · EU · NA 현지 날짜 기준 오늘의 인력 현황</p></div>
         <div className="actions">{options.can_manage_choices && <button className="btn" onClick={() => setChoicesOpen(true)}>항목 관리</button>}{countries.length > 0 && <button className="btn btn-primary" onClick={() => open()}>운영 인력 추가</button>}<button className="btn" onClick={() => exportCsv(section.key, columns, filtered)}>CSV 내보내기</button></div>
       </header>
       <ErrorMessage message={refreshError} />
@@ -136,20 +137,22 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
           </details>
           {(countries.length > 0 || rows.some((person) => person.can_edit)) && <div className="actions">
             {editing ? <>
-              <button className="btn" onClick={() => setEditing(false)}>편집 종료</button>
-              <button className="btn btn-primary" onClick={() => {
-                try { localStorage.setItem(widthKey, JSON.stringify(draftWidths)); }
-                catch { setRefreshError("열 너비를 브라우저에 저장할 수 없습니다."); return; }
-                setWidths(draftWidths); setEditing(false);
-              }}>열 너비 저장</button>
-            </> : <button className="btn btn-primary" onClick={() => { setDraftWidths(widths); setEditing(true); }}>편집</button>}
+              <button className="btn" onClick={() => { setEditing(false); setResizingColumns(false); }}>편집 종료</button>
+              {resizingColumns
+                ? <button className="btn btn-primary" onClick={() => {
+                  try { localStorage.setItem(widthKey, JSON.stringify(draftWidths)); }
+                  catch { setRefreshError("열 너비를 브라우저에 저장할 수 없습니다."); return; }
+                  setWidths(draftWidths); setResizingColumns(false);
+                }}>열 너비 저장</button>
+                : <button className="btn" onClick={() => { setDraftWidths(widths); setResizingColumns(true); }}>열 너비 조절</button>}
+            </> : <button className="btn btn-primary" onClick={() => setEditing(true)}>편집</button>}
           </div>}
         </div>
       }>
         <div className="staff-role-legend" aria-label="표 구분 범례">
-          <span className="staff-legend-group">리전</span>{Object.entries(REGIONS).map(([code, label]) => <span key={code} className={`staff-legend-country staff-country-${code.toLowerCase()}`}><i aria-hidden="true" />{code} {label}</span>)}
+          <span className="staff-legend-group">리전</span>{Object.entries(REGIONS).map(([code, label]) => <button type="button" key={code} className={`staff-legend-country staff-country-${code.toLowerCase()}`} aria-pressed={region === code} onClick={() => { setRegion(region === code ? "" : code); setPage(1); }}><i aria-hidden="true" />{code} {label}</button>)}
         </div>
-        <StaffTable rows={filtered.slice((current - 1) * 30, current * 30)} counts={groupCounts} columns={columns} data={data} widths={editing ? draftWidths : widths} onWidth={editing ? (key, width) => setDraftWidths((previous) => ({ ...previous, [key]: width })) : undefined} onEdit={editing ? open : undefined} />
+        <StaffTable rows={filtered.slice((current - 1) * 30, current * 30)} counts={groupCounts} columns={columns} data={data} widths={resizingColumns ? draftWidths : widths} onWidth={resizingColumns ? (key, width) => setDraftWidths((previous) => ({ ...previous, [key]: width })) : undefined} onEdit={editing ? open : undefined} />
         <div className="staff-pagination"><span>{filtered.length}명{region || search ? ` · 전체 ${rows.length}명 중` : ""}</span><div className="actions"><button className="btn btn-sm" disabled={current <= 1} onClick={() => setPage(current - 1)}>이전</button><span>{current} / {pages}</span><button className="btn btn-sm" disabled={current >= pages} onClick={() => setPage(current + 1)}>다음</button></div></div>
       </Panel>
       {choicesOpen && <StaffChoices people={rows} columnOrder={order} items={options.items} revision={snapshot.revision} refresh={refresh} setBusy={setBusy} onClose={() => setChoicesOpen(false)} />}

@@ -1,5 +1,7 @@
 import { request } from './client';
 
+export type AccountRole = 'admin' | 'user' | 'readonly';
+
 export interface User {
   id: number;
   name: string;
@@ -8,7 +10,7 @@ export interface User {
   email: string;
   date_joined: string;
   is_staff: boolean;
-  role?: 'admin' | 'user' | null;
+  role?: AccountRole | null;
   managed_countries?: string[];
   staff_edit_countries?: string[];
   must_change_password: boolean;

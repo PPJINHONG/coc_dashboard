@@ -15,8 +15,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.roles import CanWrite, can_write, display_name, is_admin, record_activity
+from core.roles import CanWrite, can_write, display_name, is_admin, is_report_reader, record_activity
 from reporting.history import capture_history
+from reporting.months import request_month
 from reporting.services import bump, check_revision, lock_state, record_log
 
 from .models import RegionalHandover, RegionalHandoverImage
@@ -75,7 +76,10 @@ def handover_snapshot(handover):
         "priority": handover.priority,
         "status": handover.status,
         "category": handover.category,
+        "month": handover.effective_month.strftime("%Y-%m"),
+        "handover_date": handover.effective_date.isoformat(),
         "title": handover.title,
+        "report_headline": handover.report_headline,
         "content_html": handover.content_html,
         "author_name": handover.author_name,
         "author_username": handover.author_username,
@@ -107,6 +111,14 @@ class RegionalHandoverListCreateView(APIView):
             if region not in dict(RegionalHandover.REGION_CHOICES):
                 raise ValidationError({"region": ["권역은 KR, EU, NA 중에서 선택하세요."]})
             rows = rows.filter(region=region)
+        if is_report_reader(request.user):
+            rows = rows.for_month(request_month(request)).filter(priority="high")
+            return Response({
+                "revision": state.revision,
+                "rows": list(rows.values("id", "region", "priority", "title", "report_headline")),
+            })
+        if "month" in request.query_params:
+            rows = rows.for_month(request_month(request))
         return Response({
             "revision": state.revision,
             "rows": RegionalHandoverSerializer(rows, many=True, context={"request": request}).data,
@@ -129,7 +141,7 @@ class RegionalHandoverListCreateView(APIView):
         handover = handover_queryset().get(pk=handover.pk)
         after = handover_snapshot(handover)
         bump(state)
-        record_log(request, "regional_handovers", "create", f"핸드오버 등록 · {handover.title}", after=after)
+        record_log(request, "regional_handovers", "create", f"핸드오버 등록 · {handover.title}", after=after, month=handover.effective_month)
         record_activity(
             request, "create", f"권역별 핸드오버 #{handover.pk} 등록: {handover.title}",
             "regional_handover", handover.pk, after=after,
@@ -172,7 +184,7 @@ class RegionalHandoverDetailView(APIView):
         handover = handover_queryset().get(pk=handover.pk)
         after = handover_snapshot(handover)
         bump(state)
-        record_log(request, "regional_handovers", "update", f"핸드오버 수정 · {handover.title}", before=before, after=after)
+        record_log(request, "regional_handovers", "update", f"핸드오버 수정 · {handover.title}", before=before, after=after, month=handover.effective_month)
         record_activity(
             request, "update", f"권역별 핸드오버 #{handover.pk} 수정: {handover.title}",
             "regional_handover", handover.pk, before=before, after=after,
@@ -191,7 +203,7 @@ class RegionalHandoverDetailView(APIView):
         capture_history(request, "regional_handovers")
         handover.delete()
         bump(state)
-        record_log(request, "regional_handovers", "delete", f"핸드오버 삭제 · {title}", before=before)
+        record_log(request, "regional_handovers", "delete", f"핸드오버 삭제 · {title}", before=before, month=handover.effective_month)
         record_activity(
             request, "delete", f"권역별 핸드오버 #{pk} 삭제: {title}",
             "regional_handover", pk, before=before,

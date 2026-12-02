@@ -12,7 +12,7 @@ from core.models import UserActivity
 from core.roles import apply_role
 from features.regional_requests.models import RegionalRequest, RegionalRequestImage
 from features.resources.models import InfrastructureResource
-from features.staff.models import StaffAssignment, StaffCalendarEvent
+from features.staff.models import StaffAssignment
 from reporting.models import ChangeLog, DataState, Region, StaffMember
 from reporting.months import current_month
 
@@ -204,22 +204,6 @@ def test_restore_staff_name_and_assignment_and_group_scope(setup):
     assert result.status_code == 200, result.data
     assert StaffMember.objects.get(pk=member.pk).staff_name == '원래 이름'
     assert StaffAssignment.objects.get(pk=person.pk).job_title == '책임'
-
-
-def test_linked_data_conflict_rolls_back_all_rows(setup):
-    users, regions = setup
-    member = StaffMember.objects.create(staff_name='보존할 인력')
-    response = client(users['admin']).post('/api/operations/staff/', {'revision': revision(), 'person': {'hire_date': '2025-01-01', 'deployment_date': '2025-02-01', 'staff_name': '신규 인력', 'country_code': 'KR'}}, format='json')
-    assert response.status_code == 201
-    log = ChangeLog.objects.first()
-    new_member = StaffMember.objects.exclude(pk=member.pk).get()
-    StaffCalendarEvent.objects.create(assignment=StaffAssignment.objects.get(staff=new_member), country_code='KR', kind='leave', start_date=date(2026, 11, 1), end_date=date(2026, 11, 2))
-    approved = preview(users['admin'], log)
-    before_revision = revision()
-    result = restore(users['admin'], log, approved.data['token'])
-    assert result.status_code == 409
-    assert StaffAssignment.objects.filter(staff=new_member).exists() and StaffMember.objects.filter(pk=new_member.pk).exists()
-    assert revision() == before_revision and not ChangeLog.objects.filter(restored_from=log).exists()
 
 
 @pytest.mark.parametrize('role', ['user', 'observer', 'group_lead', 'team_lead'])

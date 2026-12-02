@@ -57,7 +57,7 @@ function differenceLabel(minutes: number): string {
 }
 
 /** 사이드바 하단의 시계 버튼. 누르면 3권역 현재 시각을 띄웁니다. 열려 있을 때만 1초마다 갱신합니다. */
-export default function RegionClocks({ collapsed }: { collapsed: boolean }) {
+export default function RegionClocks({ collapsed, disabled }: { collapsed: boolean; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const rootRef = useRef<HTMLDivElement>(null);
@@ -90,6 +90,7 @@ export default function RegionClocks({ collapsed }: { collapsed: boolean }) {
     <div className="region-clock" ref={rootRef}>
       <button
         ref={buttonRef}
+        disabled={disabled}
         className={`nav-item${open ? " active" : ""}`}
         aria-expanded={open}
         aria-controls="region-clock-panel"
