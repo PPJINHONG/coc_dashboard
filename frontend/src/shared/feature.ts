@@ -35,6 +35,8 @@ export interface FeatureDefinition {
   order: number;
   /** false면 공통 기준 월 선택기를 표시하지 않습니다. */
   monthSelection?: boolean;
+  /** 최신 데이터를 불러오는 동안 작성 중이던 편집 폼을 유지합니다. */
+  keepDraftOnRefresh?: boolean;
   /** 관리자에게만 보입니다(사이드바의 관리자 메뉴). */
   adminOnly?: boolean;
   /** 지정된 계정 역할만 이 기능에 접근합니다. */

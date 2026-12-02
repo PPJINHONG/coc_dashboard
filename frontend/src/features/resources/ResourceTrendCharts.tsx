@@ -7,14 +7,14 @@ const colors = ["#636ba6", "#327dac", "#2a856f", "#92673b", "#596e84"];
 
 function AreaRanking({ rows, before, after, label, unit }: {
   rows: { area: string; baseline: Amount; current: Amount }[];
-  before: string; after: string; label: string; unit: string;
+  before?: string; after: string; label: string; unit: string;
 }) {
   const ranked = rows.map((row) => ({ ...row, change: difference(row.current, row.baseline) }))
     .sort((a, b) => (b.change ?? -Infinity) - (a.change ?? -Infinity));
   return <section className="resource-visual-panel resource-rank">
     <header className="resource-visual-header"><h2>권역별 순증감 순위</h2><span>{label} · {unit}</span></header>
     <ol>{ranked.map(({ area, baseline, current, change }, i) => {
-      let result = "비교 자료 부족";
+      let result = before ? "비교 자료 부족" : "비교 기준 월 없음";
       if (change !== null) result = change === 0 ? "변동 없음" : `${formatCount(Math.abs(change))}${unit} ${change > 0 ? "증가" : "감소"}`;
       return <li key={area}>
         <div className="resource-rank-row">
@@ -22,7 +22,7 @@ function AreaRanking({ rows, before, after, label, unit }: {
           <b className="resource-rank-change" data-direction={Math.sign(change ?? 0)}>{result}</b>
         </div>
         <div className="resource-rank-months">
-          <div><time dateTime={before}>{before}</time><b>{amountText(baseline, unit)}</b></div>
+          <div>{before && <time dateTime={before}>{before}</time>}<b>{before ? amountText(baseline, unit) : "—"}</b></div>
           <span aria-hidden="true">→</span>
           <div><time dateTime={after}>{after}</time><b>{amountText(current, unit)}</b></div>
         </div>
@@ -32,20 +32,22 @@ function AreaRanking({ rows, before, after, label, unit }: {
 }
 
 export default function ResourceTrendCharts({ periods, baselines, intervalLabel, metric, areas, label, unit }: {
-  periods: Period[]; baselines: Period[]; intervalLabel: string; metric: Quantity; areas: string[]; label: string; unit: string;
+  periods: Period[]; baselines: (Period | null)[]; intervalLabel?: string; metric: Quantity; areas: string[]; label: string; unit: string;
 }) {
   const [month, setMonth] = useState("");
   const found = periods.findIndex((period) => period.month === month);
   const index = found === -1 ? periods.length - 1 : found;
   const selectedMonth = periods[index].month;
+  const baselinePeriod = baselines[index];
   const monthTitle = (value: string) => `${value.slice(0, 4)}년 ${Number(value.slice(5))}월`;
-  const comparison = `${intervalLabel} 대비`;
+  const baselineTitle = baselinePeriod ? monthTitle(baselinePeriod.month) : "";
+  const comparison = `${intervalLabel ?? baselineTitle} 대비`;
   const areaTotal = (period: Period, area: string) =>
     measure(period.sites.filter((site) => site.area === area).flatMap((site) => site.rows), metric);
   const series = areas.map((area, i) => ({
     area, color: colors[i % colors.length],
     values: periods.map((period) => areaTotal(period, area)),
-    baseline: areaTotal(baselines[index], area),
+    baseline: baselinePeriod ? areaTotal(baselinePeriod, area) : { value: null, incomplete: false },
   }));
   const maximum = Math.max(1, ...series.flatMap(({ values }) =>
     values.map(({ value, incomplete }) => incomplete ? 0 : value ?? 0)));
@@ -83,19 +85,19 @@ export default function ResourceTrendCharts({ periods, baselines, intervalLabel,
         </div>
       </div>
       <div className="resource-area-summary" aria-live="polite">
-        <h3>{monthTitle(selectedMonth)} <small>비교 기준 {monthTitle(baselines[index].month)}</small></h3>
+        <h3>{monthTitle(selectedMonth)} <small>{baselinePeriod ? `비교 기준 ${baselineTitle}` : "비교 기준 월 없음"}</small></h3>
         <dl>{series.map(({ area, color, values, baseline }) => {
           const current = values[index];
           const delta = difference(current, baseline);
           return <div key={area}>
             <dt><i aria-hidden="true" style={{background: color}} />{area}</dt>
             <dd>{current.value === null ? amountText(current) : <>{formatCount(current.value)}<small>{unit}</small>{current.incomplete && <small> + 미입력</small>}</>}</dd>
-            <dd className="resource-area-change">{comparison} {delta === null ? "자료 부족" : signed(delta) + unit}</dd>
+            <dd className="resource-area-change">{baselinePeriod ? `${comparison} ${delta === null ? "자료 부족" : signed(delta) + unit}` : "—"}</dd>
           </div>;
         })}</dl>
       </div>
     </section>
-    <AreaRanking before={baselines[index].month} after={selectedMonth} label={label} unit={unit}
+    <AreaRanking before={baselinePeriod?.month} after={selectedMonth} label={label} unit={unit}
       rows={series.filter(({ area }) => mainAreas.includes(area)).map(({ area, baseline, values }) =>
         ({ area, baseline, current: values[index] }))} />
   </>;

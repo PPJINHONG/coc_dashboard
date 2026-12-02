@@ -1,3 +1,9 @@
+.new-report-page {
+  --new-report-chart-dark: #1c2638;
+  --new-report-chart-mid: #65758b;
+  --new-report-chart-light: #a0aec2;
+}
+
 .new-report-toolbar {
   display: flex;
   justify-content: flex-end;

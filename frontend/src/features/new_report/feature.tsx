@@ -3,8 +3,8 @@ import { snapshot as fetchSnapshot, type Snapshot } from "../../shared/api/opera
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import { errorMessage } from "../../shared/errors";
 import type { FeatureDefinition, FeaturePageProps } from "../../shared/feature";
+import { monthAt } from "../../shared/month";
 import { listHandovers, type RegionalHandover } from "../regional_handovers/api";
-import { monthAt } from "../resources/useResourceHistory";
 import RegionalIncidents from "./RegionalIncidents";
 import RegionalOperations from "./RegionalOperations";
 import RegionalTrends from "./RegionalTrends";

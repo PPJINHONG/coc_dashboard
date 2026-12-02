@@ -3,13 +3,15 @@ import { ApiError } from "../../shared/api/client";
 import type { Bootstrap, DataRow } from "../../shared/api/operations";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import Icon from "../../shared/components/Icon";
+import { errorMessage } from "../../shared/errors";
 import {
+  createRegion,
   createResource,
   deleteResource,
   updateResource,
   type ResourceInput,
 } from "./api";
-import ResourceForm from "./ResourceForm";
+import ResourceForm, { type ResourceChanges } from "./ResourceForm";
 import ResourceTopology from "./ResourceTopology";
 import { areaCode, areaOrder } from "./resourceMetrics";
 
@@ -50,18 +52,20 @@ const date = (value: unknown) =>
 export default function ResourcesPage({
   rows,
   data,
-  month = "",
-  revision = 0,
+  month,
+  revision,
   canManage,
+  loading,
   refresh,
   setDirty,
   setBusy: setPageBusy,
 }: {
   rows: DataRow[];
   data: Bootstrap;
-  month?: string;
-  revision?: number;
+  month: string;
+  revision: number;
   canManage: boolean;
+  loading?: boolean;
   refresh: () => Promise<void>;
   setDirty: (dirty: boolean) => void;
   setBusy: (busy: boolean) => void;
@@ -76,7 +80,7 @@ export default function ResourcesPage({
     [selectedLimit, setLimit] = useState(30);
   const [editMode, setEditMode] = useState(false);
   const [editor, setEditor] = useState<DataRow | "new" | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<DataRow | null>(null);
   const [formDirty, setFormDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -195,15 +199,19 @@ export default function ResourcesPage({
     setEditMode(false);
   }
 
-  async function saveResource(values: ResourceInput) {
+  async function saveResource(
+    values: ResourceInput,
+    changes: ResourceChanges | null,
+  ) {
     setSaving(true);
     setPageBusy(true);
     setError("");
     try {
-      if (editor !== "new" && editor?.id != null) {
-        await updateResource(Number(editor.id), revision, month, values);
+      if (changes) {
+        await updateResource(changes.id, month, changes.values, changes.original);
       } else {
-        await createResource(revision, month, values);
+        await createResource(month, values);
+        resetFilters();
       }
       setEditor(null);
       setDeleteConfirm(null);
@@ -213,19 +221,23 @@ export default function ResourcesPage({
       } catch {
         setError("저장은 완료했지만 화면을 갱신하지 못했습니다. 새로고침해 주세요.");
       }
-    } catch (cause) {
-      const fieldError =
-        cause instanceof ApiError
-          ? Object.values(cause.fieldErrors).flat()[0]
-          : undefined;
-      setError(
-        fieldError ||
-          (cause instanceof Error
-            ? cause.message
-            : "인프라 자원을 저장하지 못했습니다."),
-      );
     } finally {
       setSaving(false);
+      setPageBusy(false);
+    }
+  }
+
+  async function registerRegion(name: string, countryCode: string) {
+    setPageBusy(true);
+    try {
+      const registered = await createRegion(name, countryCode);
+      try {
+        await refresh();
+      } catch {
+        // 서버가 반환한 리전을 편집 폼에서 즉시 선택할 수 있습니다.
+      }
+      return registered;
+    } finally {
       setPageBusy(false);
     }
   }
@@ -236,7 +248,7 @@ export default function ResourcesPage({
     setPageBusy(true);
     setError("");
     try {
-      await deleteResource(Number(row.id), revision, month);
+      await deleteResource(row.id, month, String(row.updated_at ?? ""));
       setDeleteConfirm(null);
       try {
         await refresh();
@@ -244,16 +256,18 @@ export default function ResourcesPage({
         setError("삭제는 완료했지만 화면을 갱신하지 못했습니다. 새로고침해 주세요.");
       }
     } catch (cause) {
-      const fieldError =
-        cause instanceof ApiError
-          ? Object.values(cause.fieldErrors).flat()[0]
-          : undefined;
-      setError(
-        fieldError ||
-          (cause instanceof Error
-            ? cause.message
-            : "인프라 자원을 삭제하지 못했습니다."),
-      );
+      if (cause instanceof ApiError && (cause.status === 409 || cause.status === 404)) {
+        setDeleteConfirm(null);
+        const message = cause.status === 404 ? "다른 세션에서 이미 삭제한 자원입니다." : cause.message;
+        try {
+          await refresh();
+          setError(message);
+        } catch {
+          setError(`${message} 목록을 갱신하지 못했습니다. 최신 데이터를 다시 불러와 주세요.`);
+        }
+      } else {
+        setError(errorMessage(cause));
+      }
     } finally {
       setSaving(false);
       setPageBusy(false);
@@ -321,8 +335,7 @@ export default function ResourcesPage({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    disabled={Boolean(editor) || saving || !data.regions.length}
-                    title={!data.regions.length ? "리전을 먼저 등록하세요." : undefined}
+                    disabled={Boolean(editor) || saving || loading}
                     onClick={() => {
                       setEditor("new");
                       setDeleteConfirm(null);
@@ -335,7 +348,7 @@ export default function ResourcesPage({
                 <button
                   type="button"
                   className={`btn btn-sm${editMode ? " btn-primary" : ""}`}
-                  disabled={saving}
+                  disabled={saving || loading}
                   aria-pressed={editMode}
                   onClick={() => {
                     if (editMode) leaveEditMode();
@@ -486,8 +499,9 @@ export default function ResourcesPage({
                   data={data}
                   month={month}
                   busy={saving}
-                  error={error}
+                  loading={loading}
                   onSubmit={saveResource}
+                  onCreateRegion={registerRegion}
                   onCancel={closeEditor}
                   onDirty={onFormDirty}
                 />
@@ -536,13 +550,13 @@ export default function ResourcesPage({
                     {editMode && (
                       <td className="resource-action">
                         <div className="resource-row-actions">
-                          {deleteConfirm === row.id ? (
+                          {deleteConfirm && deleteConfirm.id === row.id ? (
                             <>
                               <button
                                 type="button"
                                 className="btn btn-sm btn-danger"
-                                disabled={saving}
-                                onClick={() => void removeResource(row)}
+                                disabled={saving || loading}
+                                onClick={() => void removeResource(deleteConfirm)}
                               >
                                 삭제 확인
                               </button>
@@ -560,7 +574,7 @@ export default function ResourcesPage({
                               <button
                                 type="button"
                                 className="btn btn-sm"
-                                disabled={Boolean(editor) || saving}
+                                disabled={Boolean(editor) || saving || loading}
                                 onClick={() => {
                                   setEditor(row);
                                   setDeleteConfirm(null);
@@ -572,9 +586,9 @@ export default function ResourcesPage({
                               <button
                                 type="button"
                                 className="btn btn-sm btn-danger"
-                                disabled={Boolean(editor) || saving}
+                                disabled={Boolean(editor) || saving || loading}
                                 onClick={() => {
-                                  setDeleteConfirm(Number(row.id));
+                                  setDeleteConfirm(row);
                                   setError("");
                                 }}
                               >

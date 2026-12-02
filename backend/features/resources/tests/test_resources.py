@@ -214,6 +214,7 @@ def test_resource_tab_rejects_duplicate_and_wrong_month(client, base):
     resource_id = created.data['row']['id']
     duplicate = client.post(ROOT + 'resources/', {**payload, 'revision': 1}, format='json')
     assert duplicate.status_code == 400
+    assert duplicate.data['row'] == created.data['row']
     assert InfrastructureResource.objects.count() == 1
     assert DataState.objects.get(pk=1).revision == 1
     wrong_month = client.patch(
@@ -223,3 +224,73 @@ def test_resource_tab_rejects_duplicate_and_wrong_month(client, base):
     )
     assert wrong_month.status_code == 404
     assert InfrastructureResource.objects.get(pk=resource_id).host_count == 1
+
+
+def test_resource_creation_from_empty_month_survives_unrelated_writes(client, base):
+    month = '2026-11'
+    snapshot = client.get(ROOT + 'current/', {'month': month}).data
+    assert snapshot['resources'] == []
+    assert client.post(ADMIN + 'common/regions/', {'region_name': '별도 리전'}, format='json').status_code == 201
+
+    for service in ('HCLOUD', 'CCS'):
+        response = client.post(ROOT + 'resources/', {
+            **resource(service=service), 'month': month, 'revision': snapshot['revision'],
+        }, format='json')
+        assert response.status_code == 201
+
+    assert InfrastructureResource.objects.filter(period_month='2026-11-01').count() == 2
+
+
+def test_resource_changes_merge_distinct_fields_and_return_conflicting_values(client, base):
+    month = '2026-11'
+    created = client.post(ROOT + 'resources/', {**resource(), 'month': month}, format='json').data['row']
+    url = ROOT + f'resources/{created["id"]}/'
+
+    def patch(values, original):
+        return client.patch(url, {'month': month, 'original': original, **values}, format='json')
+
+    assert patch({'host_count': 20}, {'host_count': created['host_count']}).status_code == 200
+    merged = patch({'vm_count': 5}, {'vm_count': created['vm_count']})
+    assert merged.status_code == 200
+    assert (merged.data['row']['host_count'], merged.data['row']['vm_count']) == (20, 5)
+
+    conflict = patch(
+        {'host_count': 30, 'remarks': '내 입력'},
+        {'host_count': created['host_count'], 'remarks': created['remarks']},
+    )
+    assert conflict.status_code == 409
+    assert conflict.data['fields'] == ['host_count']
+    assert conflict.data['row']['host_count'] == 20
+    assert conflict.data['row']['remarks'] == ''
+    assert DataState.objects.get(pk=1).revision == merged.data['revision']
+
+    resolved = patch({'host_count': 30, 'remarks': '내 입력'}, {'host_count': 20, 'remarks': ''})
+    assert resolved.status_code == 200
+    assert resolved.data['row']['vm_count'] == 5
+    assert resolved.data['row']['remarks'] == '내 입력'
+
+    retried = patch({'host_count': 30, 'remarks': '내 입력'}, {'host_count': 20, 'remarks': ''})
+    assert retried.status_code == 200
+    assert retried.data['revision'] == resolved.data['revision']
+
+
+def test_resource_delete_requires_recognizing_changes_to_that_row(client, base):
+    month = '2026-11'
+    first = client.post(ROOT + 'resources/', {**resource(), 'month': month}, format='json').data['row']
+    other = client.post(
+        ROOT + 'resources/', {**resource(service='CCS'), 'month': month}, format='json',
+    ).data['row']
+    url = ROOT + f'resources/{first["id"]}/'
+    updated = client.patch(url, {'month': month, 'host_count': 0, 'original': {'host_count': 12}}, format='json')
+    assert updated.status_code == 200
+
+    assert client.delete(url, {'month': month, 'updated_at': first['updated_at']}, format='json').status_code == 409
+    assert InfrastructureResource.objects.get(pk=first['id']).host_count == 0
+
+    # An edit to the first row does not make the second row's confirmation stale.
+    assert client.delete(
+        ROOT + f'resources/{other["id"]}/', {'month': month, 'updated_at': other['updated_at']}, format='json',
+    ).status_code == 200
+    assert client.delete(
+        url, {'month': month, 'updated_at': updated.data['row']['updated_at']}, format='json',
+    ).status_code == 200

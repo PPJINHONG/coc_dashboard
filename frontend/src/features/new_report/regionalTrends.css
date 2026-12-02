@@ -1,8 +1,7 @@
 .new-report-trends {
-  --new-report-chart-gray: #888;
-  --new-report-chart-lavender: #bba8ee;
-  --new-report-chart-violet: #986bf0;
   --new-report-chart-rule: #ababab;
+  --new-report-chart-gap: 16px;
+  --new-report-chart-inset: 16px;
   display: grid;
   grid-template-rows: auto 2fr 1fr;
   gap: 15px;
@@ -54,9 +53,9 @@
   height: 0.8em;
 }
 
-.new-report-trends-gray { background: var(--new-report-chart-gray); }
-.new-report-trends-lavender { background: var(--new-report-chart-lavender); }
-.new-report-trends-violet { background: var(--new-report-chart-violet); }
+.new-report-trends-dark { background: var(--new-report-chart-dark); color: #fff; }
+.new-report-trends-mid { background: var(--new-report-chart-mid); color: #fff; }
+.new-report-trends-light { background: var(--new-report-chart-light); color: #162134; }
 
 .new-report-trends-work,
 .new-report-trends-work-chart,
@@ -69,7 +68,7 @@
 .new-report-trends-work-panels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--new-report-chart-gap);
 }
 
 .new-report-trends-work-chart {
@@ -79,7 +78,7 @@
 }
 
 .new-report-trends-work-chart + .new-report-trends-work-chart {
-  padding-left: 16px;
+  padding-left: var(--new-report-chart-inset);
   border-left: 1px solid var(--new-report-chart-rule);
 }
 
@@ -144,6 +143,7 @@
   bottom: calc(100% + 2px);
   left: 50%;
   transform: translateX(-50%);
+  color: #181818;
   font-size: 0.83em;
   white-space: nowrap;
 }
@@ -162,38 +162,58 @@
 }
 
 .new-report-trends-gauges {
-  --new-report-gauge-label: 4em;
-  position: relative;
   display: grid;
+  /* Match the width inside the third chart, including its left border and inset. */
+  grid-template-columns: calc(3em + 12px) minmax(0, 52%) minmax(0, 1fr)
+    minmax(0, calc((100% - 2 * var(--new-report-chart-gap)) / 3 - var(--new-report-chart-inset) - 1px));
   grid-template-rows: repeat(2, 1fr);
-  gap: 4px;
+  row-gap: 8px;
 }
 
 .new-report-trends-gauge-row {
-  z-index: 0;
   display: grid;
-  grid-template-columns: var(--new-report-gauge-label) minmax(0, 1fr) var(--new-report-gauge-label);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
 }
 
-.new-report-trends-gauge-row > b {
-  padding-left: 6px;
-  text-align: right;
+.new-report-trends-gauge-row > time { font-weight: 700; }
+
+.new-report-trends-gauge-total {
+  display: grid;
+  grid-column: 4;
+  grid-template-columns: 4em 5em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
 }
+
+.new-report-trends-gauge-total > b { font-size: 1.2em; }
+.new-report-trends-gauge-change { font-size: 0.95em; white-space: normal; }
+.new-report-trends-gauge-change > strong { white-space: nowrap; }
 
 .new-report-trends-gauge {
   display: flex;
   height: 75%;
   min-height: 16px;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .new-report-trends-gauge-segment {
   display: grid;
+  flex-basis: 0;
+  min-width: 0;
   place-items: center;
-  overflow: hidden;
-  color: #111;
   font-weight: 700;
   text-align: center;
+}
+
+.new-report-trends-gauge-segment > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .new-report-trends-note {

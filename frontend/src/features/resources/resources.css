@@ -396,6 +396,47 @@
   border-bottom-color: #d9aaa3;
   white-space: normal;
 }
+.inventory-grid .resource-edit-notice td {
+  height: auto;
+  padding: 8px 12px;
+  background: #f2f7fb;
+  white-space: normal;
+}
+.resource-edit-notice-content,
+.resource-conflict-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.resource-conflict-actions {
+  margin-top: 8px;
+}
+.resource-conflict-values {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.resource-conflict-values li {
+  display: grid;
+  grid-template-columns: 120px repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.resource-region-form,
+.resource-region-form label {
+  display: grid;
+  gap: 8px;
+}
+.resource-region-form {
+  gap: 12px;
+  text-align: left;
+}
+.resource-region-form input,
+.resource-region-form select {
+  width: 100%;
+}
 .inventory-grid th,
 .inventory-grid td {
   border-right: 1px solid var(--grid-border);

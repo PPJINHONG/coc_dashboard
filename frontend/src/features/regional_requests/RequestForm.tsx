@@ -21,6 +21,7 @@ function defaults(): RegionalRequestInput {
     title: "",
     content_html: "<p></p>",
     requester: "",
+    requested_date: regionalInput(new Date(), "KR").slice(0, 10),
     schedule_start_local: regionalInput(start, "KR"),
     schedule_end_local: regionalInput(end, "KR"),
     status: "open",
@@ -35,6 +36,7 @@ function fromTicket(ticket: RegionalRequest): RegionalRequestInput {
     title: ticket.title,
     content_html: ticket.content_html,
     requester: ticket.requester,
+    requested_date: regionalInput(ticket.requested_at, "KR").slice(0, 10),
     schedule_start_local: regionalInput(ticket.schedule_start, ticket.region),
     schedule_end_local: regionalInput(ticket.schedule_end, ticket.region),
     status: ticket.status,
@@ -124,6 +126,10 @@ export default function RequestForm({
             <label>
               <span>요청자</span>
               <input value={values.requester} maxLength={200} onChange={(event) => change("requester", event.target.value)} required />
+            </label>
+            <label>
+              <span>요청일</span>
+              <input type="date" value={values.requested_date} onChange={(event) => change("requested_date", event.target.value)} required />
             </label>
             <label className="regional-request-form-wide">
               <span>제목</span>

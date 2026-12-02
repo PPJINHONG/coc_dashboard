@@ -10,7 +10,7 @@ export class ApiError extends Error {
   status: number;
   fieldErrors: FieldErrors;
 
-  constructor(status: number, message: string, fieldErrors: FieldErrors = {}) {
+  constructor(status: number, message: string, fieldErrors: FieldErrors = {}, readonly data?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -56,8 +56,8 @@ function toApiError(status: number, data: unknown): ApiError {
     }
   }
   if (status === 403) return new ApiError(status, detail ?? MSG_SESSION, fieldErrors);
-  if (status === 400) return new ApiError(status, detail ?? MSG_INVALID_INPUT, fieldErrors);
-  return new ApiError(status, detail ?? MSG_SERVER, fieldErrors);
+  if (status === 400) return new ApiError(status, detail ?? MSG_INVALID_INPUT, fieldErrors, data);
+  return new ApiError(status, detail ?? MSG_SERVER, fieldErrors, data);
 }
 
 export async function request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {

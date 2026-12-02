@@ -58,6 +58,7 @@ export interface RegionalRequestInput {
   title: string;
   content_html: string;
   requester: string;
+  requested_date: string;
   schedule_start_local: string;
   schedule_end_local: string;
   status: RequestStatus;

@@ -19,7 +19,7 @@ export function staffMetrics(people: DataRow[], month: string, now = new Date())
 
   const metrics = regions.map(region => {
     const events: { date: string; description: string }[] = [];
-    let headcount = 0, periodHeadcount = 0, opening = 0, changed = 0, entries = 0, exits = 0;
+    let headcount = 0, periodHeadcount = 0, opening = 0, changed = 0, entries = 0, exits = 0, departures = 0;
 
     for (const person of people.filter(row => row.country_code === region && row.deployment_date)) {
       const start = String(person.deployment_date);
@@ -34,6 +34,7 @@ export function staffMetrics(people: DataRow[], month: string, now = new Date())
       periodHeadcount += Number(activeOn(cutoff));
       opening += Number(activeOn(openingDate));
       entries += Number(joined);
+      departures += Number(left);
       changed += Number(joined || left);
       exits += Number(Boolean(assignmentEnd && start <= assignmentEnd && inMonth(assignmentEnd)));
       if (joined) events.push({ date: start, description: `${person.staff_name} 투입` });
@@ -45,7 +46,7 @@ export function staffMetrics(people: DataRow[], month: string, now = new Date())
         .map(({ date, description }) => `${date.slice(5).replace("-", "/")} ${description}`).join("\n");
       changes.push({ region, note });
     }
-    return { region, headcount, periodHeadcount, opening, changed, entries, exits };
+    return { region, headcount, periodHeadcount, opening, changed, entries, exits, departures };
   });
 
 

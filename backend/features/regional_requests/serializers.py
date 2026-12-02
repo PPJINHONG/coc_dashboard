@@ -101,6 +101,7 @@ class RegionalRequestCommentSerializer(serializers.ModelSerializer):
 class RegionalRequestSerializer(serializers.ModelSerializer):
     month = serializers.SerializerMethodField()
     region_name = serializers.CharField(source="get_region_display", read_only=True)
+    requested_date = serializers.DateField(write_only=True, required=False, input_formats=["%Y-%m-%d"])
     assignee_schedules = serializers.SerializerMethodField()
     schedule_start_local = serializers.CharField(write_only=True, required=False)
     schedule_end_local = serializers.CharField(write_only=True, required=False)
@@ -118,7 +119,7 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
         model = RegionalRequest
         fields = [
             "id", "month", "region", "region_name", "title", "content_html", "requester",
-            "requested_at", "schedule_timezone", "timezone_label", "schedule_start", "schedule_end",
+            "requested_at", "requested_date", "schedule_timezone", "timezone_label", "schedule_start", "schedule_end",
             "schedule_start_local", "schedule_end_local", "schedule_start_display", "schedule_end_display",
             "status", "status_label", "assignee_schedules", "assignee_regions", "assignee_name", "author_name",
             "images", "comment_count", "can_edit_content", "can_update_assignment", "can_delete", "updated_at",
@@ -211,4 +212,12 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
         end = attrs.get("schedule_end") or getattr(self.instance, "schedule_end", None)
         if start and end and end <= start:
             raise serializers.ValidationError({"schedule_end_local": "종료 시간은 시작 시간보다 늦어야 합니다."})
+
+        requested_date = attrs.pop("requested_date", None)
+        if requested_date is not None or self.instance is None:
+            requested_at = timezone.localtime(self.instance.requested_at if self.instance else timezone.now())
+            if requested_date is not None:
+                requested_at += requested_date - requested_at.date()
+            attrs["requested_at"] = requested_at
+            attrs["period_month"] = requested_at.date().replace(day=1)
         return attrs
