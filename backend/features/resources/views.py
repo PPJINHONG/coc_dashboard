@@ -2,6 +2,7 @@ from datetime import date
 
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
@@ -11,12 +12,90 @@ from rest_framework.views import APIView
 
 from core.roles import record_activity
 from reporting.history import capture_history
+from reporting.models import REGION_CODES
 from reporting.months import month_label, request_month
-from reporting.permissions import ReportingPermission
+from reporting.permissions import OperationsAdministrator, ReportingPermission
 from reporting.services import bump, check_revision, lock_state, record_log
 
-from .models import InfrastructureResource
-from .serializers import ResourceSerializer
+from .models import DEFAULT_RESOURCE_SERVICES, InfrastructureResource, ResourceOption
+from .serializers import ResourceOptionSerializer, ResourceSerializer
+
+
+def service_options():
+    values = list(ResourceOption.objects.filter(kind=ResourceOption.Kind.SERVICE).values_list("value", flat=True))
+    return list(dict.fromkeys([value for value in DEFAULT_RESOURCE_SERVICES if value in values] + values))
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class ResourceOptionsView(APIView):
+    permission_classes = [OperationsAdministrator]
+
+    def get(self, request):
+        return Response({"service": service_options(), "region_code": list(REGION_CODES)})
+
+    @transaction.atomic
+    def post(self, request):
+        return self.save_option(request)
+
+    @transaction.atomic
+    def patch(self, request):
+        return self.save_option(request, editing=True)
+
+    def save_option(self, request, *, editing=False):
+        state = lock_state()
+        serializer = ResourceOptionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        kind, value = serializer.validated_data["kind"], serializer.validated_data["value"]
+        previous = request.data.get("previous") if editing else None
+        options = service_options()
+        if editing:
+            self.check_option(previous, options)
+        if any(option != previous and option.casefold() == value.casefold() for option in options):
+            raise ValidationError({"value": "이미 등록된 값입니다."})
+        try:
+            with transaction.atomic():
+                option = ResourceOption.objects.filter(kind=kind, value=previous).first() if editing else None
+                if option is not None:
+                    option.value = value
+                    option.save(update_fields=["value"])
+                else:
+                    option = serializer.save()
+                if editing and previous != value:
+                    InfrastructureResource.objects.filter(service=previous).update(
+                        service=value, updated_at=timezone.now(),
+                    )
+        except IntegrityError as exc:
+            raise ValidationError({"value": "이미 등록된 값입니다."}) from exc
+        bump(state)
+        action, label = ("update", "수정") if editing else ("create", "등록")
+        after = {"kind": kind, "value": value}
+        before = {"kind": kind, "value": previous} if editing else None
+        record_activity(request, action, f"인프라 자원 {option.get_kind_display()} {label}",
+                        "resource_option", option.pk, before=before, after=after)
+        return Response(after, status=status.HTTP_200_OK if editing else status.HTTP_201_CREATED)
+
+    @staticmethod
+    def check_option(value, options):
+        if not isinstance(value, str) or value not in options:
+            raise ValidationError({"value": "등록된 항목을 선택하세요."})
+
+    @transaction.atomic
+    def delete(self, request):
+        state = lock_state()
+        serializer = ResourceOptionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        kind, value = serializer.validated_data["kind"], serializer.validated_data["value"]
+        self.check_option(value, service_options())
+        if InfrastructureResource.objects.filter(service=value).exists():
+            raise ValidationError({"value": "사용 중인 항목은 삭제할 수 없습니다. 연결된 항목에서 다른 값을 선택하세요."})
+        option = get_object_or_404(ResourceOption, kind=kind, value=value)
+        option_id = option.pk
+        label = option.get_kind_display()
+        option.delete()
+        bump(state)
+        record_activity(request, "delete", f"인프라 자원 {label} 삭제", "resource_option", option_id,
+                        before={"kind": kind, "value": value})
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def resource_input(request, *, creating=False):

@@ -1,14 +1,12 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
-import type { Bootstrap, DataRow, Region } from "../../shared/api/operations";
+import type { DataRow, Region } from "../../shared/api/operations";
 import ErrorMessage from "../../shared/components/ErrorMessage";
-import Modal from "../../shared/components/Modal";
 import { errorMessage } from "../../shared/errors";
 import {
   readResourceConflict,
   RESOURCE_FIELD_LABELS,
   RESOURCE_FIELDS,
-  RESOURCE_SERVICES,
   type ResourceField,
   type ResourceInput,
 } from "./api";
@@ -17,10 +15,10 @@ type ResourceDraft = Omit<ResourceInput, "host_count"> & {
   host_count: number | "";
 };
 
-function initialValues(row: DataRow | null, regions: Region[]): ResourceInput {
+function initialValues(row: DataRow | null, regions: Region[], services: string[]): ResourceInput {
   return {
     region: Number(row?.region ?? regions[0]?.id ?? 0),
-    service: row?.service === "CCS" ? "CCS" : "HCLOUD",
+    service: String(row?.service ?? services[0] ?? ""),
     host_count: row?.host_count == null ? 0 : Number(row.host_count),
     vm_count: row?.vm_count == null ? null : Number(row.vm_count),
     compute_rack_count:
@@ -37,28 +35,34 @@ export interface ResourceChanges {
   original: Partial<ResourceInput>;
 }
 
+export type ResourceSelection =
+  | { field: "region"; value: number }
+  | { field: "service"; value: string; previous?: string };
+
 export default function ResourceForm({
   row,
-  data,
+  regions,
+  services,
+  selection,
   month,
   busy,
   loading,
   onSubmit,
-  onCreateRegion,
   onCancel,
   onDirty,
 }: {
   row: DataRow | null;
-  data: Bootstrap;
+  regions: Region[];
+  services: string[];
+  selection: ResourceSelection | null;
   month: string;
   busy: boolean;
   loading?: boolean;
   onSubmit: (values: ResourceInput, changes: ResourceChanges | null) => Promise<void>;
-  onCreateRegion: (name: string, countryCode: string) => Promise<Region>;
   onCancel: () => void;
   onDirty: (dirty: boolean) => void;
 }) {
-  const [baseline, setBaseline] = useState(() => initialValues(row, data.regions));
+  const [baseline, setBaseline] = useState(() => initialValues(row, regions, services));
   const [values, setValues] = useState<ResourceDraft>(baseline);
   const [entered, setEntered] = useState<Set<ResourceField>>(() => new Set());
   const [error, setError] = useState("");
@@ -66,14 +70,10 @@ export default function ResourceForm({
   const [missing, setMissing] = useState(false);
   const [editingId, setEditingId] = useState(row?.id ?? null);
   const [duplicate, setDuplicate] = useState<DataRow | null>(null);
-  const [regionDialog, setRegionDialog] = useState(false);
-  const [registeredRegion, setRegisteredRegion] = useState<Region | null>(null);
   const feedbackRow = useRef<HTMLTableRowElement>(null);
-  const regions = registeredRegion && !data.regions.some((region) => region.id === registeredRegion.id)
-    ? [...data.regions, registeredRegion]
-    : data.regions;
   const hasRegion = regions.some((region) => region.id === values.region);
   const creating = editingId == null;
+  const serviceOptions = [...new Set([...services, values.service].filter(Boolean))];
   const changedFields = RESOURCE_FIELDS.filter((field) => values[field] !== baseline[field]);
   const dirty = changedFields.length > 0 || (creating && Boolean(row));
 
@@ -95,6 +95,17 @@ export default function ResourceForm({
     setError("");
   }
 
+  const applySelection = useEffectEvent((next: ResourceSelection) => {
+    if (next.field === "service" && next.previous !== undefined) {
+      if (baseline.service === next.previous) setBaseline(current => ({ ...current, service: next.value }));
+      if (values.service !== next.previous) return;
+    }
+    update(next.field, next.value);
+  });
+  useEffect(() => {
+    if (selection) applySelection(selection);
+  }, [selection]);
+
   async function submit() {
     const quantities = [
       values.host_count,
@@ -102,8 +113,8 @@ export default function ResourceForm({
       values.compute_rack_count,
       values.storage_count,
     ].filter((value) => value !== null && value !== "") as number[];
-    if (!hasRegion) {
-      setError("리전을 선택해 주세요.");
+    if (!hasRegion || !values.service) {
+      setError("리전과 서비스를 선택해 주세요.");
       return;
     }
     if (
@@ -141,7 +152,7 @@ export default function ResourceForm({
 
   function resolveConflict(keepDraft: boolean) {
     if (!conflict) return;
-    const latest = initialValues(conflict.row, regions);
+    const latest = initialValues(conflict.row, regions, services);
     const retained = changedFields.filter((field) => keepDraft || !conflict.fields.includes(field));
     setValues({
       ...latest,
@@ -154,7 +165,7 @@ export default function ResourceForm({
 
   function editExisting() {
     if (duplicate?.id == null) return;
-    const latest = initialValues(duplicate, regions);
+    const latest = initialValues(duplicate, regions, services);
     const fields = RESOURCE_FIELDS.filter((field) =>
       (entered.has(field) || changedFields.includes(field)) && values[field] !== latest[field]);
     setValues({
@@ -225,9 +236,10 @@ export default function ResourceForm({
             title="서비스"
             disabled={busy}
             value={values.service}
-            onChange={(event) => update("service", event.target.value as ResourceInput["service"])}
+            onChange={(event) => update("service", event.target.value)}
           >
-            {RESOURCE_SERVICES.map((service) => (
+            {!values.service && <option value="">서비스 선택</option>}
+            {serviceOptions.map((service) => (
               <option key={service} value={service}>{service}</option>
             ))}
           </select>
@@ -267,7 +279,7 @@ export default function ResourceForm({
             type="button"
             className="btn btn-sm btn-primary"
             disabled={
-              busy || loading || !hasRegion || Boolean(conflict) || missing
+              busy || loading || !hasRegion || !values.service || Boolean(conflict) || missing
             }
             onClick={() => void submit()}
           >
@@ -278,28 +290,8 @@ export default function ResourceForm({
           </button>
         </td>
       </tr>
-      {!regions.length && (
-        <tr className="resource-edit-notice">
-          <td colSpan={10}>
-            <div className="resource-edit-notice-content">
-              <span>첫 자원을 저장하려면 리전을 등록해 주세요.</span>
-              <button type="button" className="btn btn-sm" disabled={busy || loading} onClick={() => setRegionDialog(true)}>
-                리전 등록
-              </button>
-            </div>
-            {regionDialog && (
-              <ResourceRegionDialog
-                onClose={() => setRegionDialog(false)}
-                onSubmit={async (name, code) => {
-                  const region = await onCreateRegion(name, code);
-                  setRegisteredRegion(region);
-                  update("region", region.id);
-                  setRegionDialog(false);
-                }}
-              />
-            )}
-          </td>
-        </tr>
+      {regions.length === 0 && (
+        <tr className="resource-edit-notice"><td colSpan={10}>첫 자원을 저장하려면 자원 목록 위에서 리전을 추가하세요.</td></tr>
       )}
       {(error || conflict || missing || duplicate) && (
         <tr className="resource-edit-error" ref={feedbackRow}>
@@ -345,53 +337,5 @@ export default function ResourceForm({
         </tr>
       )}
     </Fragment>
-  );
-}
-
-function ResourceRegionDialog({
-  onSubmit,
-  onClose,
-}: {
-  onSubmit: (name: string, code: string) => Promise<void>;
-  onClose: () => void;
-}) {
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("KR");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  return (
-    <Modal title="리전 등록" onClose={() => { if (!busy) onClose(); }}>
-      <form className="resource-region-form" onSubmit={async (event) => {
-        event.preventDefault();
-        if (busy || !name.trim()) return;
-        setBusy(true);
-        setError("");
-        try {
-          await onSubmit(name.trim(), code);
-        } catch (cause) {
-          setError(errorMessage(cause));
-          setBusy(false);
-        }
-      }}>
-        <label>
-          리전 이름
-          <input value={name} disabled={busy} required maxLength={80} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label>
-          국가 코드
-          <select value={code} disabled={busy} onChange={(event) => setCode(event.target.value)}>
-            {["KR", "EU", "NA", "CN"].map((option) => <option key={option}>{option}</option>)}
-          </select>
-        </label>
-        <ErrorMessage message={error} />
-        <div className="actions">
-          <button type="button" className="btn" disabled={busy} onClick={onClose}>취소</button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}>
-            {busy ? "등록 중…" : "등록"}
-          </button>
-        </div>
-      </form>
-    </Modal>
   );
 }
