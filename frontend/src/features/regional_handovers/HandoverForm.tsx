@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../shared/api/client";
 import ErrorMessage from "../../shared/components/ErrorMessage";
+import Modal from "../../shared/components/Modal";
+import { regionalInput } from "../../shared/regionalTime";
 import type {
   HandoverCategory,
   HandoverPriority,
@@ -12,45 +14,66 @@ import type {
 import RichTextEditor from "./RichTextEditor";
 
 
-function initialValues(handover?: RegionalHandover): RegionalHandoverInput {
+function initialValues(month: string, handover?: RegionalHandover): RegionalHandoverInput {
   if (handover) {
     return {
       region: handover.region,
       priority: handover.priority,
       status: handover.status,
       category: handover.category,
+      handover_date: handover.handover_date,
       title: handover.title,
+      report_headline: handover.report_headline,
       content_html: handover.content_html,
     };
   }
+  const today = regionalInput(new Date(), "KR").slice(0, 10);
   return {
     region: "KR",
     priority: "normal",
     status: "in_progress",
     category: "issue",
+    handover_date: today.startsWith(month) ? today : `${month}-01`,
     title: "",
+    report_headline: "",
     content_html: "<p></p>",
   };
 }
 
 export default function HandoverForm({
   handover,
+  month,
   onSubmit,
   onCancel,
   onDirty,
 }: {
   handover?: RegionalHandover;
+  month: string;
   onSubmit: (values: RegionalHandoverInput) => Promise<void>;
   onCancel: () => void;
   onDirty: (dirty: boolean) => void;
 }) {
-  const [values, setValues] = useState(() => initialValues(handover));
+  const [values, setValues] = useState(() => initialValues(month, handover));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [showReportNotice, setShowReportNotice] = useState(false);
+  const highlightRef = useRef<HTMLInputElement>(null);
+  const isImportant = values.priority === "high";
+  const highlightRequired = !handover || handover.priority !== "high" || Boolean(handover.report_headline);
 
   function change<K extends keyof RegionalHandoverInput>(key: K, value: RegionalHandoverInput[K]) {
     setValues((current) => ({ ...current, [key]: value }));
     onDirty(true);
+  }
+
+  function changePriority(priority: HandoverPriority) {
+    change("priority", priority);
+    if (priority === "high") setShowReportNotice(true);
+  }
+
+  function closeReportNotice() {
+    setShowReportNotice(false);
+    requestAnimationFrame(() => highlightRef.current?.focus());
   }
 
   async function submit(event: FormEvent) {
@@ -68,10 +91,14 @@ export default function HandoverForm({
     }
   }
 
-  return (
+  return <>
     <form className="handover-form" onSubmit={submit}>
       <fieldset disabled={saving}>
         <div className="handover-form-grid">
+          <label>
+            <span>생성일</span>
+            <input type="date" value={values.handover_date} onChange={(event) => change("handover_date", event.target.value)} required />
+          </label>
           <label>
             <span>권역</span>
             <select value={values.region} onChange={(event) => change("region", event.target.value as HandoverRegion)}>
@@ -89,7 +116,7 @@ export default function HandoverForm({
           </label>
           <label>
             <span>중요도</span>
-            <select value={values.priority} onChange={(event) => change("priority", event.target.value as HandoverPriority)}>
+            <select value={values.priority} onChange={(event) => changePriority(event.target.value as HandoverPriority)}>
               <option value="high">중요</option>
               <option value="normal">일반</option>
             </select>
@@ -112,9 +139,24 @@ export default function HandoverForm({
             />
           </label>
         </div>
+        {isImportant && (
+          <label className="handover-report-field">
+            <span>리포트 하이라이트 {highlightRequired && <b>필수</b>}</span>
+            <input
+              ref={highlightRef}
+              aria-describedby="handover-report-highlight-help"
+              value={values.report_headline}
+              maxLength={200}
+              placeholder="리포트에서 전달할 핵심 내용을 한 줄로 입력하세요."
+              onChange={(event) => change("report_headline", event.target.value)}
+              required={highlightRequired}
+            />
+            <small id="handover-report-highlight-help">생성일이 속한 월의 리포트에 제목과 함께 표시됩니다.</small>
+          </label>
+        )}
         <div className="handover-content-field">
           <span>상세 내용</span>
-          <RichTextEditor value={values.content_html} onChange={(value) => change("content_html", value)} />
+          <RichTextEditor value={values.content_html} onChange={(value) => change("content_html", value)} disabled={saving} />
         </div>
       </fieldset>
       {error && <ErrorMessage message={error} />}
@@ -125,5 +167,13 @@ export default function HandoverForm({
         </button>
       </div>
     </form>
-  );
+    {showReportNotice && (
+      <Modal title="월간 리포트에 올라갑니다" onClose={closeReportNotice}>
+        <p>중요 핸드오버는 생성일이 속한 월의 리포트에 제목과 하이라이트가 표시됩니다. 핵심 내용을 하이라이트에 꼭 입력해 주세요.</p>
+        <div className="actions">
+          <button type="button" className="btn btn-primary" onClick={closeReportNotice}>하이라이트 작성</button>
+        </div>
+      </Modal>
+    )}
+  </>;
 }

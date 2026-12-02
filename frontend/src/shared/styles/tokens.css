@@ -1,13 +1,6 @@
 /* 색상·글꼴 토큰과 문서 기본값. 모든 화면이 공통으로 사용합니다. */
 @font-face {
-  font-family: Inter;
-  src: url("/fonts/InterVariable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: Pretendard;
+  font-family: "Pretendard Variable";
   src: url("/fonts/PretendardVariable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
@@ -40,7 +33,7 @@
   --radius: 10px;
   --radius-sm: 6px;
   --gap: 20px;
-  --font-sans: Inter, Pretendard, sans-serif;
+  --font-sans: "Pretendard Variable", sans-serif;
   --font-mono: var(--font-sans);
   color-scheme: light;
   font-family: var(--font-sans);
@@ -76,12 +69,16 @@ button,
 input,
 textarea,
 select,
+optgroup,
+option,
 table,
+dialog,
 code,
 pre,
 kbd,
 samp,
-svg text {
+svg text,
+svg tspan {
   font-family: var(--font-sans);
 }
 button,

@@ -13,10 +13,10 @@ def users(db):
 
 
 @pytest.mark.django_db
-def test_only_admin_and_user_roles_are_exposed(users):
+def test_only_admin_can_assign_account_roles(users):
     admin, member = users
     assert user_role(admin) == "admin" and user_role(member) == "user"
-    assert assignable_roles(admin) == [("admin", "관리자"), ("user", "책임")]
+    assert assignable_roles(admin) == [("user", "사용자"), ("admin", "관리자"), ("readonly", "옵저버")]
     assert assignable_roles(member) == []
     assert can_manage_members(admin) and not can_manage_members(member)
     assert staff_edit_countries(admin) == ["KR", "EU", "NA"]

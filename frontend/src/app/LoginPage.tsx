@@ -134,7 +134,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   return <main className="access-screen">
     <section className="access-panel" aria-label="계정 접속">
-      <header className="access-brand"><Icon name="cloud" size={30} /><span>COC dashboard</span></header>
+      <header className="access-brand"><Icon name="cloud" size={30} /><span>COC Dashboard</span></header>
       <div className="access-form-area"><div className="access-form-content">
         <AccessForm key={mode} mode={mode} inviteToken={inviteToken} onBusyChange={setBusy} />
         <p className="access-mode-switch">

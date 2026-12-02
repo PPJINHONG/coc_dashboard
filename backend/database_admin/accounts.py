@@ -79,8 +79,6 @@ class AccountSerializer(serializers.ModelSerializer):
         if self.instance and not can_manage_account(actor, self.instance):
             raise serializers.ValidationError("현재 로그인한 관리자 또는 최고 관리자 계정은 변경할 수 없습니다.")
         role = attrs.get("role", user_role(self.instance) if self.instance else ROLE_USER)
-        if role not in (ROLE_ADMIN, ROLE_USER):
-            raise serializers.ValidationError({"role": "역할은 관리자 또는 책임 중에서 선택하세요."})
         if self.instance and self.instance.is_superuser and (role != ROLE_ADMIN or attrs.get("is_active") is False):
             raise serializers.ValidationError("최고 관리자 계정의 상태와 권한은 유지해야 합니다.")
         return attrs

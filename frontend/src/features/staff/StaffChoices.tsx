@@ -217,7 +217,7 @@ export default function StaffChoices({ people, items, columnOrder, revision, ref
           <p className="staff-column-delete-help">등록 값과 사용 인력이 없는 열만 삭제 가능</p>
         </section>
         <form onSubmit={(event) => { event.preventDefault(); void createColumn(); }}>
-          <label>새 열 이름<input aria-label="새 열 이름" value={columnName} disabled={saving} required maxLength={80} placeholder="예: 소속사, 근무지, 등급" onChange={(event) => setColumnName(event.target.value)} /></label>
+          <label>새 열 이름<input aria-label="새 열 이름" value={columnName} disabled={saving} required maxLength={80} placeholder="예: 소속사, 근무지, 담당 서비스" onChange={(event) => setColumnName(event.target.value)} /></label>
           <label className="staff-column-scope"><input type="checkbox" checked={allowFreeText} disabled={saving} onChange={(event) => setAllowFreeText(event.target.checked)} />자유 입력 허용</label>
           <button className="btn btn-primary" disabled={saving || !columnName.trim()}>열 추가 후 값 등록</button>
         </form>

@@ -2,7 +2,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
-from features.staff.models import StaffAssignment, StaffCalendarEvent
+from features.staff.models import StaffAssignment
 from reporting.models import ChangeLog, DataState, StaffMember
 
 URL = "/api/operations/staff/"
@@ -29,7 +29,7 @@ def assignment(name, country, account=None):
 def test_admin_batch_edits_all_fixed_countries():
     client, _ = login(True, "Admin")
     response = client.put(URL, {"revision": revision(), "rows": [
-        row("한국 인력", "KR", pc_ip="10.0.0.1"), row("유럽 인력", "EU"), row("북미 인력", "NA"),
+        row("한국 인력", "KR"), row("유럽 인력", "EU"), row("북미 인력", "NA"),
     ]}, format="json")
     assert response.status_code == 200, response.data
     assert StaffAssignment.objects.count() == 3
@@ -46,17 +46,6 @@ def test_user_cannot_batch_edit_and_only_linked_row_is_editable():
     listed = {item["id"]: item["can_edit"] for item in client.get("/api/operations/current/").data["staff"]}
     assert listed[own.pk] and sum(listed.values()) == 1
     assert client.put(URL, {"revision": revision(), "rows": []}, format="json").status_code == 403
-
-
-@pytest.mark.django_db
-def test_calendar_link_prevents_batch_deletion():
-    kept = assignment("담당자", "KR")
-    StaffCalendarEvent.objects.create(assignment=kept, country_code="KR", kind="leave", start_date="2026-11-01", end_date="2026-11-02")
-    assignment("삭제 대상", "KR")
-    client, _ = login(True, "Admin")
-    before = revision()
-    assert client.put(URL, {"revision": before, "rows": []}, format="json").status_code == 400
-    assert StaffAssignment.objects.count() == 2 and revision() == before
 
 
 @pytest.mark.django_db

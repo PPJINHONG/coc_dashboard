@@ -13,6 +13,7 @@ import {
   type RegionalRequestInput,
   type RequestStatus,
 } from "./api";
+import RequestComments from "./RequestComments";
 import RequestForm from "./RequestForm";
 
 
@@ -70,6 +71,10 @@ function statusCounts(rows: RegionalRequest[]) {
   };
 }
 
+function ticketsInRegion(tickets: RegionalRequest[], region: RegionFilter) {
+  return region === "all" ? tickets : tickets.filter((ticket) => ticket.assignee_regions.includes(region));
+}
+
 function plainContent(html: string) {
   const documentValue = new DOMParser().parseFromString(html, "text/html");
   return documentValue.body.textContent?.replace(/\s+/g, " ").trim() || "내용 없음";
@@ -107,7 +112,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
   useEffect(() => () => setDirty(false), [setDirty]);
 
   const regionRows = useMemo(
-    () => region === "all" ? tickets : tickets.filter((ticket) => ticket.region === region),
+    () => ticketsInRegion(tickets, region),
     [region, tickets],
   );
   const todayCount = useMemo(() => regionRows.filter(isToday).length, [regionRows]);
@@ -173,8 +178,14 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
     setMode(selected.can_edit_content ? "content" : "assignment");
   }
 
+  function updateCommentCount(ticketId: number, comment_count: number) {
+    const update = (ticket: RegionalRequest) => ticket.id === ticketId ? { ...ticket, comment_count } : ticket;
+    setTickets((current) => current.map(update));
+    setSelected((current) => current && update(current));
+  }
+
   const regionCard = (value: RegionFilter, label: string) => {
-    const rows = value === "all" ? tickets : tickets.filter((ticket) => ticket.region === value);
+    const rows = ticketsInRegion(tickets, value);
     const counts = statusCounts(rows);
     return (
       <button
@@ -207,7 +218,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
       </header>
 
       <section className="regional-request-controls" aria-label="요청작업 필터">
-        <div className="regional-request-region-tabs" role="group" aria-label="리전 선택">
+        <div className="regional-request-region-tabs" role="group" aria-label="담당권역 선택">
           {regionCard("all", "전체 리전")}
           {REGIONS.map((item) => regionCard(item, item))}
         </div>
@@ -257,7 +268,15 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
                 >
                   <span className="regional-request-ticket-grid">
                     <span className="regional-request-ticket-region-status">
-                      <span><small>권역</small><i className="regional-request-region">{ticket.region}</i></span>
+                      <span><small>요청권역</small><i className="regional-request-region">{ticket.region}</i></span>
+                      <span>
+                        <small>담당권역</small>
+                        {ticket.assignee_regions.length ? (
+                          <span className="regional-request-region-codes">
+                            {ticket.assignee_regions.map((item) => <i key={item} className="regional-request-region">{item}</i>)}
+                          </span>
+                        ) : <span className="regional-request-region-unassigned">미지정</span>}
+                      </span>
                       <span><small>상태</small><i className={`regional-request-status ${ticket.status}`}>{STATUS_LABELS[ticket.status]}</i></span>
                     </span>
                     <span className="regional-request-ticket-title">
@@ -270,9 +289,9 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
                       {today && <b>TODAY</b>}
                     </span>
                     <span className="regional-request-ticket-content"><small>작업 내용</small><span>{plainContent(ticket.content_html)}</span></span>
-                    <span className="regional-request-ticket-requester"><small>Requester</small><span>{ticket.requester}</span></span>
+                    <span className="regional-request-ticket-requester"><small>요청자</small><span>{ticket.requester}</span></span>
                     <span className={`regional-request-ticket-assignee${ticket.assignee_name ? "" : " is-unassigned"}`}><small>담당자</small><span>{ticket.assignee_name || "미지정"}</span></span>
-                    <span className="regional-request-ticket-assignee-region"><small>담당 권역</small><span>{ticket.assignee_regions.join(" · ") || "미지정"}</span></span>
+                    <span className="regional-request-ticket-comment"><small>코멘트</small><span>{ticket.comment_count}</span></span>
                   </span>
                 </button>
               );
@@ -298,15 +317,15 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
           ) : (
             <article className="regional-request-detail">
               <header className="regional-request-detail-heading">
-                <div className="regional-request-detail-kicker"><span>{selected.region}</span><span className={`regional-request-status ${selected.status}`}>{selected.status_label}</span>{isToday(selected) && <b>TODAY</b>}</div>
+                <div className="regional-request-detail-kicker"><span>요청권역 {selected.region}</span><span className={`regional-request-status ${selected.status}`}>{selected.status_label}</span>{isToday(selected) && <b>TODAY</b>}</div>
                 <h2>{selected.title}</h2>
                 <p>요청 #{selected.id} · {selected.author_name} · {dateTime(selected.requested_at)}</p>
               </header>
 
               <div className="regional-request-detail-grid">
-                <section><span>Requester</span><strong>{selected.requester}</strong></section>
+                <section><span>요청자</span><strong>{selected.requester}</strong></section>
                 <section><span>작업 일정</span><strong className="regional-request-schedule-lines"><ScheduleLines ticket={selected} /></strong></section>
-                <section><span>담당 권역</span><strong>{selected.assignee_regions.length ? selected.assignee_regions.join(" · ") : "미지정"}</strong></section>
+                <section><span>담당권역</span><strong>{selected.assignee_regions.length ? selected.assignee_regions.join(" · ") : "미지정"}</strong></section>
                 <section><span>담당자</span><strong>{selected.assignee_name || "미지정"}</strong></section>
               </div>
 
@@ -315,9 +334,12 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
                 <div className="regional-request-rich-content" dangerouslySetInnerHTML={{ __html: selected.content_html }} />
               </section>
 
+              <RequestComments key={selected.id} ticketId={selected.id} canWrite={canWrite} formatDate={dateTime}
+                onCreated={(count) => updateCommentCount(selected.id, count)} />
+
               {confirmDelete && (
                 <div className="regional-request-delete-confirm" role="alert">
-                  <div><strong>이 요청작업을 삭제할까요?</strong><span>본문 이미지와 담당 정보도 함께 삭제됩니다.</span></div>
+                  <div><strong>이 요청작업을 삭제할까요?</strong><span>본문 이미지, 담당 정보, 코멘트도 함께 삭제됩니다.</span></div>
                   <div><button className="btn" onClick={() => setConfirmDelete(false)}>취소</button><button className="btn btn-danger" disabled={deleting} onClick={() => void remove()}>{deleting ? "삭제 중…" : "삭제"}</button></div>
                 </div>
               )}

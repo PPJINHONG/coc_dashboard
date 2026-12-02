@@ -33,3 +33,4 @@
 .member-password-reset > div:first-child { display: grid; gap: 3px; }
 .member-password-reset strong { font-size: 13px; }
 .member-password-reset p { margin: 0; color: var(--muted); font-size: 11px; }
+.members-row-actions { display: flex; gap: 8px; }

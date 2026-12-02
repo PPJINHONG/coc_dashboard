@@ -33,19 +33,19 @@ def test_initial_catalog_is_empty_and_fixed_labels_can_be_added():
     assert [item["label"] for item in client.get(ROOT + "options/").data["items"]] == ["입사일", "퇴사일", "업무 투입일", "업무 종료일"]
     company = add_column(client, "소속사")
     location = add_column(client, "근무지", True)
-    grade = add_column(client, "등급")
+    service = add_column(client, "담당 서비스")
     items = client.get(ROOT + "options/").data["items"]
     items = [item for item in items if item["custom"]]
     assert [(item["label"], item["position"]) for item in items] == [
-        ("소속사", 1), ("근무지", 2), ("등급", 3),
+        ("소속사", 1), ("근무지", 2), ("담당 서비스", 3),
     ]
-    assert {company["key"], location["key"], grade["key"]} == {item["key"] for item in items}
+    assert {company["key"], location["key"], service["key"]} == {item["key"] for item in items}
 
 
 @pytest.mark.django_db
 def test_column_order_can_be_changed_only_with_complete_unique_keys():
     client, _ = api()
-    columns = [add_column(client, label) for label in ("소속사", "근무지", "등급")]
+    columns = [add_column(client, label) for label in ("소속사", "근무지", "담당 서비스")]
     keys = [column["key"] for column in columns]
     assert client.put(ROOT + "columns/", {"revision": revision(), "keys": [keys[2], keys[0], keys[1]]}, format="json").status_code == 200
     assert list(StaffColumn.objects.values_list("key", flat=True)) == [keys[2], keys[0], keys[1]]

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from io import BytesIO
 
 import pytest
@@ -50,6 +51,7 @@ def values(**updates):
         "status": "in_progress",
         "category": "issue",
         "title": "결제 시스템 확인",
+        "report_headline": "결제 승인 지연 점검",
         "content_html": '<p data-bad="x"><strong>승인 지연</strong>을 확인하세요.</p>',
         **updates,
     }
@@ -135,6 +137,56 @@ def test_legacy_observer_group_is_regular_user_and_input_is_validated(handover_s
     assert listing.data["rows"][0]["can_edit"] is False
     assert observer.post(URL, {"revision": listing.data["revision"], **values()}, format="json").status_code == 201
     assert observer.post(f"{URL}images/", {}, format="multipart").status_code == 400
+
+
+@pytest.mark.django_db
+def test_handover_month_filter_and_required_report_headline(handover_setup):
+    author = client(handover_setup["user"])
+    payload = {"revision": revision(author), **values(month="2026-11")}
+    invalid_month = author.post(URL, {**payload, "month": "2026-11-15"}, format="json")
+    assert invalid_month.status_code == 400 and "month" in invalid_month.data
+    missing_headline = author.post(URL, {**payload, "report_headline": "   "}, format="json")
+    assert missing_headline.status_code == 400 and "report_headline" in missing_headline.data
+
+    created = author.post(URL, payload, format="json")
+    assert created.status_code == 201, created.data
+    row = created.data["row"]
+    assert row["month"] == "2026-11" and row["report_headline"] == payload["report_headline"]
+    normal = author.post(URL, {
+        "revision": created.data["revision"],
+        **values(month="2026-12", priority="normal", report_headline=""),
+    }, format="json")
+    assert normal.status_code == 201, normal.data
+    normal_id = normal.data["row"]["id"]
+    promoted = author.patch(f"{URL}{normal_id}/", {
+        "revision": normal.data["revision"], "priority": "high",
+    }, format="json")
+    assert promoted.status_code == 400 and "report_headline" in promoted.data
+
+    legacy = RegionalHandover.objects.create(
+        region="EU", priority="high", title="기존 핸드오버", content_html="<p>내용</p>", author_name="운영팀",
+    )
+    RegionalHandover.objects.filter(pk=legacy.pk).update(created_at=datetime(2026, 11, 30, 15, tzinfo=timezone.utc))
+    assert {item["id"] for item in author.get(URL, {"month": "2026-11"}).data["rows"]} == {row["id"]}
+    december = {item["id"]: item for item in author.get(URL, {"month": "2026-12"}).data["rows"]}
+    assert set(december) == {normal_id, legacy.id}
+    assert december[legacy.id]["month"] == "2026-12" and december[legacy.id]["report_headline"] == ""
+    assert december[legacy.id]["handover_date"] == "2026-12-01"
+    for month, count in (("2026-10", 0), ("2026-11", 1), ("2026-12", 2)):
+        totals = author.get("/api/operations/current/", {"month": month}).data["totals"]
+        assert totals["regional_handovers"] == count
+
+    path = f"{URL}{row['id']}/"
+    patch_data = {"revision": normal.data["revision"]}
+    invalid = author.patch(path, {**patch_data, "handover_date": "2026-11-31"}, format="json")
+    assert invalid.status_code == 400 and "handover_date" in invalid.data
+    updated = author.patch(path, {**patch_data, "handover_date": "2026-12-17"}, format="json")
+    assert updated.status_code == 200, updated.data
+    assert updated.data["row"]["handover_date"] == "2026-12-17"
+    assert updated.data["row"]["month"] == "2026-12"
+    assert updated.data["row"]["created_at"] == row["created_at"]
+    assert author.get(URL, {"month": "2026-11"}).data["rows"] == []
+    assert {item["id"] for item in author.get(URL, {"month": "2026-12"}).data["rows"]} == {row["id"], normal_id, legacy.id}
 
 
 @pytest.mark.django_db

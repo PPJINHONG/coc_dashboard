@@ -7,7 +7,7 @@ from .models import StaffAssignment, StaffChoice, StaffColumn, StaffTableLayout
 
 RESERVED_LABELS = {
     '이름', '리전', '도메인', '국가', '권역', '성명', '직책', '재직 상태', '현재 상태', '업무 투입일',
-    '회사 퇴사일', '업무', 'PC IP', '오토에버 계정', 'Z 계정', '연결 회원', '현장대리인', *DATE_LABELS.values(),
+    '회사 퇴사일', '연결 회원', '현장대리인', *DATE_LABELS.values(),
 }
 
 

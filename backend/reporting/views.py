@@ -9,6 +9,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.roles import is_report_reader
+
 from . import registry
 from .models import Region, StaffMember
 from .months import month_label, request_month
@@ -41,7 +43,7 @@ class BootstrapView(ReportingView):
     def get(self, request):
         return Response({
             'regions': RegionSerializer(Region.objects.all(), many=True).data,
-            'staff_members': StaffMemberSerializer(StaffMember.objects.all(), many=True).data,
+            'staff_members': [] if is_report_reader(request.user) else StaffMemberSerializer(StaffMember.objects.all(), many=True).data,
             'can_manage': can_manage(request),
             'development_mode': settings.DEVELOPMENT_AUTH_BYPASS,
         })
@@ -53,10 +55,25 @@ class SnapshotView(ReportingView):
     `?month=YYYY-MM`으로 월을 고르며, 없으면 이번 달입니다. 월 구분이 없는 기능(운영 인력)은 항상 전체 행입니다.
     """
 
+    report_fields = {
+        'resources': ('region', 'host_count', 'vm_count', 'compute_rack_count', 'storage_count'),
+        'staff': ('country_code', 'staff_name', 'deployment_date', 'assignment_end_date', 'resignation_date'),
+        'work_results': ('category', 'country_code', 'total', 'completed', 'notes', 'human_error_count', 'human_error_notes'),
+    }
+
     @transaction.atomic
     def get(self, request):
         month = request_month(request)
         state = lock_state()
+        if is_report_reader(request.user):
+            sections = registry.sections()
+            payload = {'revision': state.revision, 'updated_at': state.updated_at, 'month': month_label(month),
+                       'totals': {}, 'logs': []}
+            for key, fields in self.report_fields.items():
+                section = sections[key]
+                rows = section.serializer(section.rows(month), many=True, context={'request': request}).data
+                payload[key] = [{field: row[field] for field in fields} for row in rows]
+            return Response(payload)
         payload = {'revision': state.revision, 'updated_at': state.updated_at, 'month': month_label(month),
                    'totals': registry.totals(month),
                    'logs': [history_entry(log) for log in history_queryset(request.user)[:50]]}

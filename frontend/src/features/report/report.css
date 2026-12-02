@@ -307,8 +307,8 @@
 @page coc-operations {
   size: A4 landscape;
   margin: 9mm 11mm 12mm;
-  @bottom-left { content: "COC   /   월간 운영 보고"; font: 8pt Inter, Pretendard, sans-serif; }
-  @bottom-right { content: counter(page) "  /  " counter(pages); font: 8pt Inter, Pretendard, sans-serif; }
+  @bottom-left { content: "COC   /   월간 운영 보고"; font: 8pt "Pretendard Variable", sans-serif; }
+  @bottom-right { content: counter(page) "  /  " counter(pages); font: 8pt "Pretendard Variable", sans-serif; }
 }
 @media print {
   body:has(.ops-publication) { page: coc-operations; min-width: 0; }

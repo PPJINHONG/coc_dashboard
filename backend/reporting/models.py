@@ -91,10 +91,14 @@ class ChangeLog(models.Model):
         ordering = ['-created_at', '-id']
 
 
+def default_hidden_tabs():
+    return ['report']
+
+
 class NavigationPreference(models.Model):
     user = models.OneToOneField('auth.User', on_delete=models.CASCADE, null=True, blank=True)
     browser_key = models.UUIDField(unique=True, null=True, blank=True)
-    hidden_tabs = models.JSONField(default=list, db_default=[])
+    hidden_tabs = models.JSONField(default=default_hidden_tabs, db_default=['report'])
     sidebar_collapsed = models.BooleanField(default=False, db_default=False)
     updated_at = models.DateTimeField(auto_now=True, db_default=models.functions.Now())
 

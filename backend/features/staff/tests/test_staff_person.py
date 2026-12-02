@@ -40,7 +40,7 @@ def test_user_cannot_add_or_edit_others_but_can_edit_linked_self():
     other = person("다른 인력")
     assert api.post(URL, {"revision": revision(), "person": {"hire_date": "2025-01-01", "deployment_date": "2025-02-01", "staff_name": "신규", "country_code": "KR"}}, format="json").status_code == 403
     assert api.patch(URL, {"revision": revision(), "person": {"id": other.pk, "staff_name": "변경"}}, format="json").status_code == 403
-    response = api.patch(URL, {"revision": revision(), "person": {"id": own.pk, "staff_name": "본인 변경", "job_description": "운영"}}, format="json")
+    response = api.patch(URL, {"revision": revision(), "person": {"id": own.pk, "staff_name": "본인 변경"}}, format="json")
     assert response.status_code == 200, response.data
 
 

@@ -27,7 +27,6 @@ export interface Responsibility {
 export interface StaffOptions {
   column_order: string[];
   my_assignment: number | null;
-  can_edit_calendar: boolean;
   can_manage_choices: boolean;
   choices: StaffChoice[];
   items: StaffItem[];
@@ -38,18 +37,10 @@ export interface StaffChoice { id: number; kind: string; value: string; }
 export interface StaffItemValue { value:string; choice_id:number|null; uses:number; }
 export interface StaffItem { allow_free_text: boolean; key:string; label:string; custom:boolean; column_id?:number; position?:number; values:StaffItemValue[]; }
 export interface StaffItemResult { column_order: string[]; revision:number; choices:StaffChoice[]; items:StaffItem[]; }
-export interface CalendarEvent {
-  id: number;
-  assignment: number;
-  staff_name: string;
-  country_code: string;
-  kind: string;
-  title: string;
-  start_date: string;
-  end_date: string;
-  can_edit: boolean;
-}
+export type StaffRegion = keyof typeof import("./fields").REGIONS;
 export interface TrendMonth {
+  movements: Record<StaffRegion, { gains: number; losses: number } | null>;
+  regions: Record<StaffRegion, { headcount: number | null; change: number | null; recorded: boolean }>;
   month: string;
   hires: number;
   resignations: number;
@@ -59,7 +50,7 @@ export interface TrendMonth {
   recorded: boolean;
   future: boolean;
 }
-export interface StaffTrend { months: TrendMonth[]; missing_dates: number; companies: string[] }
+export interface StaffTrend { current_headcounts: Record<StaffRegion, number>; months: TrendMonth[]; missing_dates: number }
 
 const root = "/api/operations/staff";
 export const staffOptions = () => request<StaffOptions>("GET", `${root}/options/`);
@@ -70,8 +61,5 @@ export const setStaffFreeText = (revision: number, key: string, enabled: boolean
   request<StaffItemResult>("PATCH", `${root}/columns/${encodeURIComponent(key)}/`, { revision, allow_free_text: enabled });
 export const reorderStaffColumns = (revision:number, keys:string[]) => request<StaffItemResult>("PUT", `${root}/columns/`, {revision,keys});
 export const deleteStaffColumn = (revision:number, key:string) => request<StaffItemResult>("DELETE", `${root}/columns/${encodeURIComponent(key)}/`, {revision});
-export const calendarEvents = (month: string, country: string) => request<{ events: CalendarEvent[] }>("GET", `${root}/calendar/?${new URLSearchParams({ month, country })}`);
-export const saveCalendarEvent = (revision: number, event: Partial<CalendarEvent>) => request(event.id ? "PATCH" : "POST", `${root}/calendar/${event.id ? `${event.id}/` : ""}`, { revision, event });
-export const deleteCalendarEvent = (revision: number, id: number) => request("DELETE", `${root}/calendar/${id}/`, { revision });
 export const saveResponsibility = (revision: number, responsibility: Partial<Responsibility>) => request("PUT", `${root}/responsibilities/`, { revision, responsibility });
-export const staffTrend = (month: string, country: string, company: string) => request<StaffTrend>("GET", `${root}/trend/?${new URLSearchParams({ month, country, company })}`);
+export const staffTrend = (month = "") => request<StaffTrend>("GET", `${root}/trend/?${new URLSearchParams({ month })}`);

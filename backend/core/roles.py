@@ -1,4 +1,4 @@
-"""관리자와 일반 사용자(화면 표시: 책임) 권한 공용 도구."""
+"""관리자·사용자·옵저버 계정 권한 도구."""
 
 from django.contrib.auth.models import Group
 from django.contrib.sessions.models import Session
@@ -7,22 +7,28 @@ from rest_framework.permissions import BasePermission
 
 from .models import UserActivity
 
-ROLE_ADMIN, ROLE_USER = "admin", "user"
+ROLE_ADMIN, ROLE_USER, ROLE_READONLY = "admin", "user", "readonly"
 # 과거 코드·마이그레이션 import 호환용 이름입니다. 현재 권한 판정에서는 모두 일반 사용자로 처리합니다.
 ROLE_TEAM_LEAD, ROLE_GROUP_LEAD, ROLE_OBSERVER = "team_lead", "group_lead", "observer"
 COUNTRIES = ("KR", "EU", "NA")
 TEAM_LEAD_GROUP = "team_lead"
 GROUP_LEAD_PREFIX = "group_lead_"
 OBSERVER_GROUP = "observer"
-ROLES = [(ROLE_ADMIN, "관리자"), (ROLE_USER, "책임")]
-ROLE_LEVELS = {ROLE_ADMIN: 1, ROLE_USER: 0}
+ROLES = [(ROLE_USER, "사용자"), (ROLE_ADMIN, "관리자"), (ROLE_READONLY, "옵저버")]
+ROLE_LEVELS = {ROLE_ADMIN: 1, ROLE_USER: 0, ROLE_READONLY: 0}
 READ_ONLY_MESSAGE = "데이터 변경 권한이 없습니다."
 
 
 def user_role(user):
     if not user or not user.is_authenticated:
         return None
-    return ROLE_ADMIN if user.is_staff else ROLE_USER
+    if user.is_staff:
+        return ROLE_ADMIN
+    return ROLE_READONLY if is_report_reader(user) else ROLE_USER
+
+
+def is_report_reader(user):
+    return bool(user and user.is_authenticated and not user.is_staff and user.groups.filter(name=ROLE_READONLY).exists())
 
 
 def managed_countries(user):
@@ -52,7 +58,7 @@ def can_manage_account(actor, target):
 
 
 def can_write(user):
-    return bool(user and user.is_authenticated and user.is_active)
+    return bool(user and user.is_authenticated and user.is_active and not is_report_reader(user))
 
 
 def owns(user, username):
@@ -64,13 +70,15 @@ def can_modify(user, author_username):
 
 
 def apply_role(user, role, countries=None):
-    """관리자 또는 일반 사용자 역할을 적용하고 과거 권한 그룹을 제거합니다."""
+    """계정 역할을 적용하고 사용하지 않는 권한 그룹을 제거합니다."""
     user.is_staff = role == ROLE_ADMIN
     user.save(update_fields=["is_staff"])
     managed = [OBSERVER_GROUP, TEAM_LEAD_GROUP, *(f"{GROUP_LEAD_PREFIX}{code}" for code in COUNTRIES)]
     groups = Group.objects.filter(name__in=managed)
-    if groups.exists():
-        user.groups.remove(*groups)
+    user.groups.remove(*groups, *Group.objects.filter(name=ROLE_READONLY))
+    if role == ROLE_READONLY:
+        group, _ = Group.objects.get_or_create(name=ROLE_READONLY)
+        user.groups.add(group)
 
 
 class CanWrite(BasePermission):

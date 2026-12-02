@@ -12,14 +12,14 @@ def test_visitor_preferences_persist_in_db_and_are_private_to_browser():
     first = APIClient()
     response = first.get(URL)
     assert response.status_code == 200
-    assert response.data == {'hidden_tabs': [], 'sidebar_collapsed': False}
+    assert response.data == {'hidden_tabs': ['report'], 'sidebar_collapsed': False}
     assert response.cookies['coc_navigation']['httponly']
     assert response['Cache-Control'] == 'private, no-store'
     response = first.patch(URL, {'hidden_tabs': ['staff', 'regional_requests'], 'sidebar_collapsed': True}, format='json')
     assert response.status_code == 200, response.data
     assert NavigationPreference.objects.get().hidden_tabs == ['staff', 'regional_requests']
     assert first.get(URL).data['sidebar_collapsed'] is True
-    assert APIClient().get(URL).data == {'hidden_tabs': [], 'sidebar_collapsed': False}
+    assert APIClient().get(URL).data == {'hidden_tabs': ['report'], 'sidebar_collapsed': False}
     assert NavigationPreference.objects.count() == 2
 
 
@@ -30,10 +30,10 @@ def test_member_preferences_are_individual_and_do_not_require_admin():
     first = APIClient(); first.force_login(first_user)
     second = APIClient(); second.force_login(second_user)
     assert first.patch(URL, {'hidden_tabs': ['resources', 'logs']}, format='json').status_code == 200
-    assert second.get(URL).data['hidden_tabs'] == []
+    assert second.get(URL).data['hidden_tabs'] == ['report']
     assert first.get(URL).data['hidden_tabs'] == ['resources', 'logs']
     assert NavigationPreference.objects.get(user=first_user).browser_key is None
-    assert NavigationPreference.objects.get(user=second_user).hidden_tabs == []
+    assert NavigationPreference.objects.get(user=second_user).hidden_tabs == ['report']
 
 
 @pytest.mark.django_db
@@ -44,13 +44,13 @@ def test_member_preferences_are_individual_and_do_not_require_admin():
 def test_invalid_preferences_and_required_navigation_cannot_be_hidden(values):
     client = APIClient(); client.get(URL)
     assert client.patch(URL, values, format='json').status_code == 400
-    assert client.get(URL).data == {'hidden_tabs': [], 'sidebar_collapsed': False}
+    assert client.get(URL).data == {'hidden_tabs': ['report'], 'sidebar_collapsed': False}
 
 
 @pytest.mark.django_db
 def test_show_all_tabs_restores_navigation():
     client = APIClient(); client.get(URL)
-    assert client.patch(URL, {'hidden_tabs': ['staff', 'staff', 'resources']}, format='json').data['hidden_tabs'] == ['staff', 'resources']
+    assert client.patch(URL, {'hidden_tabs': ['staff', 'staff', 'resources', 'new_report']}, format='json').data['hidden_tabs'] == ['staff', 'resources', 'new_report']
     assert client.patch(URL, {'hidden_tabs': []}, format='json').status_code == 200
     assert client.get(URL).data['hidden_tabs'] == []
 

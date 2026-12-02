@@ -35,9 +35,9 @@ export function measure(rows: DataRow[], key: Quantity): Amount {
   return { value: known ? total : null, incomplete: known < rows.length };
 }
 
-export function amountText(amount: Amount) {
+export function amountText(amount: Amount, unit = "") {
   if (amount.value === null) return amount.incomplete ? "미입력" : "미등록";
-  return formatCount(amount.value) + (amount.incomplete ? " + 미입력" : "");
+  return formatCount(amount.value) + unit + (amount.incomplete ? " + 미입력" : "");
 }
 
 export function locations(rows: DataRow[], data: Bootstrap) {

@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
+import type { AccountRole } from "../../shared/api/auth";
 import type { FeaturePageProps } from "../../shared/feature";
 import Modal from "../../shared/components/Modal";
 import Panel from "../../shared/components/Panel";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import { errorMessage } from "../../shared/errors";
-import { getMembers, resetMemberPassword, saveMember, type Member, type MemberList } from "./api";
+import { deleteMember, getMembers, resetMemberPassword, saveMember, type Member, type MemberList } from "./api";
 
-const ROLES = { admin: "관리자", user: "책임" } as const;
+const ROLES = { admin: "관리자", user: "사용자", readonly: "옵저버" } satisfies Record<AccountRole, string>;
 const date = (value: string | null) => value ? new Date(value).toLocaleString("ko-KR") : "—";
 const PAGE_SIZE = 30;
-interface Draft { id?: number; name: string; email: string; role: "admin" | "user"; is_active: boolean; can_edit: boolean }
+interface Draft { id?: number; name: string; email: string; role: AccountRole; is_active: boolean; can_edit: boolean }
 
 export default function MembersPage({ user, refresh, setBusy, setDirty }: FeaturePageProps) {
   const [result, setResult] = useState<MemberList>({ accounts: [], assignable_roles: [] });
@@ -23,6 +24,9 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Member | null>(null);
+  const [deleteName, setDeleteName] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const allowed = Boolean(user?.is_staff);
 
   async function load() {
@@ -76,13 +80,37 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
     finally { setSaving(false); setBusy(false); }
   }
 
+  function openDelete(member: Member) {
+    setDeleteTarget(member);
+    setDeleteName("");
+    setDeleteError("");
+  }
+
+  async function removeMember() {
+    if (!deleteTarget?.can_edit || deleteName.trim() !== deleteTarget.username || saving) return;
+    setSaving(true);
+    setBusy(true);
+    setDeleteError("");
+    try {
+      await deleteMember(deleteTarget.id, deleteName.trim());
+      setDeleteTarget(null);
+      const results = await Promise.allSettled([load(), refresh()]);
+      if (results[1].status === "rejected") setError("회원은 삭제되었습니다. 최신 데이터 불러오기로 화면을 갱신하세요.");
+    } catch (cause) {
+      setDeleteError(errorMessage(cause));
+    } finally {
+      setSaving(false);
+      setBusy(false);
+    }
+  }
+
   return <div className="members-page report-sections">
     <header className="section-head"><div><span className="eyebrow">MEMBERS</span><h1>회원정보</h1><p className="section-sub">이름 로그인·이메일·역할·계정 상태 관리</p></div>
       <button className="btn btn-primary" disabled={loading || saving} onClick={() => open()}>회원 추가</button></header>
     <ErrorMessage message={error} />
     <Panel title="필터"><div className="members-filters">
       <label>이름 / 이메일<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="회원 검색" /></label>
-      <label>역할<select value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}><option value="">전체 역할</option><option value="admin">관리자</option><option value="user">책임</option></select></label>
+      <label>역할<select value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}><option value="">전체 역할</option>{result.assignable_roles.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>계정 상태<select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">전체 상태</option><option value="true">활성</option><option value="false">비활성</option></select></label>
       <button className="btn" onClick={() => { setSearch(""); setRole(""); setStatus(""); setPage(1); }}>초기화</button>
     </div></Panel>
@@ -95,18 +123,39 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
           <td><span className="report-badge">{member.is_active ? "활성" : "비활성"}</span></td>
           <td>{member.must_change_password ? "변경 필요" : "설정 완료"}</td>
           <td>{member.is_online ? `로그인 중 (${member.active_sessions})` : "로그아웃"}</td>
-          <td>{date(member.last_login)}</td><td><button className="btn btn-sm" onClick={() => open(member)}>{member.can_edit ? "수정" : "조회"}</button></td>
+          <td>{date(member.last_login)}</td><td><div className="members-row-actions">
+            <button className="btn btn-sm" onClick={() => open(member)}>{member.can_edit ? "수정" : "조회"}</button>
+            {member.can_edit && <button type="button" className="btn btn-sm btn-danger" disabled={saving}
+              aria-label={`${member.name} 삭제`} onClick={() => openDelete(member)}>삭제</button>}
+          </div></td>
         </tr>)}{!visible.length && <tr><td colSpan={8} className="members-empty">조건에 맞는 회원 없음</td></tr>}</tbody>
       </table></div>}
       <div className="members-pagination"><span>{filtered.length}명 중 {visible.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(currentPage * PAGE_SIZE, filtered.length)}명</span><div className="actions"><button className="btn btn-sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>이전</button><span>{currentPage} / {pages}</span><button className="btn btn-sm" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>다음</button></div></div>
     </Panel>
+
+    {deleteTarget && <Modal title="회원 삭제" onClose={() => { if (!saving) setDeleteTarget(null); }}>
+      <form className="members-form" onSubmit={(event) => { event.preventDefault(); void removeMember(); }}>
+        <p><strong>{deleteTarget.name}</strong> 계정을 삭제하려면 로그인 이름을 입력하세요.</p>
+        <div className="members-fields">
+          <label>삭제할 회원의 로그인 이름<input value={deleteName} autoComplete="off" required disabled={saving}
+            onChange={(event) => setDeleteName(event.target.value)} /></label>
+        </div>
+        <ErrorMessage message={deleteError} />
+        <div className="actions">
+          <button type="button" className="btn" disabled={saving} onClick={() => setDeleteTarget(null)}>취소</button>
+          <button type="submit" className="btn btn-danger" disabled={saving || deleteName.trim() !== deleteTarget.username}>
+            {saving ? "삭제 중…" : "회원 삭제"}
+          </button>
+        </div>
+      </form>
+    </Modal>}
 
     {draft && <Modal title={draft.id ? "회원 정보" : "회원 추가"} onClose={close}>
       <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="members-form">
         <fieldset disabled={saving || !draft.can_edit} className="members-fields">
           <label>이름 (로그인 이름)<input value={draft.name} required maxLength={150} placeholder="고유한 이름" onChange={(event) => change({ name: event.target.value })} /></label>
           <label>이메일<input type="email" value={draft.email} required maxLength={254} placeholder="name@company.com" onChange={(event) => change({ email: event.target.value })} /></label>
-          <label>역할<select value={draft.role} onChange={(event) => change({ role: event.target.value as Draft["role"] })}><option value="user">책임</option><option value="admin">관리자</option></select></label>
+          <label>역할<select value={draft.role} onChange={(event) => change({ role: event.target.value as Draft["role"] })}>{result.assignable_roles.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label>계정 상태<select value={String(draft.is_active)} onChange={(event) => change({ is_active: event.target.value === "true" })}><option value="true">활성</option><option value="false">비활성</option></select></label>
           {!draft.id && <p className="field-hint">초기 비밀번호 1111 · 첫 로그인 시 새 비밀번호 설정</p>}
         </fieldset>

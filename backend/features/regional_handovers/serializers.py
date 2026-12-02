@@ -2,6 +2,7 @@ import re
 from html.parser import HTMLParser
 
 import nh3
+from django.utils import timezone
 from rest_framework import serializers
 
 from core.roles import can_write, is_admin
@@ -78,7 +79,19 @@ class RegionalHandoverImageSerializer(serializers.ModelSerializer):
         return f"/api/operations/regional_handovers/images/{obj.pk}/"
 
 
+class HandoverMonthField(serializers.DateField):
+    def get_attribute(self, instance):
+        return instance.effective_month
+
+
+class HandoverDateField(serializers.DateField):
+    def get_attribute(self, instance):
+        return instance.effective_date
+
+
 class RegionalHandoverSerializer(serializers.ModelSerializer):
+    month = HandoverMonthField(source="period_month", format="%Y-%m", input_formats=["%Y-%m"], required=False)
+    handover_date = HandoverDateField(required=False, input_formats=["%Y-%m-%d"])
     region_label = serializers.CharField(source="get_region_display", read_only=True)
     priority_label = serializers.CharField(source="get_priority_display", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
@@ -91,7 +104,7 @@ class RegionalHandoverSerializer(serializers.ModelSerializer):
         model = RegionalHandover
         fields = [
             "id", "region", "region_label", "priority", "priority_label", "status", "status_label",
-            "category", "category_label", "title", "content_html", "author_name", "images",
+            "category", "category_label", "month", "handover_date", "title", "report_headline", "content_html", "author_name", "images",
             "can_edit", "can_delete", "created_at", "updated_at",
         ]
         read_only_fields = [
@@ -118,3 +131,24 @@ class RegionalHandoverSerializer(serializers.ModelSerializer):
         cleaned, image_ids = sanitize_content(value)
         self.context["content_image_ids"] = image_ids
         return cleaned
+
+    def validate(self, attrs):
+        date = attrs.get("handover_date")
+        month = attrs.get("period_month")
+        if date:
+            if month and date.replace(day=1) != month:
+                raise serializers.ValidationError({"handover_date": ["생성일과 기준 월을 같은 달로 입력하세요."]})
+            attrs["period_month"] = None
+        elif month and self.instance and month != self.instance.effective_month:
+            attrs["handover_date"] = None
+        elif self.instance is None and not month:
+            attrs["handover_date"] = timezone.localdate()
+
+        existing_priority = self.instance.priority if self.instance else RegionalHandover.PRIORITY_NORMAL
+        existing_headline = self.instance.report_headline if self.instance else ""
+        priority = attrs.get("priority", existing_priority)
+        headline = attrs.get("report_headline", existing_headline)
+        if priority == RegionalHandover.PRIORITY_HIGH and not headline:
+            if existing_priority != RegionalHandover.PRIORITY_HIGH or existing_headline:
+                raise serializers.ValidationError({"report_headline": ["리포트에 표시할 하이라이트를 입력하세요."]})
+        return attrs

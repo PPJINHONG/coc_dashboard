@@ -21,6 +21,9 @@ def test_request_schedule_uses_source_and_assigned_regions():
         {"region": "KR", "start": "2026-12-01T04:00+09:00", "end": "2026-12-01T05:00+09:00", "start_zone": "KST", "end_zone": "KST"},
         {"region": "NA", "start": "2026-11-30T11:00-08:00", "end": "2026-11-30T12:00-08:00", "start_zone": "PST", "end_zone": "PST"},
     ]
+    assert client.get(url, {"month": row["month"], "region": "EU"}).data == []
+    for region in ("KR", "NA"):
+        assert [item["id"] for item in client.get(url, {"month": row["month"], "region": region}).data] == [row["id"]]
     detail = f"{url}{row['id']}/"
     updated = client.patch(detail, {"assignee_regions": []}, format="json").data["row"]
     assert updated["schedule_start"] == row["schedule_start"]
@@ -31,3 +34,33 @@ def test_request_schedule_uses_source_and_assigned_regions():
     response = client.patch(detail, gap, format="json")
     assert response.status_code == 400 and "schedule_start_local" in response.data
     assert client.get(detail).data == updated
+    assert client.get(url, {"month": row["month"], "region": "KR"}).data == []
+
+
+@pytest.mark.django_db
+def test_request_comments_and_count():
+    client = APIClient()
+    client.force_login(get_user_model().objects.create_user(username="author@example.com", first_name="작성자"))
+    url = "/api/operations/regional_requests/"
+    created = client.post(url, {
+        "region": "KR", "assignee_regions": ["NA"], "requester": "운영팀",
+        "title": "점검", "content_html": "<p>점검</p>",
+        "schedule_start_local": "2026-12-01T20:00", "schedule_end_local": "2026-12-01T21:00",
+    }, format="json")
+    assert created.status_code == 201, created.data
+    row = created.data["row"]
+    assert row["comment_count"] == 0
+    comments = f"{url}{row['id']}/comments/"
+    assert client.get(comments).data == []
+    assert client.post(comments, {"content": "  "}, format="json").status_code == 400
+    assert client.post(comments, {"content": "확인" * 1001}, format="json").status_code == 400
+    first = client.post(comments, {"content": "첫 코멘트", "author_name": "다른 사람"}, format="json")
+    assert first.status_code == 201, first.data
+    assert first.data["comment"]["author_name"] == "작성자"
+    assert first.data["comment_count"] == 1
+    last = client.post(comments, {"content": "작업 완료"}, format="json")
+    assert last.status_code == 201, last.data
+    assert last.data["comment_count"] == 2
+    assert client.get(comments).data == [first.data["comment"], last.data["comment"]]
+    listing = client.get(url, {"month": row["month"], "region": "NA"}).data
+    assert listing[0]["comment_count"] == 2

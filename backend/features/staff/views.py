@@ -184,8 +184,6 @@ class StaffEditView(APIView):
             saved.append(row.pk)
         removed = [row for pk, row in existing.items() if pk not in saved]
         for row in removed:
-            if row.calendar_events.exists():
-                raise ValidationError('캘린더가 연결된 인력은 삭제할 수 없습니다. 회사 퇴사일을 입력하세요.')
             member = row.staff
             row.delete()
             try:

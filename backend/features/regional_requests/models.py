@@ -78,3 +78,15 @@ class RegionalRequestImage(models.Model):
         db_table = "ops_regional_request_images"
         db_table_comment = "권역 요청작업 본문 이미지"
         ordering = ["created_at", "id"]
+
+
+class RegionalRequestComment(models.Model):
+    request = models.ForeignKey(RegionalRequest, on_delete=models.CASCADE, related_name="comments")
+    author_name = models.CharField(max_length=150)
+    content = models.CharField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True, db_default=models.functions.Now())
+
+    class Meta:
+        db_table = "ops_regional_request_comments"
+        db_table_comment = "권역 요청작업 코멘트"
+        ordering = ["created_at", "id"]

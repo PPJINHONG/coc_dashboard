@@ -31,7 +31,7 @@ export default function PasswordChangePage() {
 
   return <main className="access-screen">
     <section className="access-panel" aria-label="초기 비밀번호 변경">
-      <header className="access-brand"><Icon name="cloud" size={30} /><span>COC dashboard</span></header>
+      <header className="access-brand"><Icon name="cloud" size={30} /><span>COC Dashboard</span></header>
       <div className="access-form-area"><div className="access-form-content">
         <div className="account-heading"><h1>새 비밀번호 설정</h1><p>{user?.name} 계정의 초기 비밀번호 변경 필요</p></div>
         <ErrorMessage message={error} />

@@ -20,7 +20,7 @@ def history_scope(row, snapshots):
 
 
 def totals(month):
-    rows = RegionalHandover.objects.all()
+    rows = RegionalHandover.objects.for_month(month)
     return {
         "regional_handovers": rows.count(),
         "regional_handovers_active": rows.exclude(status=RegionalHandover.STATUS_COMPLETED).count(),

@@ -25,7 +25,7 @@ def test_staff_creation_defaults_to_responsibility_and_fixed_country(admin):
     assert response.status_code == 201, response.data
     row = response.data["person"]
     assert row["country_code"] == "KR" and row["job_title"] == "책임"
-    assert not {"company_name", "work_location", "grade"} & row.keys()
+    assert not {"company_name", "work_location", "grade", "job_description", "pc_ip", "autoever_account", "z_account"} & row.keys()
 
 
 @pytest.mark.django_db
@@ -33,7 +33,7 @@ def test_removed_fixed_columns_are_absent_from_database(admin):
     with connection.cursor() as cursor:
         columns = {column.name for column in connection.introspection.get_table_description(cursor, "ops_staff_assignments")}
     assert {"country_code", "custom_values", "job_title"} <= columns
-    assert not {"company_name", "work_location", "grade", "region_code"} & columns
+    assert not {"company_name", "work_location", "grade", "region_code", "job_description", "pc_ip", "autoever_account", "z_account"} & columns
 
 
 @pytest.mark.django_db

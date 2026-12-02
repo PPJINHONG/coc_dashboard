@@ -1,7 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
-from rest_framework.exceptions import MethodNotAllowed
 
 from core.roles import ROLES, is_admin
 from database_admin.accounts import AccountPasswordResetView, AccountsView, AccountView, AccountSerializer, account_context
@@ -27,9 +26,6 @@ class MembersView(AccountsView):
 
 class MemberView(AccountView):
     permission_classes = [MemberManager]
-
-    def delete(self, request, pk):
-        raise MethodNotAllowed("DELETE")
 
 
 class MemberPasswordResetView(AccountPasswordResetView):

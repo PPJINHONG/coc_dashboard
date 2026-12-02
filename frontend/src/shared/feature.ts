@@ -8,6 +8,8 @@ import type { ReportSource } from "./featureReport";
 export interface FeaturePageProps {
   data: Bootstrap;
   snapshot: Snapshot;
+  /** 공통 기준 월 또는 최신 데이터를 불러오는 중입니다. */
+  loading?: boolean;
   user: User | null;
   /** 등록된 전체 기능. 변경 이력처럼 기능 목록을 모아 보여 줄 때 씁니다. 다른 기능 폴더를 직접 import하지 않습니다. */
   features: FeatureDefinition[];
@@ -31,6 +33,8 @@ export interface FeatureDefinition {
   icon: IconName;
   /** 사이드바·홈·탭 관리 순서. 작을수록 앞입니다. */
   order: number;
+  /** false면 공통 기준 월 선택기를 표시하지 않습니다. */
+  monthSelection?: boolean;
   /** 관리자에게만 보입니다(사이드바의 관리자 메뉴). */
   adminOnly?: boolean;
   /** 지정된 계정 역할만 이 기능에 접근합니다. */

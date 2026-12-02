@@ -8,7 +8,7 @@ MIGRATE_FROM = [
     ("reporting", "0021_delete_service"),
 ]
 MIGRATE_TO = [
-    ("regional_handovers", "0004_remove_regionalhandover_regional_handover_valid_status_and_more"),
+    ("regional_handovers", "0006_handover_date"),
     ("reporting", "0021_delete_service"),
 ]
 
@@ -43,7 +43,9 @@ def test_status_migration_maps_open_and_adds_database_constraint():
     Handover = new_apps.get_model("regional_handovers", "RegionalHandover")
     ChangeLog = new_apps.get_model("reporting", "ChangeLog")
 
-    assert Handover.objects.get(pk=row.pk).status == "in_progress"
+    row = Handover.objects.get(pk=row.pk)
+    assert row.status == "in_progress"
+    assert row.period_month is None and row.handover_date is None and row.report_headline == ""
     assert ChangeLog.objects.get(pk=log.pk).restore_data == {}
     with connection.cursor() as cursor:
         constraints = connection.introspection.get_constraints(cursor, "ops_regional_handovers")

@@ -1,0 +1,58 @@
+.work-results {
+  --work-results-grid: #d5d5d5;
+  --work-results-note-bg: #ededed;
+  --work-results-total-bg: #666;
+  gap: 24px;
+}
+.work-results .report-panel {
+  border: 1px solid var(--work-results-grid);
+  border-radius: 0;
+  box-shadow: none;
+}
+.work-results .report-panel-head {
+  min-height: 52px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--work-results-grid);
+}
+.work-results .report-panel-head h2 { font-size: 16px; font-weight: 700; }
+.work-results .btn, .work-results .input { border-radius: 2px; }
+.work-results-actions { display: flex; gap: 8px; }
+.work-results .report-table {
+  min-width: 680px;
+  table-layout: fixed;
+}
+.work-results .report-table th,
+.work-results .report-table td {
+  height: 40px;
+  padding: 8px 16px;
+  border-color: var(--work-results-grid);
+}
+.work-results .report-table thead th {
+  background: #fff;
+  font-weight: 700;
+}
+.work-results .report-table thead th:first-child { width: 112px; }
+.work-results .report-table tbody th { font-weight: 600; }
+.work-results .report-table .work-results-note {
+  background: var(--work-results-note-bg);
+  white-space: normal;
+}
+.work-results .report-table tfoot :is(th, td) {
+  background: var(--work-results-total-bg);
+  color: #fff;
+  font-weight: 700;
+  border-block: 0;
+}
+.work-results .report-table tfoot tr {
+  print-color-adjust: exact;
+}
+.work-results .numeric input { width: 100%; text-align: right; }
+.work-results-noteline { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.work-results-note:has(.work-results-noteline + .work-results-noteline) .work-results-noteline { grid-template-columns: 88px minmax(0, 1fr); }
+.work-results-noteline + .work-results-noteline { margin-top: 8px; }
+.work-results-noteline label { font-size: 12px; font-weight: 600; }
+.work-results-notetext { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.work-results .work-results-note textarea { width: 100%; height: auto; resize: vertical; line-height: 1.65; }
+.work-results-note-limit { display: block; font-size: 12px; }
+.work-results-note-limit[data-invalid="true"] { color: #942525; }
