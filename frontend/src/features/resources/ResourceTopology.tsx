@@ -1,5 +1,6 @@
 import type { Bootstrap, DataRow } from "../../shared/api/operations";
-import { monthAt, useResourceHistory } from "./useResourceHistory";
+import { monthAt } from "../../shared/month";
+import { useResourceHistory } from "./useResourceHistory";
 import Icon from "../../shared/components/Icon";
 import { amountText, areaOrder, formatCount, locations, measure, metrics } from "./resourceMetrics";
 

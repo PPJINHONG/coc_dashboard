@@ -171,8 +171,11 @@ def test_restore_request_actions_preserves_author_month_and_content(setup, actio
     ticket = RegionalRequest.objects.get(pk=row['id'])
     requested_at = ticket.requested_at
     if action == 'update':
-        response = client(users['user']).patch(f'/api/operations/regional_requests/{ticket.pk}/', {'title': '수정한 요청', 'status': 'in_progress'}, format='json')
+        response = client(users['user']).patch(f'/api/operations/regional_requests/{ticket.pk}/', {
+            'title': '수정한 요청', 'status': 'in_progress', 'requested_date': '2000-01-01',
+        }, format='json')
         assert response.status_code == 200, response.data
+        assert response.data['row']['month'] == '2000-01'
     elif action == 'delete':
         response = client(users['admin']).delete(f'/api/operations/regional_requests/{ticket.pk}/')
         assert response.status_code == 200, response.data

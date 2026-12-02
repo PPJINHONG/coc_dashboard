@@ -3,6 +3,7 @@ import type { FeaturePageProps } from "../../shared/feature";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import Icon from "../../shared/components/Icon";
 import Modal from "../../shared/components/Modal";
+import { regionalInput } from "../../shared/regionalTime";
 import {
   createRequest,
   deleteRequest,
@@ -43,12 +44,7 @@ function dateTime(value: string, timeZone = KST) {
 }
 
 function dayKey(value: string | Date) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: KST,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(typeof value === "string" ? new Date(value) : value);
+  return regionalInput(value, "KR").slice(0, 10);
 }
 
 function isToday(ticket: RegionalRequest) {
@@ -93,6 +89,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const canWrite = Boolean(user);
+  const requestedDate = selected ? dayKey(selected.requested_at) : "";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -319,7 +316,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
               <header className="regional-request-detail-heading">
                 <div className="regional-request-detail-kicker"><span>요청권역 {selected.region}</span><span className={`regional-request-status ${selected.status}`}>{selected.status_label}</span>{isToday(selected) && <b>TODAY</b>}</div>
                 <h2>{selected.title}</h2>
-                <p>요청 #{selected.id} · {selected.author_name} · {dateTime(selected.requested_at)}</p>
+                <p>요청 #{selected.id} · {selected.author_name}</p>
               </header>
 
               <div className="regional-request-detail-grid">
@@ -330,7 +327,10 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
               </div>
 
               <section className="regional-request-content">
-                <h3>작업 내용</h3>
+                <header className="regional-request-content-heading">
+                  <h3>작업 내용</h3>
+                  <span>요청일 <time dateTime={requestedDate}>{requestedDate}</time></span>
+                </header>
                 <div className="regional-request-rich-content" dangerouslySetInnerHTML={{ __html: selected.content_html }} />
               </section>
 

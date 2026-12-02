@@ -13,6 +13,7 @@ import ErrorMessage from "../shared/components/ErrorMessage";
 import Icon, { type IconName } from "../shared/components/Icon";
 import Modal from "../shared/components/Modal";
 import { errorMessage } from "../shared/errors";
+import { currentMonth, monthAt } from "../shared/month";
 import { FEATURES } from "../features/registry";
 import HomePage from "./HomePage";
 import InviteDialog from "./InviteDialog";
@@ -39,11 +40,8 @@ function initialTab(): string {
 /** 기준 월 선택지: 이번 달부터 24개월 전까지(최근 월이 위). 고른 월이 범위 밖이면 함께 넣습니다. */
 const MONTH_RANGE = 24;
 function monthOptions(selected: string): string[] {
-  const today = new Date();
-  const months = Array.from({ length: MONTH_RANGE + 1 }, (_, index) => {
-    const value = new Date(today.getFullYear(), today.getMonth() - index, 1);
-    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}`;
-  });
+  const month = currentMonth();
+  const months = Array.from({ length: MONTH_RANGE + 1 }, (_, index) => monthAt(month, -index));
   if (selected && !months.includes(selected)) months.push(selected);
   return months.sort().reverse();
 }
@@ -57,40 +55,61 @@ const DEFAULT_PREFERENCE: NavigationPreference = {
   sidebar_collapsed: false,
 };
 
+function useMonthView() {
+  const monthRef = useRef<string | undefined>(undefined);
+  const requestRef = useRef(0);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  return { monthRef, requestRef, snapshot, setSnapshot, loading, setLoading, error, setError };
+}
+
 /** 로그인 후 공통 뼈대: 사이드바·상단바·탭 이동·저장 전 이동 확인. 기능 화면은 각 feature.tsx의 Page가 그립니다. */
 export default function AppShell() {
   const { user, logout } = useAuth();
   const reportOnly = user?.role === "readonly";
   const [tab, setTab] = useState<string>(() => reportOnly ? "new_report" : initialTab());
   const [view, setView] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("view") ?? "");
-  const [data, setData] = useState<Bootstrap | null>(null),
-    [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [data, setData] = useState<Bootstrap | null>(null);
   const [preference, setPreference] = useState(DEFAULT_PREFERENCE);
-  const [loading, setLoading] = useState(true),
-    [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [managementExpanded, setManagementExpanded] = useState(true);
-  const [dirty, setDirty] = useState(false),
-    [error, setError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
   const [adminLogin, setAdminLogin] = useState(false),
     [manageTabs, setManageTabs] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [confirm, setConfirm] = useState<(() => void) | null>(null);
-  // 상단바에서 고른 기준 월. 처음에는 비워 두고 서버가 정한 이번 달(snapshot.month)을 씁니다.
-  const monthRef = useRef<string | undefined>(undefined);
-  const refresh = useCallback(async () => {
-    const [bootstrap, current] = await Promise.all([
-      api.bootstrap(),
-      api.snapshot(monthRef.current),
-    ]);
-    setData(bootstrap);
-    setSnapshot(current);
-  }, []);
+  const isReport = tab === "new_report";
+  const workspaceMonth = useMonthView();
+  const reportMonth = useMonthView();
+  const { monthRef, requestRef, snapshot, setSnapshot, loading, setLoading, error, setError } = isReport ? reportMonth : workspaceMonth;
+  const selectedMonth = useCallback(() => monthRef.current ?? (isReport ? monthAt(currentMonth(), -1) : undefined), [isReport, monthRef]);
+  const refresh = useCallback(async (fromToolbar = false) => {
+    const request = ++requestRef.current;
+    if (fromToolbar) setLoading(true);
+    try {
+      const [bootstrap, current] = await Promise.all([api.bootstrap(), api.snapshot(selectedMonth())]);
+      if (request !== requestRef.current) return;
+      setData(bootstrap);
+      setSnapshot(current);
+      if (fromToolbar) setError(null);
+    } catch (err) {
+      if (!fromToolbar) throw err;
+      if (request === requestRef.current) setError(errorMessage(err));
+    } finally {
+      if (request === requestRef.current) setLoading(false);
+    }
+  }, [requestRef, selectedMonth, setSnapshot, setLoading, setError]);
   useEffect(() => {
-    let cancelled = false;
-    Promise.all([api.bootstrap(), api.snapshot(monthRef.current), reportOnly ? DEFAULT_PREFERENCE : api.navigationPreference()])
+    const request = ++requestRef.current;
+    let active = true;
+    const isCurrent = () => active && request === requestRef.current;
+    setLoading(true);
+    Promise.all([api.bootstrap(), api.snapshot(selectedMonth()), reportOnly ? DEFAULT_PREFERENCE : api.navigationPreference()])
       .then(([bootstrap, current, preferences]) => {
-        if (!cancelled) {
+        if (isCurrent()) {
+          if (!isReport) monthRef.current ??= current.month;
           setData(bootstrap);
           setSnapshot(current);
           setPreference(preferences);
@@ -98,22 +117,22 @@ export default function AppShell() {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(errorMessage(err));
+        if (isCurrent()) setError(errorMessage(err));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (isCurrent()) setLoading(false);
       });
     return () => {
-      cancelled = true;
+      active = false;
     };
-  }, [user?.id, reportOnly]);
+  }, [user?.id, reportOnly, isReport, monthRef, requestRef, selectedMonth, setSnapshot, setLoading, setError]);
   useEffect(() => {
     const before = (event: BeforeUnloadEvent) => {
-      if (dirty) event.preventDefault();
+      if (dirty || busy) event.preventDefault();
     };
     window.addEventListener("beforeunload", before);
     return () => window.removeEventListener("beforeunload", before);
-  }, [dirty]);
+  }, [dirty, busy]);
   useEffect(() => {
     if (
       !canAccessTab(tab, user) ||
@@ -141,7 +160,7 @@ export default function AppShell() {
     else action();
   }
   function navigate(next: string, nextView = "") {
-    if (!canAccessTab(next, user)) return;
+    if (!canAccessTab(next, user) || (next === tab && nextView === view)) return;
     guarded(() => {
       setDirty(false);
       setTab(next);
@@ -150,25 +169,27 @@ export default function AppShell() {
       window.scrollTo({ top: 0, behavior: "instant" });
     });
   }
-  /** 기준 월을 바꾸면 모든 탭이 그 월 데이터를 다시 불러옵니다. 편집 중이면 먼저 확인합니다. */
+  /** 리포트와 나머지 탭의 기준 월을 따로 기억합니다. 편집 중이면 먼저 확인합니다. */
   function changeMonth(next: string) {
     if (!next || next === snapshot?.month) return;
     guarded(() => {
-      setDirty(false);
-      const previous = monthRef.current;
-      monthRef.current = next;
+      const request = ++requestRef.current;
       setLoading(true);
       api
         .snapshot(next)
         .then((current) => {
+          if (request !== requestRef.current) return;
+          monthRef.current = current.month;
           setSnapshot(current);
           setError(null);
+          if (dirty) setDirty(false);
         })
         .catch((err) => {
-          monthRef.current = previous;
-          setError(errorMessage(err));
+          if (request === requestRef.current) setError(errorMessage(err));
         })
-        .finally(() => setLoading(false));
+        .finally(() => {
+          if (request === requestRef.current) setLoading(false);
+        });
     });
   }
   if (!data || !snapshot)
@@ -366,16 +387,11 @@ export default function AppShell() {
               disabled={loading || busy}
               title="최신 데이터 불러오기"
               aria-label="최신 데이터 불러오기"
-              onClick={() =>
-                guarded(() => {
-                  setDirty(false);
-                  setLoading(true);
-                  refresh()
-                    .then(() => setError(null))
-                    .catch((err) => setError(errorMessage(err)))
-                    .finally(() => setLoading(false));
-                })
-              }
+              onClick={() => {
+                const reload = () => { void refresh(true); };
+                if (feature?.keepDraftOnRefresh) reload();
+                else guarded(reload);
+              }}
             >
               <Icon name="refresh" size={16} />
             </button>

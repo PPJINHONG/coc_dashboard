@@ -58,6 +58,7 @@ const section: SectionConfig = {
 function ResourceOverview({
   data,
   snapshot,
+  loading,
   user,
   refresh,
   setDirty,
@@ -65,11 +66,13 @@ function ResourceOverview({
 }: FeaturePageProps) {
   return (
     <ResourcesPage
+      key={snapshot.month}
       month={snapshot.month}
       revision={snapshot.revision}
       rows={sectionRows(snapshot, "resources")}
       data={data}
       canManage={Boolean(user?.is_staff && data.can_manage)}
+      loading={loading}
       refresh={refresh}
       setDirty={setDirty}
       setBusy={setBusy}
@@ -83,6 +86,7 @@ const feature: FeatureDefinition = {
   label: "인프라 자원",
   icon: "server",
   order: 20,
+  keepDraftOnRefresh: true,
   english: "INFRASTRUCTURE",
   homeCard: { logo: homeLogo, tone: "mist" },
   description: "리전·서비스별 Host, VM, Storage 현황을 확인하세요.",

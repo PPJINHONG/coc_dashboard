@@ -271,7 +271,7 @@
 .report-modal.regional-request-modal > header { margin-bottom: 14px; }
 .regional-request-form fieldset { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; }
 .regional-request-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
-.regional-request-basic-grid { grid-template-columns: 180px minmax(240px, 1fr); }
+.regional-request-basic-grid { grid-template-columns: minmax(100px, 180px) minmax(0, 1fr) minmax(148px, 200px); }
 .regional-request-form-grid > label { display: grid; gap: 5px; }
 .regional-request-form label > span,
 .regional-request-field-label,
@@ -342,7 +342,10 @@
 .regional-request-detail-grid .regional-request-schedule-lines > span { font: inherit; color: inherit; }
 .regional-request-detail-grid small { color: #1f548d; font-size: 10px; }
 .regional-request-content { flex: 1; min-height: 260px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
-.regional-request-content h3 { margin: 0 0 12px; font-size: 13px; font-weight: 620; }
+.regional-request-content-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
+.regional-request-content-heading h3 { margin: 0; font-size: 13px; font-weight: 620; }
+.regional-request-content-heading time { margin-left: 4px; font-weight: 620; font-variant-numeric: tabular-nums; }
+.regional-request-content-heading > span { color: var(--text-strong); font-size: 12px; }
 .regional-request-comments { display: grid; gap: 12px; padding: 16px 20px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
 .regional-request-comments h3 { margin: 0; font-size: 13px; font-weight: 620; }
 .regional-request-comments-empty { margin: 0; color: var(--muted); font-size: 12px; }

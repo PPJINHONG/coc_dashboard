@@ -1,7 +1,8 @@
 import { sectionRows } from "../../shared/api/operations";
 import type { ReportSource } from "../../shared/featureReport";
 import { difference, formatCount, locations, measure, metrics, trendMetrics } from "./resourceMetrics";
-import { loadResourceHistory, monthAt } from "./useResourceHistory";
+import { monthAt } from "../../shared/month";
+import { loadResourceHistory } from "./useResourceHistory";
 
 export const resourceReport: ReportSource = async ({ data, snapshot }) => {
   const current = sectionRows(snapshot, "resources");

@@ -1,5 +1,5 @@
-import { request } from "../../shared/api/client";
-import type { DataRow } from "../../shared/api/operations";
+import { ApiError, request } from "../../shared/api/client";
+import type { DataRow, Region } from "../../shared/api/operations";
 
 export const RESOURCE_SERVICES = ["HCLOUD", "CCS"] as const;
 export type ResourceService = (typeof RESOURCE_SERVICES)[number];
@@ -14,6 +14,19 @@ export interface ResourceInput {
   remarks: string;
 }
 
+export const RESOURCE_FIELD_LABELS = {
+  region: "리전",
+  service: "서비스",
+  host_count: "Host",
+  vm_count: "VM",
+  compute_rack_count: "Compute Rack",
+  storage_count: "Storage Rack",
+  remarks: "비고",
+} satisfies Record<keyof ResourceInput, string>;
+
+export type ResourceField = keyof ResourceInput;
+export const RESOURCE_FIELDS = Object.keys(RESOURCE_FIELD_LABELS) as ResourceField[];
+
 export interface ResourceSaveResponse {
   revision: number;
   row: DataRow;
@@ -22,30 +35,43 @@ export interface ResourceSaveResponse {
 const root = "/api/operations/resources";
 
 export const createResource = (
-  revision: number,
   month: string,
   values: ResourceInput,
 ) =>
   request<ResourceSaveResponse>("POST", `${root}/`, {
-    revision,
     month,
     ...values,
   });
 
 export const updateResource = (
   id: number,
-  revision: number,
   month: string,
-  values: ResourceInput,
+  values: Partial<ResourceInput>,
+  original: Partial<ResourceInput>,
 ) =>
   request<ResourceSaveResponse>("PATCH", `${root}/${id}/`, {
-    revision,
     month,
+    original,
     ...values,
   });
 
-export const deleteResource = (id: number, revision: number, month: string) =>
+export const deleteResource = (id: number, month: string, updatedAt: string) =>
   request<{ revision: number }>("DELETE", `${root}/${id}/`, {
-    revision,
     month,
+    updated_at: updatedAt,
   });
+
+export const createRegion = (regionName: string, countryCode: string) =>
+  request<Region>("POST", "/api/db-admin/common/regions/", {
+    region_name: regionName,
+    country_code: countryCode,
+  });
+
+export function readResourceConflict(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const data = error.data as { fields?: unknown; row?: DataRow } | null;
+  const reportedFields = data?.fields;
+  if (!data?.row || !Array.isArray(reportedFields)) return null;
+  const fields = RESOURCE_FIELDS.filter((field) => reportedFields.includes(field));
+  return fields.length ? { fields, row: data.row } : null;
+}

@@ -129,12 +129,8 @@ class RegionalRequestListCreateView(APIView):
         serializer = RegionalRequestSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         images = resolve_images(request.user, image_ids(serializer))
-        requested_at = timezone.now()
-        period_month = timezone.localtime(requested_at).date().replace(day=1)
         capture_history(request, 'regional_requests')
         ticket = serializer.save(
-            period_month=period_month,
-            requested_at=requested_at,
             author=request.user,
             author_name=display_name(request.user),
             author_username=request.user.username,

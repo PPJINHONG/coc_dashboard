@@ -4,8 +4,8 @@ import { staffMetrics } from "./staffMetrics";
 import "./regionalTrends.css";
 
 const chartTitles = { ticket: "티켓 처리", change: "변경요청 처리", incident: "장애 발생" };
-const monthTones = ["gray", "lavender", "violet"];
-const regionTones = { KR: "gray", NA: "lavender", EU: "violet" } as const;
+const monthTones = ["light", "mid", "dark"];
+const regionTones = { KR: "dark", NA: "mid", EU: "light" } as const;
 
 type ReportMonth = { month: string; work: DataRow[] };
 
@@ -69,36 +69,46 @@ function StaffGauges({ months, people }: { months: ReportMonth[]; people: DataRo
       month, metrics, hasStarted,
       total: metrics.reduce((sum, item) => sum + item.periodHeadcount, 0),
       entries: metrics.reduce((sum, item) => sum + item.entries, 0),
-      exits: metrics.reduce((sum, item) => sum + item.exits, 0),
+      departures: metrics.reduce((sum, item) => sum + item.departures, 0),
     };
   });
   const current = gauges[gauges.length - 1];
-  const scale = Math.max(1, ...gauges.map(item => item.hasStarted ? item.total : 0));
   return (
     <figure className="new-report-trends-staff">
       <figcaption className="new-report-trends-section-head">
         <h3>운영 인력</h3>
       </figcaption>
       <div className="new-report-trends-gauges">
-        {gauges.map(({ month, metrics, hasStarted, total }) => (
-          <div className="new-report-trends-gauge-row" key={month}>
-            <strong>{monthLabel(month)}</strong>
-            <div className="new-report-trends-gauge">
-              {hasStarted && metrics.map(({ region, periodHeadcount }) => periodHeadcount > 0 && (
-                <div className={`new-report-trends-gauge-segment new-report-trends-${regionTones[region]}`} key={region}
-                  style={{ width: `${100 * periodHeadcount / scale}%` }} aria-label={`${region} ${periodHeadcount}명`}>
-                  <span>{region} {formatCount(periodHeadcount)}명</span>
-                </div>
-              ))}
+        {gauges.map(({ month, metrics, hasStarted, total, entries, departures }) => {
+          // Keep growth gradual and within the left column, even for large headcounts.
+          const width = total > 0 ? (5 + 2 * total / (total + 50)) / 7 * 100 : 0;
+          return (
+            <div className="new-report-trends-gauge-row" key={month}>
+              <time dateTime={month}>{monthLabel(month)}</time>
+              <div className="new-report-trends-gauge" style={{ width: `${width}%` }}>
+                {hasStarted && metrics.map(({ region, periodHeadcount }) => {
+                  if (periodHeadcount === 0) return null;
+                  const label = `${region} ${formatCount(periodHeadcount)}명`;
+                  return <div className={`new-report-trends-gauge-segment new-report-trends-${regionTones[region]}`} key={region}
+                    style={{ flexGrow: periodHeadcount }} title={label}>
+                    <span>{label}</span>
+                  </div>;
+                })}
+              </div>
+              <div className="new-report-trends-gauge-total">
+                <span>{month === current.month ? "당월 총원" : "전월 총원"}</span>
+                <b>{hasStarted ? `${formatCount(total)}명` : "—"}</b>
+                {hasStarted && (
+                  <span className="new-report-trends-gauge-change">
+                    증감: <strong>+ {formatCount(entries)} / - {formatCount(departures)}</strong>
+                  </span>
+                )}
+              </div>
             </div>
-            <b>{hasStarted ? `${formatCount(total)}명` : "—"}</b>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      <p className="new-report-trends-note">
-        <span>전월 말과 당월 집계일의 운영인원 비교 (KST)</span>
-        {current.hasStarted && <span>{monthLabel(current.month)} 업무 투입 <b>{formatCount(current.entries)}명</b> · 업무 종료 <b>{formatCount(current.exits)}명</b></span>}
-      </p>
+      <p className="new-report-trends-note">전월 말과 당월 집계일의 운영인원 비교 (KST)</p>
     </figure>
   );
 }
