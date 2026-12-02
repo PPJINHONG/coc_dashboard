@@ -56,8 +56,8 @@ function differenceLabel(minutes: number): string {
   return `한국보다 ${text} ${minutes < 0 ? "느림" : "빠름"}`;
 }
 
-/** 사이드바 하단의 시계 버튼. 누르면 3권역 현재 시각을 띄웁니다. 열려 있을 때만 1초마다 갱신합니다. */
-export default function RegionClocks({ collapsed, disabled }: { collapsed: boolean; disabled?: boolean }) {
+/** 상단바의 시계 버튼. 열려 있을 때만 3권역 시각을 1초마다 갱신합니다. */
+export default function RegionClocks() {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const rootRef = useRef<HTMLDivElement>(null);
@@ -90,12 +90,12 @@ export default function RegionClocks({ collapsed, disabled }: { collapsed: boole
     <div className="region-clock" ref={rootRef}>
       <button
         ref={buttonRef}
-        disabled={disabled}
-        className={`nav-item${open ? " active" : ""}`}
+        type="button"
+        className="region-clock-trigger btn btn-sm"
         aria-expanded={open}
         aria-controls="region-clock-panel"
         aria-label="권역 시계"
-        title={collapsed ? "권역 시계" : undefined}
+        title="권역 시계"
         onClick={() => setOpen((value) => !value)}
       >
         <Icon name="clock" size={18} />

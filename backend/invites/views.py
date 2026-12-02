@@ -43,6 +43,7 @@ def options_payload(user):
 
 
 def invite_payload(invite: Invite):
+    current_status = invite.status()
     return {
         "id": invite.id,
         "token_hint": invite.token_hint,
@@ -51,7 +52,8 @@ def invite_payload(invite: Invite):
         "expires_at": invite.expires_at,
         "max_uses": invite.max_uses,
         "use_count": invite.use_count,
-        "status": invite.status(),
+        "status": current_status,
+        "can_reveal": current_status == "active" and bool(invite.token_nonce),
         "joined": [_name(use.user) for use in invite.uses.all()],
     }
 
@@ -61,8 +63,7 @@ def _visible_invites(user):
 
 
 class InviteListCreateView(APIView):
-    """관리자·사용자는 초대 링크를 만들 수 있습니다. 관리자 승인은 필요 없습니다.
-    옵저버(읽기 전용)는 목록 조회만 되고 만들기는 403입니다."""
+    """활성 관리자만 초대 목록을 보고 링크를 발급할 수 있습니다."""
 
     permission_classes = [OperationsAdministrator]
 
@@ -79,8 +80,19 @@ class InviteListCreateView(APIView):
         record_log(request, "invites", "create", f"초대 링크 #{invite.pk} 발급", after={
             "id": invite.pk, "expires_at": invite.expires_at.isoformat(), "max_uses": invite.max_uses,
         })
-        # 토큰 원문은 만들 때 한 번만 돌려줍니다.
-        return Response({**invite_payload(invite), "token": token}, status=status.HTTP_201_CREATED)
+        return Response({**invite_payload(invite), "token": token}, status=status.HTTP_201_CREATED,
+                        headers={"Cache-Control": "private, no-store"})
+
+
+class InviteLinkView(APIView):
+    permission_classes = [OperationsAdministrator]
+
+    def get(self, request, pk):
+        invite = get_object_or_404(Invite, pk=pk)
+        token = services.recover_invite_token(invite)
+        if not token:
+            return Response({"detail": "이 초대 링크를 다시 조회할 수 없습니다."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"token": token}, headers={"Cache-Control": "private, no-store"})
 
 
 class InviteOptionsView(APIView):

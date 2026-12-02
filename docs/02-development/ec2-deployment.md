@@ -12,20 +12,23 @@
 
 ## 평소 배포
 
+첫 설치가 끝난 EC2에서 `ec2-user`로 실행합니다. 이 계정에 운영 체크아웃과 `.env`를 읽을 권한, `.artifacts/backups/`에 쓸 권한, Docker 및 Git 저장소 접근 권한이 있어야 합니다.
+
 ```bash
 cd /srv/coc-dashboard/app
-git pull --ff-only origin main
-docker compose -f compose.prod.yaml down
-docker compose -f compose.prod.yaml up --build -d
-docker compose -f compose.prod.yaml ps
+bash scripts/deploy-ec2.sh
 ```
 
-- EC2에서는 모든 `docker compose` 명령에 `-f compose.prod.yaml`을 붙입니다. 실수로 빼고 `up` 하면 포트가 이미 사용 중이라 실패하고, 운영 컨테이너는 그대로 둡니다.
-- backend가 켜질 때 Django 마이그레이션(테이블 구조 변경)이 자동으로 적용됩니다. `/srv_db`의 데이터는 그대로 남습니다.
-- `/srv_db/postgres` 폴더가 없으면(디스크가 연결되지 않은 경우 등) 빈 DB를 만들지 않고 실행을 멈춥니다.
-- 컬럼·테이블을 지우는 마이그레이션이 들어간 배포라면 배포 전에 스냅샷을 먼저 만듭니다. 들어가는 마이그레이션은 PR 설명에서 확인하고, 배포 후 `docker compose -f compose.prod.yaml logs backend`의 `Applying` 줄에서 적용 결과를 봅니다.
+스크립트를 처음 받아 실행할 때는 운영 체크아웃의 `main`을 `git pull --ff-only origin main`으로 한 번 갱신합니다. 이후 스크립트가 `origin/main`과 같은 커밋으로 전진시키고 운영 Compose 파일을 검사합니다.
 
-로그 확인 같은 다른 명령도 같은 형식입니다. 예: `docker compose -f compose.prod.yaml logs --tail=100 backend`
+- 현재 실행 중인 DB와 백엔드의 바인드 마운트가 `/srv_db/postgres`, `/srv_db/media`와 일치하는지 검사하고, 해당 경로를 그대로 사용합니다. 배포할 때 DB 컨테이너나 저장소를 재생성하지 않습니다.
+- 새 이미지를 빌드한 뒤 새 백엔드에서 마이그레이션을 확인합니다. 필드·테이블 삭제, 타입 변경, 커스텀 SQL·Python 등 기존 데이터에 영향을 줄 수 있는 작업이 대기 중이면 백엔드를 중단하기 전에 배포를 멈춥니다. 이 경우 마이그레이션을 검토하고 필요한 데이터 보존 방법과 운영 스냅샷을 정한 뒤 별도로 처리합니다.
+- 백업을 만드는 동안 백엔드 요청이 잠시 중단됩니다. PostgreSQL 덤프와 첨부파일 아카이브를 `.artifacts/backups/`의 배포별 폴더에 저장하고 읽기 검사를 통과하면 `COMPLETE` 파일을 남깁니다. 백업 중 실패하면 기존 백엔드를 다시 시작합니다.
+- 백업 완료 후 백엔드와 프런트엔드를 차례로 교체합니다. 두 컨테이너가 이번에 빌드한 이미지로 실행 중이고, 운영 도메인의 HTML과 시작 JavaScript가 새 프런트엔드 이미지와 일치해야 `배포 완료`를 표시합니다. 운영 도메인이 바뀌면 실행 시 `DEPLOY_PUBLIC_URL`에 새 HTTPS 주소를 지정합니다.
+- 배포 이후 실패 시 백업을 자동으로 덮어쓰지 않습니다. 배포 로그와 서비스 상태를 확인한 뒤 필요한 복구 절차를 선택합니다.
+- 같은 서버의 백업은 디스크 자체가 손실될 때 함께 영향을 받을 수 있습니다. 운영 데이터는 별도 EBS 스냅샷이나 외부 백업으로도 보관합니다.
+
+상태와 로그는 `docker compose -f compose.prod.yaml ps`와 `docker compose -f compose.prod.yaml logs --tail=100 backend`로 확인합니다.
 
 ## 관리자 계정
 
@@ -103,10 +106,13 @@ sudo rm -rf /srv/coc-dashboard/data /srv/coc-dashboard/backups
 
 ## 서버를 새로 만들 때
 
-코드를 받고 `.env`를 넣은 뒤, 폴더를 한 번 만들고 평소 배포 명령을 사용합니다.
+초기 설치는 재배포 스크립트와 별개입니다. 코드를 받고 운영 `.env`를 준비한 뒤, 운영 디스크를 연결하고 아래 명령을 실행합니다.
 
 ```bash
 sudo mkdir -p /srv_db/postgres /srv_db/media
+docker compose -f compose.prod.yaml up --build -d --wait backend
+docker compose -f compose.prod.yaml exec backend python manage.py changepassword admin
+docker compose -f compose.prod.yaml up --build -d --wait
 ```
 
 `/srv_db/postgres`가 비어 있으면 처음 실행할 때 빈 DB와 `admin` 계정이 만들어집니다. 기존 데이터를 쓰려면 스냅샷에서 `/srv_db`를 복원합니다.

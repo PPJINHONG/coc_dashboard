@@ -501,12 +501,6 @@
 
 .sidebar .nav-item:disabled > span,
 .sidebar .sidebar-subitem:disabled > span,
-.sidebar .sidebar-brand:disabled .sidebar-title,
-.sidebar .region-clock button:disabled > span {
+.sidebar .sidebar-brand:disabled .sidebar-title {
   color: #68717d;
-}
-
-.sidebar .region-clock button:disabled {
-  background: transparent;
-  border-color: transparent;
 }

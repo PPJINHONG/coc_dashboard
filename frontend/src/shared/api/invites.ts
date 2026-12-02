@@ -11,6 +11,7 @@ export interface Invite {
   max_uses: number | null;
   use_count: number;
   status: InviteStatus;
+  can_reveal: boolean;
   joined: string[];
 }
 
@@ -24,7 +25,7 @@ export interface InviteCheck {
   expires_at: string;
 }
 
-// 고를 수 있는 기간·인원은 서버가 권한에 따라 정합니다(일반 1일·10명, 관리자 1·7·30일·50·100·200명).
+// 초대 기간·가입 인원 선택지는 서버가 관리합니다.
 export interface InviteOptions {
   expires_days: number[];
   max_uses: number[];
@@ -71,6 +72,10 @@ export function getInviteOptions(): Promise<InviteOptions> {
 
 export function createInvite(expires_days: number, max_uses: number): Promise<CreatedInvite> {
   return request<CreatedInvite>('POST', '/api/invites/', { expires_days, max_uses });
+}
+
+export function getInviteLink(id: number): Promise<{ token: string }> {
+  return request<{ token: string }>('GET', `/api/invites/${id}/link/`);
 }
 
 export function revokeInvite(id: number): Promise<Invite> {
