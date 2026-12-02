@@ -68,7 +68,8 @@
   gap: 8px;
 }
 .invite-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -76,13 +77,15 @@
   border: 1px solid var(--border-soft);
   border-radius: 8px;
 }
-.invite-item > div {
+.invite-item-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 8px;
   min-width: 0;
 }
+.invite-item-actions { display: flex; gap: 6px; }
+.invite-item > .invite-created { grid-column: 1 / -1; margin-top: 0; }
 .invite-item small {
   flex-basis: 100%;
   color: var(--muted);

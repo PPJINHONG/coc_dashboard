@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   createInvite,
+  getInviteLink,
   getInviteOptions,
   inviteLink,
   listInvites,
@@ -30,6 +31,20 @@ async function copyText(text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+type DisplayedLink = { id: number; url: string; copied: boolean | null };
+
+function InviteLinkBox({ link, label, onCopy }: { link: DisplayedLink; label: string; onCopy: () => void }) {
+  return (
+    <div className="invite-created">
+      <input readOnly value={link.url} aria-label={label} onFocus={(event) => event.target.select()} />
+      <button type="button" className="btn" onClick={onCopy}>복사</button>
+      {link.copied !== null && <small role="status">{link.copied
+        ? "클립보드에 복사했습니다."
+        : "자동 복사가 막혀 있습니다. 링크를 직접 복사해 주세요."}</small>}
+    </div>
+  );
 }
 
 // 선택지가 하나뿐이면(일반 팀원) 고정값으로, 여럿이면(관리자) 선택 상자로 보여 줍니다.
@@ -80,8 +95,8 @@ export default function InviteDialog({ onClose }: { onClose: () => void }) {
   const [expiresDays, setExpiresDays] = useState(1);
   const [maxUses, setMaxUses] = useState(10);
   const [invites, setInvites] = useState<Invite[] | null>(null);
-  const [created, setCreated] = useState<string | null>(null);
-  const [copied, setCopied] = useState<boolean | null>(null);
+  const [created, setCreated] = useState<DisplayedLink | null>(null);
+  const [revealed, setRevealed] = useState<DisplayedLink | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,12 +123,10 @@ export default function InviteDialog({ onClose }: { onClose: () => void }) {
     if (busy || !options) return;
     setBusy(true);
     setError(null);
-    setCopied(null);
     try {
       const invite = await createInvite(expiresDays, maxUses);
-      const link = inviteLink(invite.token);
-      setCreated(link);
-      setCopied(await copyText(link));
+      const url = inviteLink(invite.token);
+      setCreated({ id: invite.id, url, copied: await copyText(url) });
       await reload();
     } catch (err) {
       setError(errorMessage(err));
@@ -122,12 +135,39 @@ export default function InviteDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function onReveal(id: number) {
+    if (busy) return;
+    if (revealed?.id === id) {
+      setRevealed(null);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setRevealed(null);
+    try {
+      const { token } = await getInviteLink(id);
+      setRevealed({ id, url: inviteLink(token), copied: null });
+    } catch (err) {
+      setError(errorMessage(err));
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyLink(link: DisplayedLink, setLink: typeof setCreated) {
+    const copied = await copyText(link.url);
+    setLink(current => current?.id === link.id ? { ...current, copied } : current);
+  }
+
   async function onRevoke(id: number) {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
       await revokeInvite(id);
+      setCreated(current => current?.id === id ? null : current);
+      setRevealed(current => current?.id === id ? null : current);
       await reload();
     } catch (err) {
       setError(errorMessage(err));
@@ -168,26 +208,7 @@ export default function InviteDialog({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      {created && (
-        <div className="invite-created" role="status">
-          <input readOnly value={created} aria-label="새 초대 링크" onFocus={(e) => e.target.select()} />
-          <button
-            type="button"
-            className="btn"
-            onClick={async () => setCopied(await copyText(created))}
-          >
-            복사
-          </button>
-          <small>
-            {copied
-              ? "클립보드에 복사했습니다. "
-              : copied === false
-                ? "자동 복사가 막혀 있습니다. 링크를 직접 복사해 주세요. "
-                : ""}
-            이 링크는 지금만 표시됩니다.
-          </small>
-        </div>
-      )}
+      {created && <InviteLinkBox link={created} label="새 초대 링크" onCopy={() => void copyLink(created, setCreated)} />}
 
       <ErrorMessage message={error} />
 
@@ -200,7 +221,7 @@ export default function InviteDialog({ onClose }: { onClose: () => void }) {
         <ul className="invite-list">
           {invites.map((invite) => (
             <li key={invite.id} className={`invite-item invite-${invite.status}`}>
-              <div>
+              <div className="invite-item-meta">
                 <strong>…{invite.token_hint}</strong>
                 <span className="invite-status">{STATUS_LABELS[invite.status]}</span>
                 <small>
@@ -209,17 +230,19 @@ export default function InviteDialog({ onClose }: { onClose: () => void }) {
                   {invite.max_uses === null ? "명" : `/${invite.max_uses}명`}
                 </small>
                 {invite.joined.length > 0 && <small>가입: {invite.joined.join(", ")}</small>}
+                {invite.status === "active" && !invite.can_reveal && <small>이전에 발급된 링크는 다시 조회할 수 없습니다.</small>}
               </div>
               {invite.status === "active" && (
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={busy}
-                  onClick={() => onRevoke(invite.id)}
-                >
-                  취소
-                </button>
+                <div className="invite-item-actions">
+                  {invite.can_reveal && <button type="button" className="btn" disabled={busy}
+                    aria-expanded={revealed?.id === invite.id} onClick={() => void onReveal(invite.id)}>
+                    {revealed?.id === invite.id ? "링크 숨기기" : "링크 보기"}
+                  </button>}
+                  <button type="button" className="btn" disabled={busy} onClick={() => void onRevoke(invite.id)}>취소</button>
+                </div>
               )}
+              {invite.status === "active" && revealed?.id === invite.id &&
+                <InviteLinkBox link={revealed} label="기존 초대 링크" onCopy={() => void copyLink(revealed, setRevealed)} />}
             </li>
           ))}
         </ul>

@@ -303,7 +303,6 @@ export default function AppShell() {
                 <small>{hiddenTabCount}</small>
               )}
             </button>
-            <RegionClocks collapsed={collapsed} disabled={reportOnly} />
           </div>
         </div>
         <div className="sidebar-foot">
@@ -380,6 +379,7 @@ export default function AppShell() {
             >
               <Icon name="refresh" size={16} />
             </button>
+            <RegionClocks />
           </div>
         </header>
         <main

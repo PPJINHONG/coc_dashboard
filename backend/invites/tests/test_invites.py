@@ -46,17 +46,40 @@ def test_only_admin_can_list_create_options_and_revoke(admin_client):
     assert client.get(f"{INVITES_URL}options/").status_code == 403
     created = issue(admin_client)
     assert created["status"] == "active" and created["max_uses"] == 50
+    link = f"{INVITES_URL}{created['id']}/link/"
+    assert client.get(link).status_code == 403
+    assert APIClient().get(link).status_code == 403
     assert admin_client.post(f"{INVITES_URL}{created['id']}/revoke/", {}, format="json").status_code == 200
+    assert admin_client.get(link).status_code == 404
 
 
 @pytest.mark.django_db
-def test_invite_token_is_returned_once_and_hashed(admin_client):
+def test_admin_can_reveal_active_invite_without_storing_plaintext(admin_client, settings):
     created = issue(admin_client)
     saved = Invite.objects.get()
     assert saved.token_hash == hash_token(created["token"])
-    assert created["token"] not in saved.token_hash
+    assert saved.token_nonce and saved.token_nonce != created["token"]
     listed = admin_client.get(INVITES_URL).data
-    assert "token" not in listed[0]
+    assert listed[0]["can_reveal"] is True
+    assert "token" not in listed[0] and "token_nonce" not in listed[0]
+
+    settings.SECRET_KEY_FALLBACKS = [settings.SECRET_KEY]
+    settings.SECRET_KEY = "rotated-test-secret"
+    response = admin_client.get(f"{INVITES_URL}{saved.pk}/link/")
+    assert response.data == {"token": created["token"]}
+    assert response["Cache-Control"] == "private, no-store"
+    assert Invite.objects.get(pk=saved.pk).use_count == 0
+
+
+@pytest.mark.django_db
+def test_preexisting_hashed_invite_remains_usable_without_original_token(admin_client):
+    token = "previously-issued-invite"
+    saved = Invite.objects.create(
+        token_hash=hash_token(token), token_hint=token[-4:], expires_at=timezone.now() + timedelta(days=1),
+    )
+    assert admin_client.get(INVITES_URL).data[0]["can_reveal"] is False
+    assert admin_client.get(f"{INVITES_URL}{saved.pk}/link/").status_code == 404
+    assert signup(token).status_code == 201
 
 
 @pytest.mark.django_db

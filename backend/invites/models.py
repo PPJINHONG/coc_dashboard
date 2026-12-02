@@ -11,7 +11,7 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def new_token() -> str:
+def new_token_nonce() -> str:
     return secrets.token_urlsafe(24)
 
 
@@ -19,6 +19,8 @@ class Invite(models.Model):
     """팀원이 발급하는 가입 초대 링크입니다. 링크를 받은 사람만 회원가입할 수 있습니다."""
 
     token_hash = models.CharField(max_length=64, unique=True)
+    # 서버 키와 함께 발급한 링크를 재구성합니다. 기존 링크에는 값이 없습니다.
+    token_nonce = models.CharField(max_length=32, null=True, blank=True, editable=False)
     # 링크 목록에서 구분용으로 보여 주는 토큰 끝 4자리입니다.
     token_hint = models.CharField(max_length=8)
     created_by = models.ForeignKey(

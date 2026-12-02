@@ -1,9 +1,11 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 from rest_framework.exceptions import ValidationError
 
-from .models import Invite, InviteUse, hash_token, new_token
+from .models import Invite, InviteUse, hash_token, new_token_nonce
 
 ADMIN_OPTIONS = {
     "expires_days": (1, 7, 30),
@@ -26,10 +28,26 @@ STATUS_MESSAGES = {
 REQUIRED_MESSAGE = "회원가입은 관리자 초대 링크로만 가능합니다."
 
 
+def invite_token(nonce, secret):
+    return salted_hmac("coc.invite.token.v1", nonce, secret=secret, algorithm="sha256").hexdigest()
+
+
+def recover_invite_token(invite):
+    if not invite.token_nonce or invite.status() != "active":
+        return None
+    for secret in (settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS):
+        token = invite_token(invite.token_nonce, secret)
+        if constant_time_compare(hash_token(token), invite.token_hash):
+            return token
+    return None
+
+
 def create_invite(user, expires_days: int, max_uses):
-    token = new_token()
+    nonce = new_token_nonce()
+    token = invite_token(nonce, settings.SECRET_KEY)
     invite = Invite.objects.create(
         token_hash=hash_token(token),
+        token_nonce=nonce,
         token_hint=token[-4:],
         created_by=user,
         expires_at=timezone.now() + timedelta(days=expires_days),

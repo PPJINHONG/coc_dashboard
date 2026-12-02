@@ -1,11 +1,11 @@
-/* 사이드바 하단 3권역 시계: 버튼 오른쪽에 떠 있는 작은 패널 */
+/* 상단바 오른쪽 버튼 아래에 3권역 시계를 표시합니다. */
 .region-clock {
   position: relative;
 }
 .region-clock-panel {
   position: absolute;
-  left: calc(100% + 12px);
-  bottom: 0;
+  right: 0;
+  top: calc(100% + 8px);
   width: 286px;
   background: var(--panel);
   color: var(--text);
@@ -15,6 +15,8 @@
   padding: 12px 14px 6px;
   z-index: 30;
 }
+.region-clock-trigger { white-space: nowrap; }
+.region-clock-trigger[aria-expanded="true"] { border-color: var(--accent); }
 .region-clock-head {
   display: flex;
   align-items: center;
@@ -78,6 +80,8 @@
   color: var(--accent);
 }
 @media (max-width: 600px) {
+  .topbar-actions .region-clock-trigger svg { display: block; }
+  .region-clock-trigger span { display: none; }
   .region-clock-panel {
     width: 252px;
   }
