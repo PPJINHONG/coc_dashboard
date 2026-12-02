@@ -1,6 +1,9 @@
 """Check whether pending migrations can run without removing or rewriting existing data."""
 
+import hashlib
+import inspect
 import os
+from pathlib import Path
 
 from django.db import connection, migrations
 from django.db.migrations.executor import MigrationExecutor
@@ -19,6 +22,21 @@ SAFE_OPERATIONS = (
     migrations.RenameIndex,
     migrations.RenameModel,
 )
+
+# The reviewed files widen the service column and insert defaults into the new
+# options table. Any change to their contents requires another review.
+REVIEWED_MIGRATIONS = {
+    "resources.0006_resource_options": "d79427deb12efb3da191a82b1651d28315ab4d4586ae66c5d5bcfbc3e1b9f64b",
+    "resources.0007_initialize_resource_options": "9fee2657530f27b9d6f5af87f58907e2a53e0015f13fd420fdcfd9d1c47eeede",
+}
+
+
+def matches_reviewed_migration(migration):
+    expected_hash = REVIEWED_MIGRATIONS.get(str(migration))
+    if expected_hash is None:
+        return False
+    source = Path(inspect.getfile(type(migration))).read_bytes()
+    return hashlib.sha256(source).hexdigest() == expected_hash
 
 
 def needs_review(operation):
@@ -47,6 +65,8 @@ def check_deploy_migrations():
     for migration, backwards in plan:
         if backwards or not migration.atomic:
             risks.append(str(migration))
+            continue
+        if matches_reviewed_migration(migration):
             continue
         risks.extend(f"{migration}: {operation.describe()}" for operation in migration.operations if needs_review(operation))
 
