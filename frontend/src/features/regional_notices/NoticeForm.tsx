@@ -29,7 +29,7 @@ export default function NoticeForm({
         : next.startsWith(month) ? next : `${month}-01T09:00`,
       title: notice?.title ?? "",
       content: notice?.content ?? "",
-      category: notice?.category ?? "정기점검",
+      category: notice?.category ?? "",
     };
   });
   const [values, setValues] = useState(initial);
@@ -63,6 +63,7 @@ export default function NoticeForm({
           <label>
             <span>리전</span>
             <select
+              className="select-picker"
               required
               value={values.country_code}
               onChange={(event) => {
@@ -90,18 +91,10 @@ export default function NoticeForm({
             <input
               required
               maxLength={80}
-              list="regional-notice-categories"
               value={values.category}
               onChange={(event) => update("category", event.target.value)}
               placeholder="예: 정기점검"
             />
-            <datalist id="regional-notice-categories">
-              <option value="정기점검" />
-              <option value="변경작업" />
-              <option value="보안작업" />
-              <option value="복구점검" />
-              <option value="긴급작업" />
-            </datalist>
           </label>
           <label className="regional-notice-form-wide">
             <span>작업 제목</span>

@@ -38,8 +38,10 @@ export interface StaffItemValue { value:string; choice_id:number|null; uses:numb
 export interface StaffItem { allow_free_text: boolean; key:string; label:string; custom:boolean; column_id?:number; position?:number; values:StaffItemValue[]; }
 export interface StaffItemResult { column_order: string[]; revision:number; choices:StaffChoice[]; items:StaffItem[]; }
 export type StaffRegion = keyof typeof import("./fields").REGIONS;
+export interface MovementNames { gains: string[]; losses: string[] }
 export interface TrendMonth {
   movements: Record<StaffRegion, { gains: number; losses: number } | null>;
+  movement_names?: Partial<Record<StaffRegion, MovementNames | null>>;
   regions: Record<StaffRegion, { headcount: number | null; change: number | null; recorded: boolean }>;
   month: string;
   hires: number;

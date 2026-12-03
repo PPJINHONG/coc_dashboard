@@ -34,7 +34,7 @@ export default function ResourceComparison({ data, snapshot }: FeaturePageProps)
     <div className="resource-period-bar"><div className="resource-range"><Icon name="clock" size={19} /><div><small>조회 기간</small><strong>{first.month} — {last.month}</strong></div></div>
       <div role="group" aria-label="조회 기간">{[2, 3, 6, 12].map((n) =>
         <button key={n} className="resource-period-choice" data-period={n} aria-pressed={length === n} onClick={() => setLength(n)}>
-          <i aria-hidden="true" />{n === 2 ? "전월 비교" : n === 12 ? "1년" : `${n}개월`}</button>)}</div></div>
+          {n === 2 ? "전월 비교" : n === 12 ? "1년" : `${n}개월`}</button>)}</div></div>
     {error ? <p role="alert" className="resource-comparison-message">{error} <button className="btn btn-sm" onClick={() => { if (current.error) current.retry(); if (earlier.error) earlier.retry(); }}>다시 시도</button></p>
       : !current.months || (earlierMonth && !earlier.months) ? <p role="status" className="resource-comparison-message">자원 추이를 불러오는 중입니다.</p>
       : <>

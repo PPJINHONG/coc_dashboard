@@ -55,7 +55,12 @@ function ScheduleLines({ ticket }: { ticket: RegionalRequest }) {
   return ticket.assignee_schedules.map(({ region, start, end, start_zone, end_zone }) => {
     const startText = start.slice(0, 16).replace("T", " ");
     const endText = end.slice(0, 16).replace("T", " ");
-    return <span key={region}>{region} · {startText}{start_zone !== end_zone && ` ${start_zone}`} – {endText} {end_zone}</span>;
+    return (
+      <span key={region}>
+        {region} · <span className="regional-request-schedule-date">{startText}{start_zone !== end_zone && ` ${start_zone}`}</span>
+        {" – "}<span className="regional-request-schedule-date">{endText} {end_zone}</span>
+      </span>
+    );
   });
 }
 
@@ -272,7 +277,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
                           <span className="regional-request-region-codes">
                             {ticket.assignee_regions.map((item) => <i key={item} className="regional-request-region">{item}</i>)}
                           </span>
-                        ) : <span className="regional-request-region-unassigned">미지정</span>}
+                        ) : <span className="regional-request-region regional-request-region-unassigned">미지정</span>}
                       </span>
                       <span><small>상태</small><i className={`regional-request-status ${ticket.status}`}>{STATUS_LABELS[ticket.status]}</i></span>
                     </span>

@@ -20,8 +20,8 @@ import {
 } from "./api";
 import ResourceForm, { type ResourceChanges, type ResourceSelection } from "./ResourceForm";
 import ResourceRegistryDialog, { registryLabels, type ResourceRegistryEntry, type ResourceRegistryKind } from "./ResourceRegistryDialog";
-import ResourceTopology from "./ResourceTopology";
-import { areaCode, areaOrder } from "./resourceMetrics";
+import ResourceCountryTabs from "./ResourceCountryTabs";
+import { areaCode, groupResourcesByArea } from "./resourceMetrics";
 
 type SortKey =
   | "region"
@@ -56,7 +56,7 @@ const date = (value: unknown) =>
       })
     : "—";
 
-/** 인프라 자원 화면. */
+/** 인프라 자원 목록표. */
 export default function ResourcesPage({
   rows,
   data,
@@ -105,21 +105,8 @@ export default function ResourcesPage({
   const serviceName = (value: unknown) => String(value ?? "—");
   const services = [...new Set(rows.map((row) => String(row.service ?? "")).filter(Boolean))]
     .sort((left, right) => left.localeCompare(right, "ko", { numeric: true }));
-  const groupCode = (code?: string) => areaCode(code);
-  const activeCountries = [
-    ...new Set(
-      rows.map((row) => groupCode(regionInfo(row.region)?.country_code)).filter(Boolean),
-    ),
-  ] as string[];
-  const countries = areaOrder(activeCountries);
-  // 국가 탭은 상단 그래프와 자원 목록에 함께 적용합니다.
-  const countryRows = useMemo(
-    () =>
-      country
-        ? rows.filter((row) => groupCode(regionInfo(row.region)?.country_code) === country)
-        : rows,
-    [rows, regions, country],
-  );
+  const groups = useMemo(() => groupResourcesByArea(rows, regions), [rows, regions]);
+  const countryRows = country ? groups.get(country) ?? [] : rows;
   const filtered = useMemo(
     () =>
       countryRows
@@ -339,11 +326,7 @@ export default function ResourcesPage({
   return (
     <div className="infrastructure-page">
       <header className="page-heading">
-        <div>
-          <span className="eyebrow">INFRASTRUCTURE</span>
-          <h1>인프라 자원</h1>
-          <p>리전과 서비스별 컴퓨팅·Rack 자원의 현재 현황입니다.</p>
-        </div>
+        <h1>자원 목록표</h1>
       </header>
       {error && !editor && <ErrorMessage message={error} />}
       {editMode && optionsError && <div className="resource-conflict-actions">
@@ -360,45 +343,16 @@ export default function ResourcesPage({
         onSave={(entry, value, code) => changeRegistry(registryDialog, entry, { value, code })}
         onDelete={(entry) => changeRegistry(registryDialog, entry)}
       />}
-      <div
-        className="inventory-country-tabs resource-country-tabs"
-        role="group"
-        aria-label="국가별 자원"
-      >
-        <button
-          type="button"
-          aria-pressed={!country}
-          onClick={() => {
-            setCountry("");
-            setRegion("");
-            setPage(0);
-          }}
-        >
-          전체 자원 <span>{rows.length}</span>
-        </button>
-        {countries.map((code) => (
-          <button
-            type="button"
-            key={code}
-            aria-pressed={country === code}
-            onClick={() => {
-              setCountry(code);
-              setRegion("");
-              setPage(0);
-            }}
-          >
-            {code}{" "}
-            <span>
-              {
-                rows.filter(
-                  (row) => groupCode(regionInfo(row.region)?.country_code) === code,
-                ).length
-              }
-            </span>
-          </button>
-        ))}
-      </div>
-      <ResourceTopology rows={countryRows} data={data} month={month} revision={revision} country={country} />
+      <ResourceCountryTabs
+        groups={groups}
+        total={rows.length}
+        country={country}
+        onChange={(code) => {
+          setCountry(code);
+          setRegion("");
+          setPage(0);
+        }}
+      />
       <section className="inventory-panel panel">
         <header className="inventory-panel-heading">
           <div className="inventory-title">
@@ -462,6 +416,7 @@ export default function ResourcesPage({
               <label>
                 <Icon name="globe" size={14} />
                 <select
+                  className="select-picker"
                   aria-label="리전 필터"
                   value={region}
                   onChange={(event) => {
@@ -471,7 +426,7 @@ export default function ResourcesPage({
                 >
                   <option value="">전체 리전</option>
                   {regions
-                    .filter((item) => !country || groupCode(item.country_code) === country)
+                    .filter((item) => !country || areaCode(item.country_code) === country)
                     .map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.region_name}
@@ -482,6 +437,7 @@ export default function ResourcesPage({
               <label>
                 <Icon name="layers" size={14} />
                 <select
+                  className="select-picker"
                   aria-label="서비스 필터"
                   value={service}
                   onChange={(event) => {
@@ -733,6 +689,7 @@ export default function ResourcesPage({
             <label>
               페이지당
               <select
+                className="select-picker"
                 aria-label="페이지당 자원 수"
                 value={limit}
                 onChange={(event) => {

@@ -7,11 +7,13 @@ export default function FieldInput({
   value,
   onChange,
   label,
+  selectClassName,
 }: {
   field: Field;
   value: unknown;
   onChange: (value: unknown) => void;
   label: string;
+  selectClassName?: string;
 }) {
   const props = {
     "aria-label": label,
@@ -37,7 +39,7 @@ export default function FieldInput({
   };
   if (field.type === "select")
     return (
-      <select {...props}>
+      <select {...props} className={selectClassName}>
         {!field.nullable && (value == null || value === "") && (
           <option value="">선택하세요</option>
         )}

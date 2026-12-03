@@ -156,7 +156,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
         <div className="staff-pagination"><span>{filtered.length}명{region || search ? ` · 전체 ${rows.length}명 중` : ""}</span><div className="actions"><button className="btn btn-sm" disabled={current <= 1} onClick={() => setPage(current - 1)}>이전</button><span>{current} / {pages}</span><button className="btn btn-sm" disabled={current >= pages} onClick={() => setPage(current + 1)}>다음</button></div></div>
       </Panel>
       {choicesOpen && <StaffChoices people={rows} columnOrder={order} items={options.items} revision={snapshot.revision} refresh={refresh} setBusy={setBusy} onClose={() => setChoicesOpen(false)} />}
-      {draft && <Modal title={draft.id ? "운영 인력 정보 수정" : "운영 인력 추가"} onClose={close}>
+      {draft && <Modal title={draft.id ? "운영 인력 정보 수정" : "운영 인력 추가"} className="staff-person-modal" onClose={close}>
         <form className="staff-person-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
           <fieldset disabled={saving} className="staff-person-fields">
             {fields.map((field) => dates.some((item) => item.key === field.key)
@@ -170,7 +170,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
                   value={String(draft[field.key] ?? "")} placeholder={field.options.length ? "선택 또는 직접 입력" : "직접 입력"}
                   onChange={(event) => { setDraft({ ...draft, [field.key]: event.target.value }); setDirty(true); }} />
                 <datalist id={`staff-values-${field.key}`}>{field.options.map(({ value }) => <option key={value} value={value} />)}</datalist>
-              </> : <FieldInput field={field} value={draft[field.key]} label={field.label} onChange={(value) => {
+              </> : <FieldInput field={field} value={draft[field.key]} label={field.label} selectClassName="select-picker" onChange={(value) => {
                 setDraft({ ...draft, [field.key]: value });
                 setDirty(true);
               }} />}

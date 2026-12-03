@@ -248,6 +248,7 @@ export default function AppShell() {
                 key={child.id || "default"}
                 className={`sidebar-subitem${selectedView === child.id ? " active" : ""}`}
                 aria-current={selectedView === child.id ? "page" : undefined}
+                title={child.label}
                 disabled={disabled}
                 onClick={() => navigate(item.id, child.id)}
               >
@@ -372,8 +373,8 @@ export default function AppShell() {
             <nav className="breadcrumbs" aria-label="현재 위치">
               <button disabled={reportOnly} onClick={() => navigate("home")}>워크스페이스</button>
               <Icon name="chevron" size={12} />
-              <strong>{current.label}</strong>
-              {subpage && <><Icon name="chevron" size={12} /><strong>{subpage.label}</strong></>}
+              <strong aria-current={subpage ? undefined : "page"} title={current.label}>{current.label}</strong>
+              {subpage && <><Icon name="chevron" size={12} /><strong aria-current="page" title={subpage.label}>{subpage.label}</strong></>}
             </nav>
           </div>
           <div className="topbar-actions">
@@ -498,9 +499,10 @@ function MonthPicker({
         disabled={disabled || !older}
         onClick={() => older && onChange(older)}
       >
-        ‹
+        <Icon name="chevron" size={15} style={{ transform: "rotate(180deg)" }} />
       </button>
       <select
+        className="select-picker"
         aria-label="기준 월 선택"
         value={value}
         disabled={disabled}
@@ -520,7 +522,7 @@ function MonthPicker({
         disabled={disabled || !newer}
         onClick={() => newer && onChange(newer)}
       >
-        ›
+        <Icon name="chevron" size={15} />
       </button>
     </div>
   );

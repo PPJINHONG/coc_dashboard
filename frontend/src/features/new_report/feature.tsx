@@ -114,7 +114,7 @@ export default {
   icon: "layers",
   order: 10,
   english: "OPERATIONS REPORT",
-  homeCard: { logo: homeLogo, tone: "navy" },
+  homeCard: { logo: homeLogo, tone: "teal" },
   description: "운영 리포트 보기",
   Page: props => <NewReportPage key={props.snapshot.month} {...props} />,
 } satisfies FeatureDefinition;

@@ -99,10 +99,7 @@ export function MonthlyTimeline({
   return (
     <section className="regional-notice-timeline-panel">
       <header>
-        <div>
-          <span>MONTHLY OPERATIONS</span>
-          <h2>{monthLabel(month)} 작업 타임라인</h2>
-        </div>
+        <h2>{monthLabel(month)} 작업 타임라인</h2>
         <div className="regional-notice-legend" aria-label="리전 색상">
           {NOTICE_COUNTRIES.map((country) => (
             <span key={country}><i className={`is-${country.toLowerCase()}`} />{country}</span>
@@ -184,10 +181,7 @@ export function TodayNotices({
   return (
     <section className="regional-notice-today-panel">
       <header>
-        <div>
-          <span>TODAY'S OPERATIONS</span>
-          <h2>오늘 작업공지</h2>
-        </div>
+        <h2>오늘 작업공지</h2>
         <strong>{rows.length}건</strong>
       </header>
       <div className="regional-notice-today-columns">

@@ -6,28 +6,42 @@
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
-  width: 286px;
+  width: min(286px, calc(100vw - 24px));
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 8px 32px #1c2a3a1f;
-  padding: 12px 14px 6px;
+  box-shadow: var(--panel-shadow);
   z-index: 30;
 }
 .region-clock-trigger { white-space: nowrap; }
-.region-clock-trigger[aria-expanded="true"] { border-color: var(--accent); }
+.topbar .region-clock-trigger[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.topbar .region-clock-trigger[aria-expanded="true"]:hover { background: var(--teal-hover); }
 .region-clock-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  padding: var(--panel-header-padding-block) 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .region-clock-head strong {
-  font-size: 12px;
-  font-weight: 650;
-  color: var(--text-strong);
+  font-size: var(--panel-title-size);
+  font-weight: 700;
 }
+.topbar .region-clock-head .icon-button {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-ink);
+}
+.topbar .region-clock-head .icon-button:hover:not(:disabled) { border-color: var(--accent-ink); background: var(--teal-hover); }
+.topbar .region-clock-head .icon-button:focus-visible { outline-color: var(--accent-ink); outline-offset: -2px; }
 .region-clock-panel ul {
   list-style: none;
   margin: 0;
@@ -38,12 +52,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 0;
+  padding: 10px 12px;
   border-top: 1px solid var(--border-soft);
 }
 .region-clock-panel li:first-child {
   border-top: 0;
 }
+.region-clock-panel li:nth-child(even) { background: var(--shell-muted-bg); }
 .region-clock-place,
 .region-clock-time {
   display: flex;
@@ -83,7 +98,7 @@
   .topbar-actions .region-clock-trigger svg { display: block; }
   .region-clock-trigger span { display: none; }
   .region-clock-panel {
-    width: 252px;
+    width: min(252px, calc(100vw - 24px));
   }
   .region-clock-time time {
     font-size: 17px;

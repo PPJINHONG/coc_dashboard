@@ -11,7 +11,7 @@ export default function StaffDateInput({ fieldKey, label, value, onChange, requi
   return <div className="staff-date-field">
     <label htmlFor={id}>{label}{required && " *"}</label>
     <div className="staff-date-controls">
-      {ongoing && <select id={id} aria-label={label + " 입력 방식"} value={value === ONGOING ? "ongoing" : "date"}
+      {ongoing && <select id={id} className="select-picker" aria-label={label + " 입력 방식"} value={value === ONGOING ? "ongoing" : "date"}
         onChange={(event) => onChange(event.target.value === "ongoing" ? ONGOING : "")}>
         <option value="ongoing">{ONGOING}</option><option value="date">날짜 선택</option>
       </select>}
