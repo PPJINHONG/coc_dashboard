@@ -79,7 +79,7 @@ function NewReportPage({ data, snapshot, user, loading }: FeaturePageProps) {
         <div className="new-report-cover-body">
           <h1 id="new-report-title">Cloud Operations Center</h1>
           <p className="new-report-cover-edition">
-            <strong>Monthly Operations Report</strong>
+            <strong>글로벌 클라우드 운영 월간 리포트</strong>
             <time dateTime={reportMonth}>{reportEdition}</time>
           </p>
         </div>
