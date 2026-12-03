@@ -8,13 +8,13 @@ export interface Member {
   email: string;
   role: AccountRole;
   is_active: boolean;
-  is_online: boolean;
-  active_sessions: number;
-  last_login: string | null;
-  last_activity: string | null;
-  date_joined: string;
+  is_online?: boolean;
+  active_sessions?: number;
+  last_login?: string | null;
+  last_activity?: string | null;
+  date_joined?: string;
   can_edit: boolean;
-  must_change_password: boolean;
+  must_change_password?: boolean;
 }
 export interface MemberList {
   accounts: Member[];

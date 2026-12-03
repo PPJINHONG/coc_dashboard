@@ -36,10 +36,10 @@ def test_legacy_groups_do_not_grant_permissions(users):
 
 
 @pytest.mark.django_db
-def test_user_cannot_access_management_apis(users):
+def test_user_can_access_member_directory_but_not_admin_apis(users):
     admin, member = users
     client = APIClient(); client.force_authenticate(member)
-    assert client.get("/api/members/").status_code == 403
+    assert client.get("/api/members/").status_code == 200
     assert client.get("/api/operations/logs/").status_code == 403
     assert client.get("/api/db-admin/").status_code == 403
     assert client.get("/api/invites/").status_code == 403

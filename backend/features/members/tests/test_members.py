@@ -27,12 +27,60 @@ def client_for(user):
 
 
 @pytest.mark.django_db
-def test_members_is_admin_only():
+def test_members_lists_directory_and_only_different_accounts_are_read_only():
+    member = person("Member")
+    other = person("Other", admin=True)
+    client = client_for(member)
+    listed = client.get(URL)
+    assert listed.status_code == 200
+    accounts = {account["id"]: account for account in listed.data["accounts"]}
+    assert accounts[member.pk]["can_edit"] and not accounts[other.pk]["can_edit"]
+    assert not listed.data["assignable_roles"]
+    assert set(accounts[other.pk]) == {"id", "name", "username", "email", "role", "is_active", "can_edit"}
+    assert client.post(URL, {}, format="json").status_code == 403
+    assert client.patch(f"{URL}{other.pk}/", {"name": "Changed"}, format="json").status_code == 403
+    assert client.delete(f"{URL}{member.pk}/").status_code == 403
+    assert client.post(f"{URL}{member.pk}/reset-password/", {}, format="json").status_code == 403
+    assert APIClient().get(URL).status_code == 403
+
+
+@pytest.mark.django_db
+def test_member_updates_own_name_and_email_without_account_permissions():
     member = person("Member")
     client = client_for(member)
-    assert client.get(URL).status_code == 403
-    assert client.post(URL, {}, format="json").status_code == 403
-    assert APIClient().get(URL).status_code == 403
+    url = f"{URL}{member.pk}/"
+    for data in ({"role": "admin"}, {"is_active": False}, {"password": "new-password"}):
+        assert client.patch(url, data, format="json").status_code == 403
+    response = client.patch(url, {"name": "Updated Member", "email": "updated@example.com"}, format="json")
+    assert response.status_code == 200, response.data
+    assert response.data["can_edit"]
+    member.refresh_from_db()
+    assert member.username == member.first_name == "Updated Member"
+    assert member.email == "updated@example.com"
+    assert user_role(member) == "user" and member.is_active and member.check_password("1234")
+    assert client.get(URL).status_code == 200
+    assert UserActivity.objects.filter(user=member, action="update", target_type="account").exists()
+
+
+@pytest.mark.django_db
+def test_member_changes_own_password_after_confirming_current_password():
+    member = person("Member")
+    other = person("Other")
+    client = client_for(member)
+    other_session = client_for(member)
+    data = {"password": "new-password", "confirm_password": "new-password"}
+    url = "/api/auth/password/"
+    assert client.post(url, data, format="json").status_code == 400
+    assert client.post(url, {**data, "current_password": "wrong"}, format="json").status_code == 400
+    result = client.post(url, {**data, "current_password": "1234"}, format="json")
+    assert result.status_code == 200, result.data
+    member.refresh_from_db()
+    other.refresh_from_db()
+    assert member.check_password("new-password") and other.check_password("1234")
+    assert client.get("/api/me/").status_code == 200
+    assert other_session.get("/api/me/").status_code == 403
+    activity = UserActivity.objects.get(user=member, action="update", target_type="account")
+    assert activity.after_data == {"must_change_password": False, "password_changed": True}
 
 
 @pytest.mark.django_db

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import type { AccountRole } from "../../shared/api/auth";
+import { useAuth } from "../../shared/auth/AuthContext";
 import type { FeaturePageProps } from "../../shared/feature";
 import Modal from "../../shared/components/Modal";
 import Panel from "../../shared/components/Panel";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import { errorMessage } from "../../shared/errors";
 import { deleteMember, getMembers, resetMemberPassword, saveMember, type Member, type MemberList } from "./api";
+import MemberPasswordChange from "./MemberPasswordChange";
 
 const ROLES = { admin: "관리자", user: "사용자", readonly: "옵저버" } satisfies Record<AccountRole, string>;
 const date = (value: string | null) => value ? new Date(value).toLocaleString("ko-KR") : "—";
@@ -13,6 +15,7 @@ const PAGE_SIZE = 30;
 interface Draft { id?: number; name: string; email: string; role: AccountRole; is_active: boolean; can_edit: boolean }
 
 export default function MembersPage({ user, refresh, setBusy, setDirty }: FeaturePageProps) {
+  const { updateProfile } = useAuth();
   const [result, setResult] = useState<MemberList>({ accounts: [], assignable_roles: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -27,7 +30,10 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   const [deleteTarget, setDeleteTarget] = useState<Member | null>(null);
   const [deleteName, setDeleteName] = useState("");
   const [deleteError, setDeleteError] = useState("");
-  const allowed = Boolean(user?.is_staff);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [notice, setNotice] = useState("");
+  const isAdmin = Boolean(user?.is_staff);
+  const allowed = isAdmin || user?.role === "user";
 
   async function load() {
     setLoading(true);
@@ -36,7 +42,7 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
     finally { setLoading(false); }
   }
   useEffect(() => { if (allowed) void load(); else setLoading(false); }, [allowed, user?.id]);
-  if (!allowed) return <ErrorMessage message="회원정보는 관리자만 접근 가능" />;
+  if (!allowed) return <ErrorMessage message="회원정보에 접근할 권한이 없습니다." />;
 
   const filtered = result.accounts.filter((member) =>
     (!role || member.role === role)
@@ -58,7 +64,10 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
     if (!draft || !draft.can_edit || saving) return;
     setSaving(true); setBusy(true); setFormError("");
     try {
-      await saveMember(draft.id, { name: draft.name, email: draft.email, role: draft.role, is_active: draft.is_active });
+      const updated = await saveMember(draft.id, { name: draft.name, email: draft.email,
+        ...(isAdmin && { role: draft.role, is_active: draft.is_active }),
+      });
+      updateProfile(updated);
       setDraft(null); setDirty(false);
       const [value] = await Promise.all([getMembers(), refresh()]);
       setResult(value); setError("");
@@ -68,7 +77,7 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   }
 
   async function resetPassword() {
-    if (!draft?.id || !draft.can_edit || saving) return;
+    if (!isAdmin || !draft?.id || !draft.can_edit || saving) return;
     setSaving(true); setBusy(true); setFormError("");
     try {
       await resetMemberPassword(draft.id);
@@ -87,7 +96,7 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   }
 
   async function removeMember() {
-    if (!deleteTarget?.can_edit || deleteName.trim() !== deleteTarget.username || saving) return;
+    if (!isAdmin || !deleteTarget?.can_edit || deleteName.trim() !== deleteTarget.username || saving) return;
     setSaving(true);
     setBusy(true);
     setDeleteError("");
@@ -105,33 +114,40 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   }
 
   return <div className="members-page report-sections">
-    <header className="section-head"><div><span className="eyebrow">MEMBERS</span><h1>회원정보</h1><p className="section-sub">이름 로그인·이메일·역할·계정 상태 관리</p></div>
-      <button className="btn btn-primary" disabled={loading || saving} onClick={() => open()}>회원 추가</button></header>
+    <header className="section-head"><div><span className="eyebrow">MEMBERS</span><h1>회원정보</h1><p className="section-sub">{isAdmin ? "이름 로그인·이메일·역할·계정 상태 관리" : "회원 목록을 조회하고 내 이름과 이메일을 수정하세요."}</p></div>
+      {isAdmin ? <button className="btn btn-primary" disabled={loading || saving} onClick={() => open()}>회원 추가</button>
+        : <button className="btn" disabled={saving} onClick={() => { setNotice(""); setChangingPassword(true); }}>내 비밀번호 변경</button>}</header>
+    {notice && <p role="status">{notice}</p>}
     <ErrorMessage message={error} />
     <Panel title="필터"><div className="members-filters">
       <label>이름 / 이메일<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="회원 검색" /></label>
-      <label>역할<select value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}><option value="">전체 역할</option>{result.assignable_roles.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>역할<select value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}><option value="">전체 역할</option>{Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>계정 상태<select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">전체 상태</option><option value="true">활성</option><option value="false">비활성</option></select></label>
       <button className="btn" onClick={() => { setSearch(""); setRole(""); setStatus(""); setPage(1); }}>초기화</button>
     </div></Panel>
     <Panel title={`회원 목록 · ${filtered.length}명`}>
       {loading ? <p className="members-empty" role="status">회원 불러오는 중…</p> : <div className="report-table-scroll" role="region" aria-label="회원 목록" tabIndex={0}><table className="report-table members-table">
-        <thead><tr>{["이름 (로그인)", "이메일", "역할", "계정 상태", "비밀번호", "로그인 상태", "최근 로그인", "관리"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+        <thead><tr>{["이름 (로그인)", "이메일", "역할", "계정 상태", ...(isAdmin ? ["비밀번호", "로그인 상태", "최근 로그인"] : []), "관리"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
         <tbody>{visible.map((member) => <tr key={member.id}>
           <td><button className="members-account-link" onClick={() => open(member)}>{member.name}</button></td>
           <td data-label="이메일">{member.email}</td><td data-label="역할">{ROLES[member.role]}</td>
           <td><span className="report-badge">{member.is_active ? "활성" : "비활성"}</span></td>
-          <td data-label="비밀번호">{member.must_change_password ? "변경 필요" : "설정 완료"}</td>
+          {isAdmin && <><td data-label="비밀번호">{member.must_change_password ? "변경 필요" : "설정 완료"}</td>
           <td data-label="로그인 상태">{member.is_online ? `로그인 중 (${member.active_sessions})` : "로그아웃"}</td>
-          <td data-label="최근 로그인">{date(member.last_login)}</td><td><div className="members-row-actions">
+          <td data-label="최근 로그인">{date(member.last_login ?? null)}</td></>}<td><div className="members-row-actions">
             <button className="btn btn-sm" onClick={() => open(member)}>{member.can_edit ? "수정" : "조회"}</button>
-            {member.can_edit && <button type="button" className="btn btn-sm btn-danger" disabled={saving}
+            {isAdmin && member.can_edit && <button type="button" className="btn btn-sm btn-danger" disabled={saving}
               aria-label={`${member.name} 삭제`} onClick={() => openDelete(member)}>삭제</button>}
           </div></td>
-        </tr>)}{!visible.length && <tr><td colSpan={8} className="members-empty">조건에 맞는 회원 없음</td></tr>}</tbody>
+        </tr>)}{!visible.length && <tr><td colSpan={isAdmin ? 8 : 5} className="members-empty">조건에 맞는 회원 없음</td></tr>}</tbody>
       </table></div>}
       <div className="members-pagination"><span>{filtered.length}명 중 {visible.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(currentPage * PAGE_SIZE, filtered.length)}명</span><div className="actions"><button className="btn btn-sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>이전</button><span>{currentPage} / {pages}</span><button className="btn btn-sm" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>다음</button></div></div>
     </Panel>
+
+    {changingPassword && <MemberPasswordChange onClose={() => setChangingPassword(false)} onSaved={() => {
+      setChangingPassword(false);
+      setNotice("비밀번호를 변경했습니다. 다른 기기의 로그인 세션은 종료했습니다.");
+    }} />}
 
     {deleteTarget && <Modal title="회원 삭제" onClose={() => { if (!saving) setDeleteTarget(null); }}>
       <form className="members-form" onSubmit={(event) => { event.preventDefault(); void removeMember(); }}>
@@ -155,11 +171,11 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
         <fieldset disabled={saving || !draft.can_edit} className="members-fields">
           <label>이름 (로그인 이름)<input value={draft.name} required maxLength={150} placeholder="고유한 이름" onChange={(event) => change({ name: event.target.value })} /></label>
           <label>이메일<input type="email" value={draft.email} required maxLength={254} placeholder="name@company.com" onChange={(event) => change({ email: event.target.value })} /></label>
-          <label>역할<select value={draft.role} onChange={(event) => change({ role: event.target.value as Draft["role"] })}>{result.assignable_roles.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>계정 상태<select value={String(draft.is_active)} onChange={(event) => change({ is_active: event.target.value === "true" })}><option value="true">활성</option><option value="false">비활성</option></select></label>
+          {isAdmin && <><label>역할<select value={draft.role} onChange={(event) => change({ role: event.target.value as Draft["role"] })}>{result.assignable_roles.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>계정 상태<select value={String(draft.is_active)} onChange={(event) => change({ is_active: event.target.value === "true" })}><option value="true">활성</option><option value="false">비활성</option></select></label></>}
           {!draft.id && <p className="field-hint">초기 비밀번호 1111 · 첫 로그인 시 새 비밀번호 설정</p>}
         </fieldset>
-        {draft.id && draft.can_edit && <section className="member-password-reset">
+        {isAdmin && draft.id && draft.can_edit && <section className="member-password-reset">
           <div><strong>비밀번호 초기화</strong><p>초기 비밀번호 1111로 변경 후 기존 로그인 세션 종료</p></div>
           {!confirmReset ? <button type="button" className="btn btn-danger" onClick={() => setConfirmReset(true)}>비밀번호 초기화</button>
             : <div className="actions"><button type="button" className="btn" onClick={() => setConfirmReset(false)}>취소</button><button type="button" className="btn btn-danger" onClick={() => void resetPassword()}>1111로 초기화</button></div>}
