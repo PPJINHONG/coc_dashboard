@@ -3,7 +3,8 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from core.models import UserActivity
-from features.staff.models import StaffAssignment, StaffResponsibility
+from core.roles import ROLE_READONLY, apply_role
+from features.staff.models import StaffAssignment, StaffColumn, StaffResponsibility
 from reporting.models import ChangeLog, DataState, StaffMember
 
 URL = "/api/operations/staff/"
@@ -35,16 +36,64 @@ def test_admin_creates_and_updates_one_person_without_touching_others():
 
 
 @pytest.mark.django_db
-def test_user_cannot_add_or_edit_others_but_can_edit_linked_self():
-    api, user = client(False, "책임 사용자")
-    own = person("책임 사용자", account=user)
-    other = person("다른 인력")
+def test_user_can_edit_existing_people_but_cannot_add_or_delete_them():
+    api, user = client(False, "사용자")
+    own = person("사용자", account=user)
+    other = person("다른 인력", country="EU")
+    column = StaffColumn.objects.create(label="근무지", allow_free_text=True)
     assert api.post(URL, {"revision": revision(), "person": {"hire_date": "2025-01-01", "deployment_date": "2025-02-01", "staff_name": "신규", "country_code": "KR"}}, format="json").status_code == 403
-    assert api.patch(URL, {"revision": revision(), "person": {"id": other.pk, "staff_name": "변경"}}, format="json").status_code == 403
+    response = api.patch(URL, {"revision": revision(), "person": {
+        "id": other.pk, "staff_name": "다른 인력 변경", "country_code": "NA",
+        "deployment_date": "2025-02-01", "custom_values": {column.key: "재택"},
+    }}, format="json")
+    assert response.status_code == 200, response.data
+    other.refresh_from_db()
+    assert other.staff.staff_name == "다른 인력 변경"
+    assert other.country_code == "NA"
+    assert other.deployment_date.isoformat() == "2025-02-01"
+    assert other.custom_values == {column.key: "재택"}
+    assert UserActivity.objects.filter(user=user, action="update", target_type="staff", target_id=str(other.pk)).exists()
     response = api.patch(URL, {"revision": revision(), "person": {"id": own.pk, "staff_name": "본인 변경"}}, format="json")
     assert response.status_code == 200, response.data
-    assert api.delete(f"{URL}{own.pk}/", {"revision": revision()}, format="json").status_code == 403
-    assert StaffAssignment.objects.filter(pk=own.pk).exists()
+    assert api.delete(f"{URL}{other.pk}/", {"revision": revision()}, format="json").status_code == 403
+    assert StaffAssignment.objects.filter(pk=other.pk).exists()
+
+
+@pytest.mark.django_db
+def test_user_cannot_change_display_title_or_link_an_account():
+    api, user = client()
+    other = person("다른 인력")
+    for changes in ({"job_title": "관리자"}, {"account": user.pk}):
+        response = api.patch(URL, {"revision": revision(), "person": {"id": other.pk, **changes}}, format="json")
+        assert response.status_code == 403, response.data
+    other.refresh_from_db()
+    assert other.account_id is None and other.job_title == "책임"
+
+
+@pytest.mark.django_db
+def test_user_can_edit_linked_staff_without_renaming_another_account():
+    api, _ = client(False, "사용자")
+    _, account = client(True, "연결된 관리자")
+    other = person(account.first_name, account=account)
+    response = api.patch(URL, {"revision": revision(), "person": {
+        "id": other.pk, "staff_name": "다른 로그인 이름",
+    }}, format="json")
+    assert response.status_code == 403, response.data
+    response = api.patch(URL, {"revision": revision(), "person": {
+        "id": other.pk, "staff_name": account.first_name, "country_code": "EU",
+    }}, format="json")
+    assert response.status_code == 200, response.data
+    account.refresh_from_db()
+    assert account.username == "연결된 관리자"
+
+
+@pytest.mark.django_db
+def test_observer_cannot_modify_even_a_linked_person():
+    api, user = client(False, "옵저버")
+    apply_role(user, ROLE_READONLY)
+    own = person("옵저버", account=user)
+    response = api.patch(URL, {"revision": revision(), "person": {"id": own.pk, "staff_name": "변경"}}, format="json")
+    assert response.status_code == 403, response.data
 
 
 @pytest.mark.django_db

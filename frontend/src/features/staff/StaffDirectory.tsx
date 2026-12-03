@@ -31,8 +31,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
     ...Object.fromEntries(dates.filter((field) => hasOngoing(field.key)).map(({key}) => [key, person[key] ?? ONGOING])),
   }));
   const customItems=options.items.filter(item=>item.custom);
-  const [managed, setManaged] = useState(true);
-  const canDelete = Boolean(user?.is_staff && managed && draft?.id);
+  const canDelete = Boolean(user?.is_staff && draft?.id);
   const [editing, setEditing] = useState(false);
   const [resizingColumns, setResizingColumns] = useState(false);
   const widthKey = "staff.columnWidths." + user?.id;
@@ -48,9 +47,11 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   const allColumns = order.flatMap((key) => catalogFields.filter((field) => field.key === key));
   const [hidden, setHidden] = useState<string[]>([]);
   const columns = allColumns.filter((field) => !hidden.includes(field.key));
+  const personBeingEdited = draft?.id == null ? undefined : rows.find(person => person.id === draft.id);
+  const canRename = Boolean(user?.is_staff || !personBeingEdited?.account || personBeingEdited.account === user?.id);
   const [page, setPage] = useState(1);
   const inputFields: Field[] = [
-    ...staffFields(countries),
+    ...staffFields(),
     ...dates.map(({ key, label }) => ({ key, label, default: hasOngoing(key) ? ONGOING : "" })),
     ...customItems.map((item): Field => {
       const options = item.values
@@ -62,20 +63,17 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
       return { key: item.key, label: item.label, type: "select", options: [{ value: "", label: "미등록" }, ...options] };
     }),
   ];
-  const fields = order.flatMap((key) => inputFields.filter((field) =>
-    field.key === key && (managed || (key !== "country_code" && !dates.some((item) => item.key === key)))));
+  const fields = order.flatMap((key) => inputFields.filter((field) => field.key === key));
   const filtered = sortStaff(rows.filter((person) => (!region || person.country_code === region)
     && String(person.staff_name ?? "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
   const groupCounts = filtered.reduce<Record<string, number>>((result, person) => ({ ...result, [String(person.country_code)]: (result[String(person.country_code)] ?? 0) + 1 }), {});
   const pages = Math.max(1, Math.ceil(filtered.length / 30));
   const current = Math.min(page, pages);
   function open(person?: DataRow) {
+    if (person ? person.can_edit !== true : countries.length === 0) return;
     setError("");
     setConfirmDelete(false);
-    const canManage = !person || person.can_manage === true;
-    setManaged(canManage);
     const values = Object.fromEntries(inputFields
-      .filter((field) => canManage || (field.key !== "country_code" && !dates.some((item) => item.key === field.key)))
       .map((field) => [field.key, person?.[field.key] ?? field.default ?? ""]));
     setDraft(person ? { id: person.id, ...values } : values);
   }
@@ -105,8 +103,9 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   }
   async function save() {
     if (!draft || saving) return;
-    if (!String(draft.staff_name ?? "").trim()) { setError("성명을 입력해 주세요."); return; }
+    if (canRename && !String(draft.staff_name ?? "").trim()) { setError("성명을 입력해 주세요."); return; }
     const person: DataRow = { ...draft };
+    if (!canRename) delete person.staff_name;
     person.custom_values = Object.fromEntries(customItems.map(item => [item.key, String(draft[item.key] ?? "")]));
     for (const item of customItems) delete person[item.key];
     for (const { key } of dates) {
@@ -183,7 +182,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
           <fieldset disabled={saving} className="staff-person-fields">
             {fields.map((field) => dates.some((item) => item.key === field.key)
               ? <StaffDateInput key={field.key} fieldKey={field.key} label={field.label} value={String(draft[field.key] ?? "")}
-                  required={!draft.id || hasOngoing(field.key) || Boolean(rows.find((person) => person.id === draft.id)?.[field.key])}
+                  required={!draft.id || hasOngoing(field.key) || Boolean(personBeingEdited?.[field.key])}
                   onChange={(value) => { setDraft({ ...draft, [field.key]: value }); setDirty(true); }} />
               : <label key={field.key}>
               <span>{field.label}{["staff_name", "country_code"].includes(field.key) && " *"}</span>
@@ -192,10 +191,12 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
                   value={String(draft[field.key] ?? "")} placeholder={field.options.length ? "선택 또는 직접 입력" : "직접 입력"}
                   onChange={(event) => { setDraft({ ...draft, [field.key]: event.target.value }); setDirty(true); }} />
                 <datalist id={`staff-values-${field.key}`}>{field.options.map(({ value }) => <option key={value} value={value} />)}</datalist>
-              </> : <FieldInput field={field} value={draft[field.key]} label={field.label} selectClassName="select-picker" onChange={(value) => {
+              </> : <FieldInput field={field} value={draft[field.key]} label={field.label} selectClassName="select-picker"
+                disabled={field.key === "staff_name" && !canRename} onChange={(value) => {
                 setDraft({ ...draft, [field.key]: value });
                 setDirty(true);
               }} />}
+              {field.key === "staff_name" && !canRename && <small className="field-hint">다른 회원의 로그인 이름과 연결되어 있습니다.</small>}
             </label>)}
           </fieldset>
           <ErrorMessage message={error} />

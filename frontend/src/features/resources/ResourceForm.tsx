@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ApiError } from "../../shared/api/client";
 import type { DataRow, Region } from "../../shared/api/operations";
 import ErrorMessage from "../../shared/components/ErrorMessage";
@@ -50,6 +51,7 @@ export default function ResourceForm({
   onSubmit,
   onCancel,
   onDirty,
+  mobileTarget,
 }: {
   row: DataRow | null;
   regions: Region[];
@@ -61,6 +63,7 @@ export default function ResourceForm({
   onSubmit: (values: ResourceInput, changes: ResourceChanges | null) => Promise<void>;
   onCancel: () => void;
   onDirty: (dirty: boolean) => void;
+  mobileTarget: HTMLDivElement | null;
 }) {
   const [baseline, setBaseline] = useState(() => initialValues(row, regions, services));
   const [values, setValues] = useState<ResourceDraft>(baseline);
@@ -70,7 +73,7 @@ export default function ResourceForm({
   const [missing, setMissing] = useState(false);
   const [editingId, setEditingId] = useState(row?.id ?? null);
   const [duplicate, setDuplicate] = useState<DataRow | null>(null);
-  const feedbackRow = useRef<HTMLTableRowElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   const hasRegion = regions.some((region) => region.id === values.region);
   const creating = editingId == null;
   const serviceOptions = [...new Set([...services, values.service].filter(Boolean))];
@@ -82,8 +85,8 @@ export default function ResourceForm({
   }, [dirty, onDirty]);
 
   useEffect(() => {
-    feedbackRow.current?.scrollIntoView({ block: "nearest" });
-  }, [error, conflict, missing, duplicate]);
+    feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [error, conflict, missing, duplicate, mobileTarget]);
 
   function update<K extends keyof ResourceDraft>(
     key: K,
@@ -184,16 +187,19 @@ export default function ResourceForm({
     return value == null || value === "" ? "—" : String(value);
   }
 
+  const field = (label: string, input: ReactNode, className?: string) => mobileTarget
+    ? <label><span>{label}</span>{input}</label>
+    : <td className={className}>{input}</td>;
   const nullableNumber = (
     key: "vm_count" | "compute_rack_count" | "storage_count",
     label: string,
-  ) => (
-    <td className="resource-edit-number">
+  ) => field(label,
       <input
         aria-label={label}
         title={label}
         disabled={busy}
         type="number"
+        inputMode="numeric"
         min={0}
         step={1}
         value={values[key] ?? ""}
@@ -201,143 +207,151 @@ export default function ResourceForm({
         onChange={(event) =>
           update(key, event.target.value === "" ? null : Number(event.target.value))
         }
-      />
-    </td>
+      />, "resource-edit-number",
   );
 
+  const fields = <>
+    {field("리전",
+      <select
+        className="select-picker"
+        aria-label="리전"
+        disabled={busy}
+        value={hasRegion ? values.region : ""}
+        onChange={(event) => update("region", Number(event.target.value))}
+      >
+        {!hasRegion && <option value="">리전 선택</option>}
+        {regions.map((region) => (
+          <option key={region.id} value={region.id}>
+            {region.region_name} ({region.country_code})
+          </option>
+        ))}
+      </select>,
+    )}
+    {field("서비스",
+      <select
+        className="select-picker"
+        aria-label="서비스"
+        title="서비스"
+        disabled={busy}
+        value={values.service}
+        onChange={(event) => update("service", event.target.value)}
+      >
+        {!values.service && <option value="">서비스 선택</option>}
+        {serviceOptions.map((service) => (
+          <option key={service} value={service}>{service}</option>
+        ))}
+      </select>,
+    )}
+    {field("Host",
+      <input
+        aria-label="Host"
+        title="Host"
+        disabled={busy}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        step={1}
+        value={values.host_count}
+        onChange={(event) =>
+          update(
+            "host_count",
+            event.target.value === "" ? "" : Number(event.target.value),
+          )
+        }
+      />, "resource-edit-number",
+    )}
+    {nullableNumber("vm_count", "VM")}
+    {nullableNumber("compute_rack_count", "Compute Rack")}
+    {nullableNumber("storage_count", "Storage Rack")}
+    {field("비고",
+      <input
+        aria-label="비고"
+        disabled={busy}
+        value={values.remarks}
+        placeholder="비고"
+        onChange={(event) => update("remarks", event.target.value)}
+      />,
+    )}
+  </>;
+  const submitDisabled = busy || loading || !hasRegion || !values.service || Boolean(conflict) || missing;
+  const actions = <>
+    <button
+      type={mobileTarget ? "submit" : "button"}
+      className="btn btn-sm btn-primary"
+      disabled={submitDisabled}
+      onClick={mobileTarget ? undefined : () => void submit()}
+    >
+      {busy ? "저장 중…" : creating || dirty ? "저장" : "확인"}
+    </button>
+    <button type="button" className="btn btn-sm" disabled={busy} onClick={onCancel}>
+      취소
+    </button>
+  </>;
+  const noRegions = regions.length === 0;
+  const regionNotice = "첫 자원을 저장하려면 자원 목록 위에서 리전을 추가하세요.";
+  const feedbackContent = (error || conflict || missing || duplicate) ? (
+    <div ref={feedback}>
+      <ErrorMessage message={conflict
+        ? "다른 세션에서 같은 항목을 수정했습니다. 저장할 값을 선택해 주세요."
+        : missing
+          ? "다른 세션에서 이 행을 삭제했습니다. 입력값을 새 행에 저장할 수 있습니다."
+          : duplicate
+            ? "같은 리전·서비스의 자원이 이미 있습니다. 기존 행에서 입력을 이어갈 수 있습니다."
+            : error} />
+      {conflict && (
+        <>
+          {conflict.fields.length > 0 && <ul className="resource-conflict-values">
+            {conflict.fields.map((field) => (
+              <li key={field}>
+                <strong>{RESOURCE_FIELD_LABELS[field]}</strong>
+                <span>최신값 {displayValue(field, conflict.row[field])}</span>
+                <span>내 입력 {displayValue(field, values[field])}</span>
+              </li>
+            ))}
+          </ul>}
+          <div className="resource-conflict-actions">
+            <button type="button" className="btn btn-sm" onClick={() => resolveConflict(false)}>충돌 항목에 최신값 적용</button>
+            <button type="button" className="btn btn-sm" onClick={() => resolveConflict(true)}>내 입력 유지</button>
+          </div>
+        </>
+      )}
+      {missing && (
+        <div className="resource-conflict-actions">
+          <button type="button" className="btn btn-sm" onClick={() => {
+            setEditingId(null);
+            setMissing(false);
+          }}>새 행으로 전환</button>
+        </div>
+      )}
+      {duplicate && (
+        <div className="resource-conflict-actions">
+          <button type="button" className="btn btn-sm" onClick={editExisting}>기존 행에서 입력 이어가기</button>
+        </div>
+      )}
+    </div>
+  ) : null;
+  const title = `${month} 기준 ${creating ? "새 자원 추가" : "자원 수정"}`;
+  if (mobileTarget) return createPortal(
+    <form className="resource-mobile-form" aria-label={title}
+      onSubmit={event => { event.preventDefault(); if (!submitDisabled) void submit(); }}>
+      <p className="resource-mobile-period">{title}</p>
+      <div className="resource-mobile-fields">{fields}</div>
+      {noRegions && <p>{regionNotice}</p>}
+      {feedbackContent}
+      <div className="actions">{actions}</div>
+    </form>,
+    mobileTarget,
+  );
   return (
     <Fragment>
       <tr className="resource-edit-row">
-        <th
-          className="grid-gutter"
-          scope="row"
-          title={`${month} 기준 ${creating ? "새 자원 추가" : "자원 수정"}`}
-        >
-          {creating ? "신규" : "수정"}
-        </th>
-        <td>
-          <select
-            className="select-picker"
-            aria-label="리전"
-            disabled={busy}
-            value={hasRegion ? values.region : ""}
-            onChange={(event) => update("region", Number(event.target.value))}
-          >
-            {!hasRegion && <option value="">리전 선택</option>}
-            {regions.map((region) => (
-              <option key={region.id} value={region.id}>
-                {region.region_name} ({region.country_code})
-              </option>
-            ))}
-          </select>
-        </td>
-        <td>
-          <select
-            className="select-picker"
-            aria-label="서비스"
-            title="서비스"
-            disabled={busy}
-            value={values.service}
-            onChange={(event) => update("service", event.target.value)}
-          >
-            {!values.service && <option value="">서비스 선택</option>}
-            {serviceOptions.map((service) => (
-              <option key={service} value={service}>{service}</option>
-            ))}
-          </select>
-        </td>
-        <td className="resource-edit-number">
-          <input
-            aria-label="Host"
-            title="Host"
-            disabled={busy}
-            type="number"
-            min={0}
-            step={1}
-            value={values.host_count}
-            onChange={(event) =>
-              update(
-                "host_count",
-                event.target.value === "" ? "" : Number(event.target.value),
-              )
-            }
-          />
-        </td>
-        {nullableNumber("vm_count", "VM")}
-        {nullableNumber("compute_rack_count", "Compute Rack")}
-        {nullableNumber("storage_count", "Storage Rack")}
-        <td>
-          <input
-            aria-label="비고"
-            disabled={busy}
-            value={values.remarks}
-            placeholder="비고"
-            onChange={(event) => update("remarks", event.target.value)}
-          />
-        </td>
+        <th className="grid-gutter" scope="row" title={title}>{creating ? "신규" : "수정"}</th>
+        {fields}
         <td className="resource-date">{creating ? "저장 전" : "수정 중"}</td>
-        <td className="resource-action resource-edit-actions">
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
-            disabled={
-              busy || loading || !hasRegion || !values.service || Boolean(conflict) || missing
-            }
-            onClick={() => void submit()}
-          >
-            {busy ? "저장 중…" : creating || dirty ? "저장" : "확인"}
-          </button>
-          <button type="button" className="btn btn-sm" disabled={busy} onClick={onCancel}>
-            취소
-          </button>
-        </td>
+        <td className="resource-action resource-edit-actions">{actions}</td>
       </tr>
-      {regions.length === 0 && (
-        <tr className="resource-edit-notice"><td colSpan={10}>첫 자원을 저장하려면 자원 목록 위에서 리전을 추가하세요.</td></tr>
-      )}
-      {(error || conflict || missing || duplicate) && (
-        <tr className="resource-edit-error" ref={feedbackRow}>
-          <td colSpan={10}>
-            <ErrorMessage message={conflict
-              ? "다른 세션에서 같은 항목을 수정했습니다. 저장할 값을 선택해 주세요."
-              : missing
-                ? "다른 세션에서 이 행을 삭제했습니다. 입력값을 새 행에 저장할 수 있습니다."
-                : duplicate
-                  ? "같은 리전·서비스의 자원이 이미 있습니다. 기존 행에서 입력을 이어갈 수 있습니다."
-                  : error} />
-            {conflict && (
-              <>
-                <ul className="resource-conflict-values">
-                  {conflict.fields.map((field) => (
-                    <li key={field}>
-                      <strong>{RESOURCE_FIELD_LABELS[field]}</strong>
-                      <span>최신값 {displayValue(field, conflict.row[field])}</span>
-                      <span>내 입력 {displayValue(field, values[field])}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="resource-conflict-actions">
-                  <button type="button" className="btn btn-sm" onClick={() => resolveConflict(false)}>충돌 항목에 최신값 적용</button>
-                  <button type="button" className="btn btn-sm" onClick={() => resolveConflict(true)}>내 입력 유지</button>
-                </div>
-              </>
-            )}
-            {missing && (
-              <div className="resource-conflict-actions">
-                <button type="button" className="btn btn-sm" onClick={() => {
-                  setEditingId(null);
-                  setMissing(false);
-                }}>새 행으로 전환</button>
-              </div>
-            )}
-            {duplicate && (
-              <div className="resource-conflict-actions">
-                <button type="button" className="btn btn-sm" onClick={editExisting}>기존 행에서 입력 이어가기</button>
-              </div>
-            )}
-          </td>
-        </tr>
-      )}
+      {noRegions && <tr className="resource-edit-notice"><td colSpan={10}>{regionNotice}</td></tr>}
+      {feedbackContent && <tr className="resource-edit-error"><td colSpan={10}>{feedbackContent}</td></tr>}
     </Fragment>
   );
 }

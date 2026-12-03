@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import Icon from "../../shared/components/Icon";
 import type { Bootstrap, DataRow } from "../../shared/api/operations";
 import { cell } from "../../shared/fields";
 import { staffFields } from "./fields";
@@ -28,8 +29,33 @@ type TableProps = {
 export default function StaffTable({ rows, onEdit, columns = staffFields(), counts, widths = {}, onWidth }: TableProps) {
   const fixedWidth = Boolean(onWidth) || columns.some((field) => widths[field.key]);
   const widthOf = (key: string) => widths[key] ?? 220;
+  const showCountry = columns.some(field => field.key === "country_code");
+  const showName = columns.some(field => field.key === "staff_name");
+  const details = columns.filter(field => field.key !== "country_code" && field.key !== "staff_name");
   return (
-    <div className="staff-table-scroll" tabIndex={0} role="region" aria-label="운영 인력 목록">
+    <>
+    {!onWidth && (
+      <div className="staff-mobile-directory" aria-label="운영 인력 목록">
+        {rows.map((row, index) => {
+          const country = String(row.country_code ?? "");
+          return <details className={`staff-mobile-person staff-country-${country.toLowerCase()}`} key={row.id ?? index}>
+            <summary>
+              {showName && <span className="staff-mobile-avatar" aria-hidden="true">{String(row.staff_name ?? "").slice(0, 1)}</span>}
+              <strong>{showName ? String(row.staff_name || "이름 미입력") : `운영 인력 ${index + 1}`}</strong>
+              {showCountry && <span className="staff-country-badge"><i aria-hidden="true" />{country} · {COUNTRIES[country]}</span>}
+              <Icon name="chevron" size={15} />
+            </summary>
+            {details.length > 0 && <dl>{details.map(field => <div key={field.key}><dt>{field.label}</dt><dd>{cell(row, field) || "—"}</dd></div>)}</dl>}
+            {!details.length && <p>표시할 추가 항목이 없습니다.</p>}
+            {onEdit && row.can_edit === true && (
+              <button type="button" className="btn" aria-label={row.staff_name + " 정보 수정"} onClick={() => onEdit(row)}>정보 수정</button>
+            )}
+          </details>;
+        })}
+        {!rows.length && <p className="staff-empty">표시할 운영 인력이 없습니다.</p>}
+      </div>
+    )}
+    <div className={`staff-table-scroll${onWidth ? " staff-table-resizing" : ""}`} tabIndex={0} role="region" aria-label="운영 인력 목록">
       <table className="staff-table staff-directory-table" style={fixedWidth ? { width: columns.reduce((sum, field) => sum + widthOf(field.key), 0) } : undefined}>
         <colgroup>{columns.map((field) => <col key={field.key} style={fixedWidth ? { width: widthOf(field.key) } : undefined} />)}</colgroup>
         <thead><tr>{columns.map((field) => <th scope="col" key={field.key}>
@@ -60,5 +86,6 @@ export default function StaffTable({ rows, onEdit, columns = staffFields(), coun
         </tbody>
       </table>
     </div>
+    </>
   );
 }

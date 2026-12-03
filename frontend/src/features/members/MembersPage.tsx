@@ -119,11 +119,11 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
         <thead><tr>{["이름 (로그인)", "이메일", "역할", "계정 상태", "비밀번호", "로그인 상태", "최근 로그인", "관리"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
         <tbody>{visible.map((member) => <tr key={member.id}>
           <td><button className="members-account-link" onClick={() => open(member)}>{member.name}</button></td>
-          <td>{member.email}</td><td>{ROLES[member.role]}</td>
+          <td data-label="이메일">{member.email}</td><td data-label="역할">{ROLES[member.role]}</td>
           <td><span className="report-badge">{member.is_active ? "활성" : "비활성"}</span></td>
-          <td>{member.must_change_password ? "변경 필요" : "설정 완료"}</td>
-          <td>{member.is_online ? `로그인 중 (${member.active_sessions})` : "로그아웃"}</td>
-          <td>{date(member.last_login)}</td><td><div className="members-row-actions">
+          <td data-label="비밀번호">{member.must_change_password ? "변경 필요" : "설정 완료"}</td>
+          <td data-label="로그인 상태">{member.is_online ? `로그인 중 (${member.active_sessions})` : "로그아웃"}</td>
+          <td data-label="최근 로그인">{date(member.last_login)}</td><td><div className="members-row-actions">
             <button className="btn btn-sm" onClick={() => open(member)}>{member.can_edit ? "수정" : "조회"}</button>
             {member.can_edit && <button type="button" className="btn btn-sm btn-danger" disabled={saving}
               aria-label={`${member.name} 삭제`} onClick={() => openDelete(member)}>삭제</button>}

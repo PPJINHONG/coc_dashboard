@@ -222,3 +222,15 @@
   .new-report-resource-comparison { padding-left: 6mm; }
   .new-report-resource-table tr { break-inside: avoid; }
 }
+
+@media screen and (max-width: 900px) {
+  .new-report-resource-layout { grid-template-columns: minmax(0, 1fr); }
+  .new-report-resource-comparison { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--new-report-resource-rule); }
+}
+@media screen and (max-width: 800px) {
+  .new-report-resource { min-height: 0; padding: 16px 12px; grid-template-rows: auto; }
+  .new-report-resource-header, .new-report-resource-section-head { flex-wrap: wrap; }
+  .new-report-resource-header h2 { font-size: 22px; }
+  .new-report-resource-table { min-width: 420px; }
+  .new-report-resource-share { overflow: auto; }
+}

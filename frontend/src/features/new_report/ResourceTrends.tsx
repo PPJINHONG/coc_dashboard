@@ -102,34 +102,36 @@ export default function ResourceTrends({ data, current, previous }: { data: Boot
             <h3 id="new-report-resource-comparison-title">권역별 전월 대비 증감</h3>
             <span>단위 EA</span>
           </div>
-          <table className="new-report-resource-table" aria-labelledby="new-report-resource-comparison-title">
-            <colgroup><col className="new-report-resource-area-col" /></colgroup>
-            <colgroup span={2} />
-            <colgroup span={2} />
-            <thead>
-              <tr>
-                <th scope="col" rowSpan={2}>자원 / 권역</th>
-                <th scope="colgroup" colSpan={2}>비교 월</th>
-                <th scope="col" rowSpan={2}>증감량</th>
-                <th scope="col" rowSpan={2}>증감률</th>
-              </tr>
-              <tr>
-                <th scope="col">당월 {monthNumber(current.month)}</th>
-                <th scope="col">전월 {monthNumber(previous.month)}</th>
-              </tr>
-            </thead>
-            {reportMetrics.map(({ key, label }, metricIndex) => (
-              <tbody key={key}>
-                <tr><th scope="rowgroup" colSpan={5}>{label}</th></tr>
-                {areas.map((area, areaIndex) => (
-                  <tr key={area}>
-                    <th scope="row">{area}</th>
-                    <ComparisonValues earlier={earlier[areaIndex][metricIndex]} later={later[areaIndex][metricIndex]} />
-                  </tr>
-                ))}
-              </tbody>
-            ))}
-          </table>
+          <div className="report-table-scroll" role="region" aria-label="권역별 전월 대비 증감 표" tabIndex={0}>
+            <table className="new-report-resource-table" aria-labelledby="new-report-resource-comparison-title">
+              <colgroup><col className="new-report-resource-area-col" /></colgroup>
+              <colgroup span={2} />
+              <colgroup span={2} />
+              <thead>
+                <tr>
+                  <th scope="col" rowSpan={2}>자원 / 권역</th>
+                  <th scope="colgroup" colSpan={2}>비교 월</th>
+                  <th scope="col" rowSpan={2}>증감량</th>
+                  <th scope="col" rowSpan={2}>증감률</th>
+                </tr>
+                <tr>
+                  <th scope="col">당월 {monthNumber(current.month)}</th>
+                  <th scope="col">전월 {monthNumber(previous.month)}</th>
+                </tr>
+              </thead>
+              {reportMetrics.map(({ key, label }, metricIndex) => (
+                <tbody key={key}>
+                  <tr><th scope="rowgroup" colSpan={5}>{label}</th></tr>
+                  {areas.map((area, areaIndex) => (
+                    <tr key={area}>
+                      <th scope="row">{area}</th>
+                      <ComparisonValues earlier={earlier[areaIndex][metricIndex]} later={later[areaIndex][metricIndex]} />
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
         </div>
       </div>
       <footer className="new-report-resource-note">집계 기준 · KR에 CN 포함 / 전체 Rack = Compute Rack + Storage Rack</footer>

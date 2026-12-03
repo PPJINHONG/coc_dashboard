@@ -56,6 +56,6 @@ export interface FeatureDefinition {
   /** 홈 카드에서 사용하는 기능 고유 로고와 배경색. */
   homeCard?: { logo: string; tone: "teal" | "mist" | "forest" | "wine" | "sage" | "ink" | "paper" };
   /** 활성 기능 아래 사이드 탭. 기본 화면은 id를 빈 문자열로 등록합니다. */
-  subpages?: { id: string; label: string; Page: ComponentType<FeaturePageProps> }[];
+  subpages?: { id: string; label: string; mobileLabel?: string; Page: ComponentType<FeaturePageProps> }[];
   Page: ComponentType<FeaturePageProps>;
 }

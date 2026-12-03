@@ -98,31 +98,33 @@ export default function RegionalOperations({ snapshot, period }: { snapshot: Sna
         <h2 id="new-report-operations-title">권역별 운영현황</h2>
         <time dateTime={snapshot.month}>{period}</time>
       </header>
-      <table className="new-report-operations-table" aria-labelledby="new-report-operations-title">
-        <caption><strong className="new-report-operations-label">수행내역</strong><span>전체 건수 / 완료 건수 (완료율)</span></caption>
-        <colgroup>
-          <col className="new-report-operations-item-column" />
-          <col span={regions.length + 1} />
-          <col className="new-report-operations-notes-column" />
-        </colgroup>
-        <thead><tr>
-          <th scope="col">주요 항목</th>
-          {regions.map(region => <th scope="col" key={region}>{region}</th>)}
-          <th scope="col">합계</th>
-          <th scope="col" className="new-report-operations-notes">비고</th>
-        </tr></thead>
-        <tbody>
-          {(Object.keys(categories) as Category[]).map(category => (
-            <WorkResultRows key={category} category={category} rows={rows} />
-          ))}
-        </tbody>
-        <tbody>
-          <tr className="new-report-operations-group">
-            <th scope="rowgroup" colSpan={regions.length + 3}><strong className="new-report-operations-label">운영 인력</strong></th>
-          </tr>
-          <StaffRows snapshot={snapshot} />
-        </tbody>
-      </table>
+      <div className="report-table-scroll" role="region" aria-label="권역별 운영현황 표" tabIndex={0}>
+        <table className="new-report-operations-table" aria-labelledby="new-report-operations-title">
+          <caption><strong className="new-report-operations-label">수행내역</strong><span>전체 건수 / 완료 건수 (완료율)</span></caption>
+          <colgroup>
+            <col className="new-report-operations-item-column" />
+            <col span={regions.length + 1} />
+            <col className="new-report-operations-notes-column" />
+          </colgroup>
+          <thead><tr>
+            <th scope="col">주요 항목</th>
+            {regions.map(region => <th scope="col" key={region}>{region}</th>)}
+            <th scope="col">합계</th>
+            <th scope="col" className="new-report-operations-notes">비고</th>
+          </tr></thead>
+          <tbody>
+            {(Object.keys(categories) as Category[]).map(category => (
+              <WorkResultRows key={category} category={category} rows={rows} />
+            ))}
+          </tbody>
+          <tbody>
+            <tr className="new-report-operations-group">
+              <th scope="rowgroup" colSpan={regions.length + 3}><strong className="new-report-operations-label">운영 인력</strong></th>
+            </tr>
+            <StaffRows snapshot={snapshot} />
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

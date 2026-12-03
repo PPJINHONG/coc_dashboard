@@ -3,9 +3,12 @@ import { ApiError } from "../../shared/api/client";
 import type { Bootstrap, DataRow, Region } from "../../shared/api/operations";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import Icon from "../../shared/components/Icon";
+import Modal from "../../shared/components/Modal";
 import { errorMessage } from "../../shared/errors";
+import useMediaQuery from "../../shared/useMediaQuery";
 import {
   createRegion,
+  RESOURCE_FIELD_LABELS,
   createResource,
   createResourceService,
   deleteRegion,
@@ -88,6 +91,8 @@ export default function ResourcesPage({
     [selectedLimit, setLimit] = useState(30);
   const [editMode, setEditMode] = useState(false);
   const [editor, setEditor] = useState<DataRow | "new" | null>(null);
+  const mobile = useMediaQuery("screen and (max-width: 680px)");
+  const [editorTarget, setEditorTarget] = useState<HTMLDivElement | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<DataRow | null>(null);
   const [formDirty, setFormDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -323,6 +328,64 @@ export default function ResourcesPage({
       setPageBusy(false);
     }
   }
+  const listed = visible.filter(row => editor === "new" || !editor || row.id !== editor.id);
+  const summary = (key: typeof QUANTITY_KEYS[number]) =>
+    filtered.some(row => row[key] != null) ? number(sum(key)) : "—";
+  const quantities = (value: (key: typeof QUANTITY_KEYS[number]) => string) => (
+    <dl className="resource-card-quantities">
+      {QUANTITY_KEYS.map(key => <div key={key}><dt>{RESOURCE_FIELD_LABELS[key]}</dt><dd>{value(key)}</dd></div>)}
+    </dl>
+  );
+  const rowActions = (row: DataRow) => (
+    <div className="resource-row-actions">
+      {deleteConfirm && deleteConfirm.id === row.id ? (
+        <>
+          <button
+            type="button"
+            className="btn btn-sm btn-danger"
+            disabled={saving || loading}
+            onClick={() => void removeResource(deleteConfirm)}
+          >
+            삭제 확인
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={saving}
+            onClick={() => setDeleteConfirm(null)}
+          >
+            취소
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={Boolean(editor) || saving || loading}
+            onClick={() => {
+              setEditor(row);
+              setDeleteConfirm(null);
+              setError("");
+            }}
+          >
+            수정
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-danger"
+            disabled={Boolean(editor) || saving || loading}
+            onClick={() => {
+              setDeleteConfirm(row);
+              setError("");
+            }}
+          >
+            삭제
+          </button>
+        </>
+      )}
+    </div>
+  );
   return (
     <div className="infrastructure-page">
       <header className="page-heading">
@@ -466,7 +529,12 @@ export default function ResourcesPage({
             </div>
           </div>
         </header>
-        <div className="inventory-grid-scroll">
+        {mobile && editor && (
+          <Modal title="자원 정보 입력" className="resource-mobile-modal" onClose={closeEditor}>
+            <div ref={setEditorTarget} />
+          </Modal>
+        )}
+        <div className="inventory-grid-scroll" role="region" aria-label="자원 목록표" tabIndex={0}>
           <table className="inventory-grid">
             <colgroup>
               <col className="gutter-col" />
@@ -544,14 +612,10 @@ export default function ResourcesPage({
                   onSubmit={saveResource}
                   onCancel={closeEditor}
                   onDirty={onFormDirty}
+                  mobileTarget={mobile ? editorTarget : null}
                 />
               )}
-              {visible
-                .filter(
-                  (row) =>
-                    editor === "new" || !editor || row.id !== editor.id,
-                )
-                .map((row, index) => (
+              {listed.map((row, index) => (
                   <tr key={row.id}>
                     <th className="grid-gutter" scope="row">
                       {currentPage * limit + index + 1}
@@ -589,54 +653,7 @@ export default function ResourcesPage({
                     <td className="resource-date">{date(row.updated_at)}</td>
                     {editMode && (
                       <td className="resource-action">
-                        <div className="resource-row-actions">
-                          {deleteConfirm && deleteConfirm.id === row.id ? (
-                            <>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-danger"
-                                disabled={saving || loading}
-                                onClick={() => void removeResource(deleteConfirm)}
-                              >
-                                삭제 확인
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                disabled={saving}
-                                onClick={() => setDeleteConfirm(null)}
-                              >
-                                취소
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                disabled={Boolean(editor) || saving || loading}
-                                onClick={() => {
-                                  setEditor(row);
-                                  setDeleteConfirm(null);
-                                  setError("");
-                                }}
-                              >
-                                수정
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-danger"
-                                disabled={Boolean(editor) || saving || loading}
-                                onClick={() => {
-                                  setDeleteConfirm(row);
-                                  setError("");
-                                }}
-                              >
-                                삭제
-                              </button>
-                            </>
-                          )}
-                        </div>
+                        {rowActions(row)}
                       </td>
                     )}
                   </tr>
@@ -663,9 +680,7 @@ export default function ResourcesPage({
                   <td colSpan={2}>표시된 {filtered.length}개 자원 합계</td>
                   {QUANTITY_KEYS.map((key) => (
                     <td key={key} className="numeric">
-                      {filtered.some((row) => row[key] != null)
-                        ? number(sum(key))
-                        : "—"}
+                      {summary(key)}
                     </td>
                   ))}
                   <td colSpan={editMode ? 3 : 2} className="total-note">
@@ -676,6 +691,49 @@ export default function ResourcesPage({
             )}
           </table>
         </div>
+        {mobile && (
+          <section className="resource-card-list" aria-label="자원 목록">
+            <div className="resource-card-controls">
+              <strong>{filtered.length.toLocaleString("ko-KR")}개 자원</strong>
+              <label><Icon name="sort" size={15} /><select aria-label="자원 정렬"
+                value={sort} onChange={event => sortBy(event.target.value as SortKey)}>
+                {COLUMNS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+              </select></label>
+              <button type="button" className="icon-button" aria-label={direction === 1 ? "내림차순으로 정렬" : "오름차순으로 정렬"}
+                onClick={() => sortBy(sort)} title={direction === 1 ? "오름차순" : "내림차순"}>
+                <Icon name="arrow" size={16} style={{ rotate: direction === 1 ? "-90deg" : "90deg" }} />
+              </button>
+            </div>
+            {filtered.length > 0 && (
+              <details className="resource-card-total">
+                <summary>조회한 자원 합계</summary>
+                {quantities(summary)}
+                <p>미입력 수량은 합계에서 제외</p>
+              </details>
+            )}
+            {listed.map(row => (
+              <article className="resource-inventory-card" key={row.id}>
+                <header>
+                  <span className={`country-tag country-${regionInfo(row.region)?.country_code.toLowerCase()}`}>
+                    {regionInfo(row.region)?.country_code ?? "—"}
+                  </span>
+                  <strong>{regionName(row.region)}</strong>
+                  <span className="resource-card-service">{serviceName(row.service)}</span>
+                </header>
+                {quantities(key => number(row[key]))}
+                {row.remarks ? <p>{String(row.remarks)}</p> : null}
+                <footer>
+                  <span>업데이트 {date(row.updated_at)}</span>
+                  {editMode && rowActions(row)}
+                </footer>
+              </article>
+            ))}
+            {!visible.length && !editor && <div className="table-empty">
+              <Icon name="search" size={22} /><strong>조회된 자원이 없습니다.</strong>
+              <button className="btn btn-sm" onClick={resetFilters}>필터 초기화</button>
+            </div>}
+          </section>
+        )}
         <footer className="inventory-pagination">
           <span>
             전체 {filtered.length}개 중{" "}

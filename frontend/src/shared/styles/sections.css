@@ -313,3 +313,19 @@
     break-inside: avoid;
   }
 }
+
+@media screen and (max-width: 680px) {
+  .report-table-scroll { overscroll-behavior-x: contain; }
+  .app-shell dialog.report-modal {
+    max-width: calc(100% - 16px);
+    max-height: calc(100dvh - 16px);
+    overscroll-behavior: contain;
+  }
+  .report-modal :is(fieldset, label, input, textarea, select),
+  .report-main :is(fieldset, label, input, textarea, select) { min-inline-size: 0; }
+  .app-shell :is(.report-main, .report-modal) :is(input:not([type="checkbox"], [type="radio"]), textarea, select, .tiptap[contenteditable]) {
+    font-size: 16px;
+  }
+  .app-shell :is(.report-main, .report-modal) :is(.btn, .icon-button) { min-height: 40px; }
+  .app-shell .report-modal > header .icon-button { width: 40px; flex-shrink: 0; }
+}

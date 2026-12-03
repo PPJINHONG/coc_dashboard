@@ -3,6 +3,7 @@ import { ApiError } from "../../shared/api/client";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import Modal from "../../shared/components/Modal";
 import type { FeaturePageProps } from "../../shared/feature";
+import useMediaQuery from "../../shared/useMediaQuery";
 import {
   createNotice,
   deleteNotice,
@@ -47,6 +48,7 @@ export default function RegionalNoticesPage({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
   const boardRef = useRef<HTMLDivElement>(null);
+  const mobile = useMediaQuery("screen and (max-width: 680px)");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,6 +86,12 @@ export default function RegionalNoticesPage({
     if (formDirty && !window.confirm("입력 중인 내용을 취소하시겠습니까?")) return;
     setFormMode(null);
     onFormDirty(false);
+  }
+
+  function openEdit(notice: RegionalNotice) {
+    setSelected(notice);
+    setFormMode("edit");
+    setError("");
   }
 
   async function save(values: RegionalNoticeInput) {
@@ -130,7 +138,7 @@ export default function RegionalNoticesPage({
   function selectFromTimeline(notice: RegionalNotice) {
     setSelected(notice);
     setConfirmDelete(false);
-    window.requestAnimationFrame(() => {
+    if (!mobile) window.requestAnimationFrame(() => {
       boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
@@ -194,10 +202,11 @@ export default function RegionalNoticesPage({
               rows={filtered}
               month={snapshot.month}
               selected={selected}
+              previewInline={!mobile}
               busy={busy}
               confirmDelete={confirmDelete}
               onSelect={setSelected}
-              onEdit={(notice) => { setSelected(notice); setFormMode("edit"); setError(""); }}
+              onEdit={openEdit}
               onRequestDelete={(notice) => { setSelected(notice); setConfirmDelete(true); }}
               onCancelDelete={() => setConfirmDelete(false)}
               onDelete={() => void remove()}
@@ -208,17 +217,17 @@ export default function RegionalNoticesPage({
         <TodayNotices rows={todayRows} onSelect={setSelected} />
       )}
 
-      {selected && view === "today" && !formMode && (
+      {selected && (view === "today" || mobile) && !formMode && (
         <Modal
           title="작업공지 상세"
           className="regional-notice-detail-modal"
-          onClose={() => { setSelected(null); setConfirmDelete(false); }}
+          onClose={() => { if (!busy) { setSelected(null); setConfirmDelete(false); } }}
         >
           <NoticeDetail
             notice={selected}
             busy={busy}
             confirmDelete={confirmDelete}
-            onEdit={(notice) => { setSelected(notice); setFormMode("edit"); setError(""); }}
+            onEdit={openEdit}
             onRequestDelete={() => setConfirmDelete(true)}
             onCancelDelete={() => setConfirmDelete(false)}
             onDelete={() => void remove()}

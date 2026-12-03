@@ -178,6 +178,7 @@
 }
 
 .new-report-trends-gauge-row > time { font-weight: 700; }
+.new-report-trends-gauge-labels { display: none; }
 
 .new-report-trends-gauge-total {
   display: grid;
@@ -235,4 +236,22 @@
   }
 
   .new-report-trends .new-report-operations-header h2 { font-size: 15pt; }
+}
+
+@media screen and (max-width: 800px) {
+  .new-report-trends { grid-template-rows: auto; min-height: 0; padding: 16px 12px; gap: 20px; }
+  .new-report-trends-work-head { display: flex; }
+  .new-report-trends-work-panels { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .new-report-trends-work-chart { grid-template-rows: auto minmax(132px, 1fr) auto; }
+  .new-report-trends-work-chart + .new-report-trends-work-chart {
+    border-left: 0;
+    border-top: 1px solid var(--new-report-chart-rule);
+    padding: 12px 0 0;
+  }
+  .new-report-trends-gauges { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto; gap: 12px 8px; }
+  .new-report-trends-gauge-row { row-gap: 4px; }
+  .new-report-trends-gauge-total { grid-column: 2; grid-template-columns: auto auto minmax(0, 1fr); }
+  .new-report-trends-gauge { height: auto; min-height: 24px; }
+  .new-report-trends-gauge-segment > span { display: none; }
+  .new-report-trends-gauge-labels { display: flex; flex-wrap: wrap; grid-column: 2; gap: 4px 10px; }
 }

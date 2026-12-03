@@ -234,3 +234,20 @@
   width: 100%;
   justify-content: center;
 }
+
+@media screen and (max-width: 760px) {
+  .access-panel { background: #f3f6f6; }
+  .access-brand {
+    min-height: 58px;
+    padding: env(safe-area-inset-top) 16px 0;
+    background: #fff;
+    color: #162e33;
+  }
+  .access-brand .app-brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #fff; }
+  .access-form-area { align-items: start; padding: 26px 14px max(26px, env(safe-area-inset-bottom)); }
+  .access-form-content { padding: 22px 17px; border: 1px solid #dce5e5; border-radius: 17px; background: #fff; }
+  .access-panel .account-heading h1 { color: #162e33; font-size: 26px; }
+  .access-panel form :is(input, select) { font-size: 16px; }
+  .access-panel form :is(input:not([type="checkbox"], [type="radio"]), select, .btn) { min-height: 46px; border-radius: 10px; }
+  .access-panel .password-toggle { border-radius: 0 9px 9px 0; }
+}

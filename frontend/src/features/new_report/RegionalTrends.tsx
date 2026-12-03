@@ -82,19 +82,25 @@ function StaffGauges({ months, people }: { months: ReportMonth[]; people: DataRo
         {gauges.map(({ month, metrics, hasStarted, total, entries, departures }) => {
           // Keep growth gradual and within the left column, even for large headcounts.
           const width = total > 0 ? (5 + 2 * total / (total + 50)) / 7 * 100 : 0;
+          const segments = metrics.filter(({ periodHeadcount }) => periodHeadcount > 0).map(({ region, periodHeadcount }) => ({
+            region, periodHeadcount, label: `${region} ${formatCount(periodHeadcount)}명`,
+          }));
           return (
             <div className="new-report-trends-gauge-row" key={month}>
               <time dateTime={month}>{monthLabel(month)}</time>
               <div className="new-report-trends-gauge" style={{ width: `${width}%` }}>
-                {hasStarted && metrics.map(({ region, periodHeadcount }) => {
-                  if (periodHeadcount === 0) return null;
-                  const label = `${region} ${formatCount(periodHeadcount)}명`;
-                  return <div className={`new-report-trends-gauge-segment new-report-trends-${regionTones[region]}`} key={region}
+                {hasStarted && segments.map(({ region, periodHeadcount, label }) => (
+                  <div className={`new-report-trends-gauge-segment new-report-trends-${regionTones[region]}`} key={region}
                     style={{ flexGrow: periodHeadcount }} title={label}>
                     <span>{label}</span>
-                  </div>;
-                })}
+                  </div>
+                ))}
               </div>
+              {hasStarted && segments.length > 0 && (
+                <div className="new-report-trends-gauge-labels">
+                  {segments.map(({ region, label }) => <LegendItem key={region} tone={regionTones[region]}>{label}</LegendItem>)}
+                </div>
+              )}
               <div className="new-report-trends-gauge-total">
                 <span>{month === current.month ? "당월 총원" : "전월 총원"}</span>
                 <b>{hasStarted ? `${formatCount(total)}명` : "—"}</b>

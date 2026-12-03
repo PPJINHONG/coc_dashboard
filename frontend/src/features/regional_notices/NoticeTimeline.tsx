@@ -107,65 +107,67 @@ export function MonthlyTimeline({
         </div>
       </header>
 
-      <div className="regional-notice-timeline">
-        <div className="regional-notice-axis-label">REGION / CLUSTER</div>
-        <div className="regional-notice-axis">
-          {tickDays.map((day) => (
-            <span
-              key={day}
-              style={{ left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%` }}
-            >
-              {day}일
-            </span>
-          ))}
-        </div>
+      <div className="regional-notice-timeline-scroll" role="region" aria-label="월간 작업 타임라인" tabIndex={0}>
+        <div className="regional-notice-timeline">
+          <div className="regional-notice-axis-label">REGION / CLUSTER</div>
+          <div className="regional-notice-axis">
+            {tickDays.map((day) => (
+              <span
+                key={day}
+                style={{ left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%` }}
+              >
+                {day}일
+              </span>
+            ))}
+          </div>
 
-        {NOTICE_COUNTRIES.map((country) => {
-          const countryRows = rows.filter((notice) => notice.country_code === country);
-          const { positioned, levels } = positionRows(countryRows);
-          const laneStyle = { height: `${Math.max(72, 20 + levels * 39)}px` } as CSSProperties;
-          return (
-            <div className="regional-notice-timeline-row" key={country}>
-              <div className={`regional-notice-lane-label is-${country.toLowerCase()}`}>
-                <i />
-                <div><strong>{country}</strong><span>{COUNTRY_LABELS[country]}</span></div>
-                <small>{countryRows.length}</small>
+          {NOTICE_COUNTRIES.map((country) => {
+            const countryRows = rows.filter((notice) => notice.country_code === country);
+            const { positioned, levels } = positionRows(countryRows);
+            const laneStyle = { height: `${Math.max(72, 20 + levels * 39)}px` } as CSSProperties;
+            return (
+              <div className="regional-notice-timeline-row" key={country}>
+                <div className={`regional-notice-lane-label is-${country.toLowerCase()}`}>
+                  <i />
+                  <div><strong>{country}</strong><span>{COUNTRY_LABELS[country]}</span></div>
+                  <small>{countryRows.length}</small>
+                </div>
+                <div className="regional-notice-lane" style={laneStyle}>
+                  {tickDays.map((day) => (
+                    <i
+                      className="regional-notice-gridline"
+                      key={day}
+                      style={{ left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%` }}
+                    />
+                  ))}
+                  {currentMonth === month && (
+                    <i className="regional-notice-today-line" style={{ left: `${todayLeft}%` }}>
+                      <span>TODAY</span>
+                    </i>
+                  )}
+                  {!countryRows.length && <EmptyLane />}
+                  {positioned.map(({ notice, day, level }) => (
+                    <button
+                      type="button"
+                      className={`regional-notice-timeline-card is-${country.toLowerCase()}`}
+                      style={{
+                        left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%`,
+                        top: `${10 + level * 39}px`,
+                      }}
+                      onClick={() => onSelect(notice)}
+                      title={`${notice.region_name} · ${notice.title}`}
+                      key={notice.id}
+                    >
+                      <span>{notice.category}</span>
+                      <strong>{notice.title}</strong>
+                      <small>{timeFormatter.format(new Date(notice.scheduled_at))}</small>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="regional-notice-lane" style={laneStyle}>
-                {tickDays.map((day) => (
-                  <i
-                    className="regional-notice-gridline"
-                    key={day}
-                    style={{ left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%` }}
-                  />
-                ))}
-                {currentMonth === month && (
-                  <i className="regional-notice-today-line" style={{ left: `${todayLeft}%` }}>
-                    <span>TODAY</span>
-                  </i>
-                )}
-                {!countryRows.length && <EmptyLane />}
-                {positioned.map(({ notice, day, level }) => (
-                  <button
-                    type="button"
-                    className={`regional-notice-timeline-card is-${country.toLowerCase()}`}
-                    style={{
-                      left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%`,
-                      top: `${10 + level * 39}px`,
-                    }}
-                    onClick={() => onSelect(notice)}
-                    title={`${notice.region_name} · ${notice.title}`}
-                    key={notice.id}
-                  >
-                    <span>{notice.category}</span>
-                    <strong>{notice.title}</strong>
-                    <small>{timeFormatter.format(new Date(notice.scheduled_at))}</small>
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </section>
   );

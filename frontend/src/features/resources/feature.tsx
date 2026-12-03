@@ -103,9 +103,9 @@ const feature: FeatureDefinition = {
   description: "리전·서비스별 Host, VM, Storage 현황을 확인하세요.",
   homeCount: (snapshot) => `${sectionRows(snapshot, "resources").length}개 자원`,
   subpages: [
-    { id: "", label: "권역별 자원 구성도", Page: ResourceOverview },
-    { id: "inventory", label: "자원 목록표", Page: ResourceInventory },
-    { id: "comparison", label: "자원 증감 추이", Page: ResourceComparison },
+    { id: "", label: "권역별 자원 구성도", mobileLabel: "구성도", Page: ResourceOverview },
+    { id: "inventory", label: "자원 목록표", mobileLabel: "자원 목록", Page: ResourceInventory },
+    { id: "comparison", label: "자원 증감 추이", mobileLabel: "증감 추이", Page: ResourceComparison },
   ],
   Page: ResourceOverview,
 };

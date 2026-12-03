@@ -4,6 +4,7 @@ import "./shell.css";
 import "./home.css";
 import "../shared/styles/sections.css";
 import "./preferences.css";
+import "./mobile.css";
 import * as api from "../shared/api/operations";
 import type { Bootstrap, NavigationPreference, Snapshot } from "../shared/api/operations";
 import type { User } from "../shared/api/auth";
@@ -14,6 +15,7 @@ import Icon, { type IconName } from "../shared/components/Icon";
 import Modal from "../shared/components/Modal";
 import { errorMessage } from "../shared/errors";
 import { currentMonth, monthAt } from "../shared/month";
+import useMediaQuery from "../shared/useMediaQuery";
 import { FEATURES } from "../features/registry";
 import HomePage from "./HomePage";
 import InviteDialog from "./InviteDialog";
@@ -23,6 +25,12 @@ import TabPreferences from "./TabPreferences";
 /** 사이드바 첫 칸인 홈. 기능 목록은 features/registry.ts가 자동으로 모읍니다. */
 const HOME = { id: "home", label: "홈", icon: "home" as IconName, adminOnly: false };
 const TABS = [HOME, ...FEATURES];
+const MOBILE_TABS = [
+  { id: "home", label: "홈" },
+  { id: "new_report", label: "리포트" },
+  { id: "resources", label: "자원" },
+  { id: "staff", label: "인력" },
+];
 const isManagementTab = (id: string) => Boolean(FEATURES.find((item) => item.id === id)?.management || TABS.find((item) => item.id === id)?.adminOnly);
 
 const canAccessTab = (id: string, user: User | null) => {
@@ -74,6 +82,15 @@ export default function AppShell() {
   const [preference, setPreference] = useState(DEFAULT_PREFERENCE);
   const [busy, setBusy] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const mobile = useMediaQuery("screen and (max-width: 800px)");
+  const sidebarCollapsed = collapsed && !mobile;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!mobile) setMenuOpen(false);
+    else if (menuOpen) menu.current?.showModal();
+    else menu.current?.close();
+  }, [mobile, menuOpen]);
   const [managementExpanded, setManagementExpanded] = useState(true);
   const [dirty, setDirty] = useState(false);
   const [adminLogin, setAdminLogin] = useState(false),
@@ -160,6 +177,7 @@ export default function AppShell() {
     else action();
   }
   function navigate(next: string, nextView = "") {
+    setMenuOpen(false);
     if (!canAccessTab(next, user) || (next === tab && nextView === view)) return;
     guarded(() => {
       setDirty(false);
@@ -222,6 +240,12 @@ export default function AppShell() {
         !preference.hidden_tabs.includes(item.id) && (reportOnly || canAccessTab(item.id, user))),
   );
   const hiddenTabCount = preference.hidden_tabs.filter(id => id !== "report").length;
+  const availableMobileTabs = visibleTabs.filter(item => canAccessTab(item.id, user));
+  const menuTabs = mobile ? availableMobileTabs : visibleTabs;
+  const shortcuts = MOBILE_TABS.flatMap(item => {
+    const target = availableMobileTabs.find(available => available.id === item.id);
+    return target ? [{ ...item, icon: target.icon }] : [];
+  });
   const navButton = (item: (typeof TABS)[number]) => {
     const children = "subpages" in item ? item.subpages : undefined;
     const selectedView = tab === item.id ? subpage?.id ?? "" : null;
@@ -234,13 +258,13 @@ export default function AppShell() {
           aria-current={tab === item.id ? (subpage ? "location" : "page") : undefined}
           disabled={disabled}
           onClick={() => navigate(item.id)}
-          title={collapsed ? item.label : undefined}
+          title={sidebarCollapsed ? item.label : undefined}
         >
           <Icon name={item.icon} size={18} />
           <span>{item.label}</span>
           {isManagementTab(item.id) && <Icon name="shield" size={12} />}
         </button>
-        {children?.length && !collapsed ? (
+        {children?.length && !sidebarCollapsed && !mobile ? (
           <div className="sidebar-subnav" role="group" aria-label={`${item.label} 하위 메뉴`}>
             {children.map((child) => (
               <button
@@ -261,12 +285,10 @@ export default function AppShell() {
       </div>
     );
   };
-  return (
-    <div
-      className={`app-shell report-shell${collapsed ? " sidebar-collapsed" : ""}`}
-    >
-      <aside className="sidebar" aria-label="워크스페이스 탐색">
-        <button
+  const sidebar = (
+    <aside className="sidebar" id="workspace-sidebar" aria-label="워크스페이스 탐색">
+      <div className="sidebar-heading">
+        {mobile ? <strong className="mobile-menu-title">전체 메뉴</strong> : <button
           className="sidebar-brand"
           onClick={() => navigate("home")}
           disabled={reportOnly}
@@ -276,94 +298,117 @@ export default function AppShell() {
             <Icon name="cloud" size={24} />
           </span>
           <strong className="sidebar-title">COC Dashboard</strong>
-        </button>
-        <div className="sidebar-scroll">
-          <nav className="sidebar-nav" aria-label="기능 탭">
-            {visibleTabs.filter((item) => !isManagementTab(item.id)).map(navButton)}
+        </button>}
+        {mobile && (
+          <button className="icon-button" type="button" aria-label="메뉴 닫기"
+            onClick={() => setMenuOpen(false)} autoFocus>
+            <Icon name="close" size={18} />
+          </button>
+        )}
+      </div>
+      <div className="sidebar-scroll">
+        <nav className="sidebar-nav" aria-label="기능 탭">
+          {menuTabs.filter((item) => !isManagementTab(item.id)).map(navButton)}
+        </nav>
+        {menuTabs.some((item) => isManagementTab(item.id)) && (
+          <nav className="sidebar-admin-nav" aria-label="관리 메뉴">
+            <button
+              type="button"
+              className="sidebar-admin-toggle"
+              aria-expanded={managementExpanded}
+              aria-controls="sidebar-management-items"
+              aria-label="관리 메뉴"
+              title={managementExpanded ? "관리 메뉴 접기" : "관리 메뉴 펼치기"}
+              onClick={() => setManagementExpanded(value => !value)}
+            >
+              <Icon name="shield" size={16} />
+              <span>관리</span>
+              <Icon name="chevron" size={13} />
+            </button>
+            <div id="sidebar-management-items" className="sidebar-admin-items" hidden={!managementExpanded}>
+              {managementExpanded && menuTabs.filter((item) => isManagementTab(item.id)).map(navButton)}
+            </div>
           </nav>
-          {visibleTabs.some((item) => isManagementTab(item.id)) && (
-            <nav className="sidebar-admin-nav" aria-label="관리 메뉴">
-              <button
-                type="button"
-                className="sidebar-admin-toggle"
-                aria-expanded={managementExpanded}
-                aria-controls="sidebar-management-items"
-                aria-label="관리 메뉴"
-                title={managementExpanded ? "관리 메뉴 접기" : "관리 메뉴 펼치기"}
-                onClick={() => setManagementExpanded(value => !value)}
-              >
-                <Icon name="shield" size={16} />
-                <span>관리</span>
-                <Icon name="chevron" size={13} />
-              </button>
-              <div id="sidebar-management-items" className="sidebar-admin-items" hidden={!managementExpanded}>
-                {managementExpanded && visibleTabs.filter((item) => isManagementTab(item.id)).map(navButton)}
-              </div>
-            </nav>
-          )}
-          <div className="sidebar-utilities">
-            {user?.is_staff && (
-              <button
-                className="nav-item"
-                disabled={busy}
-                onClick={() => setInviteOpen(true)}
-                title={collapsed ? "팀원 초대" : undefined}
-              >
-                <Icon name="users" size={18} />
-                <span>팀원 초대</span>
-              </button>
-            )}
+        )}
+        <div className="sidebar-utilities">
+          {mobile && <RegionClocks />}
+          {user?.is_staff && (
             <button
               className="nav-item"
-              disabled={busy || dirty || reportOnly}
-              onClick={() => setManageTabs(true)}
-              title={collapsed ? "탭 관리" : undefined}
-            >
-              <Icon name="eye" size={18} />
-              <span>탭 관리</span>
-              {hiddenTabCount > 0 && (
-                <small>{hiddenTabCount}</small>
-              )}
-            </button>
-          </div>
-        </div>
-        <div className="sidebar-foot">
-          <div className="sidebar-user">
-            <span className="user-avatar" title={user?.name || "Visitor"} aria-hidden="true">
-              {(user?.name || "V").slice(0, 1).toUpperCase()}
-            </span>
-            <div>
-              <strong>{user?.name || "Visitor"}</strong>
-              <small>
-                {user?.is_staff ? "관리자" : reportOnly ? "옵저버" : "사용자"}
-              </small>
-            </div>
-            <button
-              className="icon-button borderless"
-              aria-label={user ? "로그아웃" : "관리자 로그인"}
-              title={user ? "로그아웃" : "관리자 로그인"}
               disabled={busy}
-              onClick={() =>
-                user
-                  ? guarded(() => {
-                      setDirty(false);
-                      void logout();
-                    })
-                  : setAdminLogin(true)
-              }
+              onClick={() => { setMenuOpen(false); setInviteOpen(true); }}
+              title={sidebarCollapsed ? "팀원 초대" : undefined}
             >
-              <Icon name={user ? "logout" : "shield"} size={16} />
+              <Icon name="users" size={18} />
+              <span>팀원 초대</span>
             </button>
-          </div>
+          )}
+          <button
+            className="nav-item"
+            disabled={busy || dirty || reportOnly}
+            onClick={() => { setMenuOpen(false); setManageTabs(true); }}
+            title={sidebarCollapsed ? "탭 관리" : undefined}
+          >
+            <Icon name="eye" size={18} />
+            <span>탭 관리</span>
+            {hiddenTabCount > 0 && (
+              <small>{hiddenTabCount}</small>
+            )}
+          </button>
         </div>
-      </aside>
+      </div>
+      <div className="sidebar-foot">
+        <div className="sidebar-user">
+          <span className="user-avatar" title={user?.name || "Visitor"} aria-hidden="true">
+            {(user?.name || "V").slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            <strong>{user?.name || "Visitor"}</strong>
+            <small>
+              {user?.is_staff ? "관리자" : reportOnly ? "옵저버" : "사용자"}
+            </small>
+          </div>
+          <button
+            className="icon-button borderless"
+            aria-label={user ? "로그아웃" : "관리자 로그인"}
+            title={user ? "로그아웃" : "관리자 로그인"}
+            disabled={busy}
+            onClick={() => {
+              setMenuOpen(false);
+              user
+                ? guarded(() => {
+                    setDirty(false);
+                    void logout();
+                  })
+                : setAdminLogin(true);
+            }}
+          >
+            <Icon name={user ? "logout" : "shield"} size={16} />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+  const sidebarAction = collapsed ? "사이드바 펼치기" : "사이드바 접기";
+  return (
+    <div className={`app-shell report-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}${mobile ? " mobile-workspace" : ""}`}>
+      {mobile ? (
+        <dialog ref={menu} className="sidebar-drawer" aria-label="기능 메뉴"
+          onCancel={(event) => { event.preventDefault(); setMenuOpen(false); }}
+          onClick={(event) => { if (event.target === event.currentTarget) setMenuOpen(false); }}>
+          {sidebar}
+        </dialog>
+      ) : sidebar}
       <div className="main-wrap">
         <header className="topbar">
-          <div className="topbar-leading">
+          {mobile ? (
+            <div className="mobile-app-name"><span><Icon name="cloud" size={21} /></span><strong>COC<span> Dashboard</span></strong></div>
+          ) : <div className="topbar-leading">
             <button
               className="icon-button borderless"
-              title={collapsed ? "사이드바 펼치기" : "사이드바 접기"}
-              aria-label={collapsed ? "사이드바 펼치기" : "사이드바 접기"}
+              title={sidebarAction}
+              aria-label={sidebarAction}
+              aria-controls="workspace-sidebar"
               aria-expanded={!collapsed}
               onClick={() => setCollapsed(value => !value)}
             >
@@ -376,12 +421,13 @@ export default function AppShell() {
               <strong aria-current={subpage ? undefined : "page"} title={current.label}>{current.label}</strong>
               {subpage && <><Icon name="chevron" size={12} /><strong aria-current="page" title={subpage.label}>{subpage.label}</strong></>}
             </nav>
-          </div>
+          </div>}
           <div className="topbar-actions">
             {feature?.monthSelection !== false && <MonthPicker
               value={snapshot.month}
               disabled={loading || busy}
               onChange={changeMonth}
+              mobile={mobile}
             />}
             <button
               className={`icon-button borderless${loading ? " is-loading" : ""}`}
@@ -396,9 +442,19 @@ export default function AppShell() {
             >
               <Icon name="refresh" size={16} />
             </button>
-            <RegionClocks />
+            {!mobile && <RegionClocks />}
           </div>
         </header>
+        {mobile && feature?.subpages?.length && (
+          <nav className="mobile-page-tabs" aria-label={`${feature.label} 하위 메뉴`}>
+            {feature.subpages.map(child => (
+              <button key={child.id} type="button" aria-current={(subpage?.id ?? "") === child.id ? "page" : undefined}
+                disabled={busy} onClick={() => navigate(tab, child.id)}>
+                {child.mobileLabel ?? child.label}
+              </button>
+            ))}
+          </nav>
+        )}
         <main
           className={`content report-main${tab === "home" ? " home-main" : ""}`}
         >
@@ -413,6 +469,7 @@ export default function AppShell() {
               features={FEATURES.filter((item) => canAccessTab(item.id, user))}
               hiddenTabs={preference.hidden_tabs}
               isAdmin={Boolean(user?.is_staff)}
+              mobile={mobile}
               navigate={navigate}
             />
           )}
@@ -431,6 +488,23 @@ export default function AppShell() {
           )}
         </main>
       </div>
+      {mobile && (
+        <nav className="mobile-tab-bar" aria-label="주 메뉴">
+          <div>
+            {shortcuts.map(item => (
+              <button type="button" key={item.id} aria-current={tab === item.id ? "page" : undefined}
+                disabled={busy} onClick={() => { if (tab === item.id) window.scrollTo({ top: 0 }); else navigate(item.id); }}>
+                <span><Icon name={item.icon} size={21} /></span>{item.label}
+              </button>
+            ))}
+            <button type="button" aria-label="전체 메뉴" aria-haspopup="dialog" aria-expanded={menuOpen}
+              aria-controls="workspace-sidebar" data-active={!shortcuts.some(item => item.id === tab)}
+              onClick={() => setMenuOpen(true)}>
+              <span><Icon name="grid" size={21} /></span>전체
+            </button>
+          </div>
+        </nav>
+      )}
       {inviteOpen && <InviteDialog onClose={() => setInviteOpen(false)} />}
       {manageTabs && (
         <TabPreferences
@@ -480,15 +554,26 @@ function MonthPicker({
   value,
   disabled,
   onChange,
+  mobile,
 }: {
   value: string;
   disabled: boolean;
   onChange: (month: string) => void;
+  mobile: boolean;
 }) {
   const options = monthOptions(value);
   const index = options.indexOf(value);
   const older = options[index + 1];
   const newer = index > 0 ? options[index - 1] : undefined;
+  if (mobile) return (
+    <label className="mobile-month-picker">
+      <Icon name="calendar" size={16} />
+      <select aria-label="기준 월 선택" value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
+        {options.map(month => <option key={month} value={month}>{monthLabel(month)}</option>)}
+      </select>
+      <Icon name="chevron" size={12} />
+    </label>
+  );
   return (
     <div className="month-picker" role="group" aria-label="기준 월">
       <button

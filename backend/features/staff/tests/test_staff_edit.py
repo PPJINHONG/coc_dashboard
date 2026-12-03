@@ -39,12 +39,14 @@ def test_admin_batch_edits_all_fixed_countries():
 
 
 @pytest.mark.django_db
-def test_user_cannot_batch_edit_and_only_linked_row_is_editable():
+def test_user_can_edit_each_row_but_cannot_batch_edit():
     client, user = login(False, "Member")
     own = assignment("Member", "KR", user)
-    assignment("Other", "EU")
-    listed = {item["id"]: item["can_edit"] for item in client.get("/api/operations/current/").data["staff"]}
-    assert listed[own.pk] and sum(listed.values()) == 1
+    other = assignment("Other", "EU")
+    listed = {item["id"]: item for item in client.get("/api/operations/current/").data["staff"]}
+    for person in (own, other):
+        assert listed[person.pk]["can_edit"]
+        assert not listed[person.pk]["can_manage"]
     assert client.put(URL, {"revision": revision(), "rows": []}, format="json").status_code == 403
 
 

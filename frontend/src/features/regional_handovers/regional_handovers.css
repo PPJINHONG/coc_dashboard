@@ -684,3 +684,41 @@
   .handover-editor-toolbar { display: none !important; }
   .handover-card { break-inside: avoid; box-shadow: none; }
 }
+
+@media screen and (max-width: 1200px) {
+  .handover-page { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .handover-overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .handover-intro-card { grid-column: 1 / -1; min-height: 0; }
+  .handover-region-breakdown, .handover-region-priorities, .handover-toolbar { flex-wrap: wrap; }
+}
+@media screen and (max-width: 680px) {
+  .handover-overview { gap: 8px; }
+  .handover-region-card { min-height: 0; padding: 8px; }
+  .handover-region-card > strong { font-size: 23px; }
+  .handover-region-card-head > svg { display: none; }
+  .handover-region-breakdown, .handover-region-priorities { gap: 4px 8px; }
+  .handover-intro-card > footer, .handover-toolbar-fields, .handover-card-footer, .handover-delete-confirm { flex-wrap: wrap; }
+  .handover-search { width: 100%; }
+  .handover-card-toggle { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; }
+  .handover-list-cards { padding: 8px; }
+  .report-modal.handover-modal { width: calc(100% - 16px); padding: 14px; }
+  .handover-form-grid { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .handover-form input, .handover-form select { min-height: 42px; }
+  .handover-editor-toolbar button { min-height: 38px; }
+  .handover-editor.is-fullscreen { inset: 6px; }
+  .handover-editor.is-fullscreen .tiptap { flex: 1; height: auto; padding: 12px; }
+}
+
+@media screen and (max-width: 680px) {
+  .mobile-workspace .handover-page :is(.handover-intro-card, .handover-region-card, .handover-toolbar, .handover-card) { border-color: var(--mobile-line); border-radius: 12px; box-shadow: none; }
+  .mobile-workspace .handover-intro-card { overflow: hidden; }
+  .mobile-workspace .handover-intro-card .handover-section-title { background: #fff; color: var(--mobile-ink); }
+  .mobile-workspace .handover-region-card { padding: 9px; }
+  .mobile-workspace .handover-region-card.is-active { border-color: #bad2d2; box-shadow: none; }
+  .mobile-workspace .handover-toolbar { padding: 9px; gap: 7px; }
+  .mobile-workspace .handover-search { border-radius: 10px; min-height: 44px; }
+  .mobile-workspace .handover-priority-filters { flex-wrap: wrap; }
+  .mobile-workspace .handover-priority-filters button { min-height: 38px; border-radius: 9px; }
+  .mobile-workspace .handover-list-cards { background: #f8faf9; }
+  .mobile-workspace .handover-card-heading { overflow: hidden; border-radius: 11px 11px 0 0; }
+}
