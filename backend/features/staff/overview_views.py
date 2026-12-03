@@ -83,23 +83,25 @@ class ResponsibilityView(StaffView):
 
 
 def region_month_counts(people, first, cutoff, *, employment_cutoff):
-    hires = resignations = deployments = assignment_ends = headcount = 0
-    operating_exits = 0
-    for hire, resignation, deployment, assignment_end in people:
-        operating_exits += bool(deployment and assignment_end and deployment <= assignment_end
-                                and first <= assignment_end <= cutoff)
+    hires = resignations = assignment_ends = headcount = 0
+    gains, losses = [], []
+    for name, hire, resignation, deployment, assignment_end in people:
+        if deployment and assignment_end and deployment <= assignment_end and first <= assignment_end <= cutoff:
+            losses.append(name)
         hires += bool(hire and first <= hire <= employment_cutoff)
         resignations += bool(resignation and first <= resignation <= employment_cutoff)
-        deployments += bool(deployment and first <= deployment <= cutoff)
+        if deployment and first <= deployment <= cutoff:
+            gains.append(name)
         assignment_ends += bool(assignment_end and first <= assignment_end <= cutoff)
         headcount += bool(deployment and deployment <= cutoff
                           and (not assignment_end or assignment_end > cutoff))
+    deployments, operating_exits = len(gains), len(losses)
     return {
         'headcount': headcount, 'hires': hires, 'resignations': resignations,
         'deployments': deployments, 'assignment_ends': assignment_ends,
         'entries': deployments, 'exits': operating_exits, 'net': deployments - operating_exits,
         'operating_exits': operating_exits,
-    }
+    }, {'gains': sorted(gains), 'losses': sorted(losses)}
 
 
 class StaffTrendView(StaffView):
@@ -121,10 +123,10 @@ class StaffTrendView(StaffView):
         regions = [country] if country else ['KR', 'EU', 'NA']
         people = {region: [] for region in regions}
         missing = 0
-        for region, hire, resignation, deployment, assignment_end in rows.values_list(
-            'country_code', 'hire_date', 'resignation_date', 'deployment_date', 'assignment_end_date'
+        for region, name, hire, resignation, deployment, assignment_end in rows.values_list(
+            'country_code', 'staff__staff_name', 'hire_date', 'resignation_date', 'deployment_date', 'assignment_end_date'
         ):
-            people[region].append((hire, resignation, deployment, assignment_end))
+            people[region].append((name, hire, resignation, deployment, assignment_end))
             missing += deployment is None
 
         # 첫 표시 월의 증감에도 전월 인원이 필요합니다.
@@ -134,10 +136,10 @@ class StaffTrendView(StaffView):
             months.append(date(index // 12, index % 12 + 1, 1))
         today = {region: local_today(region) for region in regions}
         korea_today = today['KR'] if 'KR' in today else local_today('KR')
-        current_headcounts = {
-            region: region_month_counts(people[region], today[region], today[region], employment_cutoff=korea_today)['headcount']
-            for region in regions
-        }
+        current_headcounts = {}
+        for region, region_today in today.items():
+            counts, _ = region_month_counts(people[region], region_today, region_today, employment_cutoff=korea_today)
+            current_headcounts[region] = counts['headcount']
         previous = {}
         result = []
         for first in months:
@@ -145,9 +147,11 @@ class StaffTrendView(StaffView):
             employment_cutoff = min(last, korea_today)
             breakdown = {}
             movements = {}
+            movement_names = {}
             totals = {}
             for region in regions:
-                counts = region_month_counts(people[region], first, min(last, today[region]), employment_cutoff=employment_cutoff)
+                cutoff = min(last, today[region])
+                counts, names = region_month_counts(people[region], first, cutoff, employment_cutoff=employment_cutoff)
                 for key, value in counts.items():
                     totals[key] = totals.get(key, 0) + value
                 headcount = counts['headcount'] if first <= today[region] else None
@@ -160,10 +164,12 @@ class StaffTrendView(StaffView):
                 movements[region] = {
                     'gains': counts['entries'], 'losses': counts['operating_exits'],
                 } if headcount is not None else None
+                movement_names[region] = names if headcount is not None else None
                 previous[region] = headcount
             if first != months[0]:
                 result.append({
                     'month': first.isoformat()[:7], **totals, 'regions': breakdown, 'movements': movements,
+                    'movement_names': movement_names,
                     'recorded': False,
                     'future': first > korea_today and all(row['headcount'] is None for row in breakdown.values()),
                 })

@@ -41,8 +41,8 @@
   color: #fff;
 }
 .btn-primary:hover:not(:disabled) {
-  background: #133466;
-  border-color: #133466;
+  background: var(--teal-hover);
+  border-color: var(--teal-hover);
 }
 .btn-danger {
   color: #bc4350;

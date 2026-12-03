@@ -101,7 +101,7 @@ export default function HandoverForm({
           </label>
           <label>
             <span>권역</span>
-            <select value={values.region} onChange={(event) => change("region", event.target.value as HandoverRegion)}>
+            <select className="select-picker" value={values.region} onChange={(event) => change("region", event.target.value as HandoverRegion)}>
               <option value="KR">KR</option>
               <option value="EU">EU</option>
               <option value="NA">NA</option>
@@ -109,21 +109,21 @@ export default function HandoverForm({
           </label>
           <label>
             <span>구분</span>
-            <select value={values.category} onChange={(event) => change("category", event.target.value as HandoverCategory)}>
+            <select className="select-picker" value={values.category} onChange={(event) => change("category", event.target.value as HandoverCategory)}>
               <option value="issue">이슈</option>
               <option value="notice">공지</option>
             </select>
           </label>
           <label>
             <span>중요도</span>
-            <select value={values.priority} onChange={(event) => changePriority(event.target.value as HandoverPriority)}>
+            <select className="select-picker" value={values.priority} onChange={(event) => changePriority(event.target.value as HandoverPriority)}>
               <option value="high">중요</option>
               <option value="normal">일반</option>
             </select>
           </label>
           <label>
             <span>상태</span>
-            <select value={values.status} onChange={(event) => change("status", event.target.value as HandoverStatus)}>
+            <select className="select-picker" value={values.status} onChange={(event) => change("status", event.target.value as HandoverStatus)}>
               <option value="in_progress">진행 중</option>
               <option value="completed">완료</option>
             </select>
@@ -168,7 +168,7 @@ export default function HandoverForm({
       </div>
     </form>
     {showReportNotice && (
-      <Modal title="월간 리포트에 올라갑니다" onClose={closeReportNotice}>
+      <Modal title="월간 리포트에 올라갑니다" className="handover-report-modal" onClose={closeReportNotice}>
         <p>중요 핸드오버는 생성일이 속한 월의 리포트에 제목과 하이라이트가 표시됩니다. 핵심 내용을 하이라이트에 꼭 입력해 주세요.</p>
         <div className="actions">
           <button type="button" className="btn btn-primary" onClick={closeReportNotice}>하이라이트 작성</button>

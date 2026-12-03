@@ -217,6 +217,7 @@ export default function ResourceForm({
         </th>
         <td>
           <select
+            className="select-picker"
             aria-label="리전"
             disabled={busy}
             value={hasRegion ? values.region : ""}
@@ -232,6 +233,7 @@ export default function ResourceForm({
         </td>
         <td>
           <select
+            className="select-picker"
             aria-label="서비스"
             title="서비스"
             disabled={busy}

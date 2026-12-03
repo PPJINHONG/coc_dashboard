@@ -4,7 +4,7 @@ import { sectionRows } from "../../shared/api/operations";
 import type { FeatureDefinition, FeaturePageProps } from "../../shared/feature";
 import type { SectionConfig } from "../../shared/sections/types";
 import { staffFields } from "./fields";
-import StaffPage, { type StaffView } from "./StaffPage";
+import StaffPage from "./StaffPage";
 import StaffTable from "./StaffTable";
 
 const section: SectionConfig = {
@@ -17,21 +17,12 @@ const section: SectionConfig = {
   Table: StaffTable,
 };
 
-function StaffScreen(props: FeaturePageProps & { view: StaffView }) {
-  return (
-    <>
-      <span className="eyebrow">PEOPLE</span>
-      <StaffPage section={section} {...props} />
-    </>
-  );
-}
-
 function StaffOverview(props: FeaturePageProps) {
-  return <StaffScreen {...props} view="people" />;
+  return <StaffPage {...props} section={section} view="people" />;
 }
 
 function StaffTrendPage(props: FeaturePageProps) {
-  return <StaffScreen {...props} view="trend" />;
+  return <StaffPage {...props} section={section} view="trend" />;
 }
 
 const feature: FeatureDefinition = {

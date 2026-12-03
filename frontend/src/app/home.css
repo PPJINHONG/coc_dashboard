@@ -44,7 +44,7 @@
   transition: box-shadow 160ms ease;
 }
 
-.home-card[data-tone="navy"]   { --surface: #193953; --ink: #f4f8fb; }
+.home-card[data-tone="teal"]   { --surface: var(--accent); --ink: #f4f8fb; }
 .home-card[data-tone="mist"]   { --surface: #dee8ef; --ink: #1c3d57; }
 .home-card[data-tone="forest"] { --surface: #20483c; --ink: #f2f7f2; }
 .home-card[data-tone="wine"]   { --surface: #69313c; --ink: #fff4f4; }

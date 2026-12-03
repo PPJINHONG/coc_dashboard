@@ -2,7 +2,6 @@
   --ink: #181e27;
   --secondary: #455568;
   --blue: #244f83;
-  --blue-dark: #173653;
   --blue-soft: #eaf1f8;
   --wash: #f0f3f7;
   --rule: #c9d0da;
@@ -30,7 +29,7 @@
 .publication-toolbar b { font-size: 15px; }
 .publication-toolbar span { color: var(--secondary); font-size: 12px; }
 .publication-print, .publication-status button { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 5px; padding: 9px 15px; background: var(--blue); color: white; cursor: pointer; }
-.publication-print:enabled:hover, .publication-status button:hover { background: #163958; }
+.publication-print:enabled:hover, .publication-status button:hover { background: var(--teal-hover); }
 .publication-print:disabled { color: #475464; background: #dbe1e8; cursor: wait; }
 .ops-publication button:focus-visible { outline: 3px solid #729dcc; outline-offset: 3px; }
 .publication-cover {
@@ -173,7 +172,7 @@
   grid-column: span 7;
   min-height: 250px;
   padding: 25px 28px;
-  background: var(--blue-dark);
+  background: var(--accent);
   color: #fff;
 }
 .summary-infrastructure-card header > span { color: #c8d7e7; }
@@ -204,7 +203,7 @@
 .summary-metric-card > strong small { margin-left: 5px; font-size: 13px; font-weight: 550; letter-spacing: 0; }
 .summary-metric-card > p { margin-top: 11px; color: var(--secondary); font-size: 10px; line-height: 1.45; }
 .summary-handover-card { border-color: #bfd0e1; background: #e6f0fa; }
-.summary-notice-card { border-color: var(--blue-dark); background: var(--blue-dark); color: #fff; }
+.summary-notice-card { border-color: var(--accent); background: var(--accent); color: #fff; }
 .summary-notice-card > span,
 .summary-notice-card > p { color: #cad7e4; }
 .summary-request-card { border-top: 4px solid #2947ae; }
@@ -290,7 +289,7 @@
 .publication-rich img { display: block; max-width: 100%; max-height: 160px; object-fit: contain; margin: 5px 0; }
 .request-ledger { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
 .request-ledger article { padding: 20px; background: var(--wash); border-left: 2px solid white; }
-.request-ledger article:first-child { color: white; background: #243e60; border: 0; }
+.request-ledger article:first-child { color: white; background: var(--accent); border: 0; }
 .request-ledger h3 { font-size: 24px; margin-bottom: 18px; }
 .request-ledger strong { display: block; margin-bottom: 20px; font-size: clamp(46px,4.2vw,72px); line-height: 1.15; letter-spacing: -.065em; font-weight: 540; }
 .request-ledger strong small { margin-left: 5px; font-size: 16px; font-weight: 500; letter-spacing: 0; }

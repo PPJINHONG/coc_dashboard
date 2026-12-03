@@ -23,13 +23,12 @@ export default function NoticeDetail({
   return (
     <div className="regional-notice-detail-body">
       <section className={`regional-notice-detail-hero is-${notice.country_code.toLowerCase()}`}>
-        <div>
-          <span className="regional-notice-country-badge">{notice.country_code}</span>
-          <strong className="regional-notice-detail-region-name">{notice.region_name}</strong>
-        </div>
-        <span className="regional-notice-detail-category">{notice.category}</span>
         <h2>{notice.title}</h2>
-        <p>{noticeSchedule(notice)}</p>
+        <p className="regional-notice-detail-meta">
+          <strong>{notice.region_name || notice.country_code}</strong>
+          <span>{notice.category}</span>
+        </p>
+        <p className="regional-notice-detail-schedule">{noticeSchedule(notice)}</p>
       </section>
 
       <section className="regional-notice-detail-facts">

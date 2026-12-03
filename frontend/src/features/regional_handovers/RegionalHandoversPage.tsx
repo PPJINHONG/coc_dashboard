@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import type { FeaturePageProps } from "../../shared/feature";
 import ErrorMessage from "../../shared/components/ErrorMessage";
@@ -27,12 +27,12 @@ type FormMode = "create" | "edit" | null;
 
 const REGIONS: HandoverRegion[] = ["KR", "EU", "NA"];
 const EMPTY_HANDOVERS: RegionalHandover[] = [];
-const LIST_COLUMNS = [
-  ["region", "권역"], ["title", "제목"], ["category_label", "구분"],
-  ["priority_label", "중요도"], ["status_label", "상태"],
-  ["author_name", "작성자"], ["handover_date", "생성일"],
+const SORT_FIELDS = [
+  ["title", "제목"],
+  ["priority_label", "중요도"],
+  ["handover_date", "생성일"],
 ] as const;
-type SortColumn = typeof LIST_COLUMNS[number][0];
+type SortColumn = typeof SORT_FIELDS[number][0];
 const collator = new Intl.Collator("ko-KR", { numeric: true });
 const PRIORITIES: HandoverPriority[] = ["high", "normal"];
 const PRIORITY_LABELS: Record<HandoverPriority, string> = {
@@ -43,6 +43,14 @@ const PRIORITY_ORDER: Record<HandoverPriority, number> = { high: 0, normal: 1 };
 const STATUS_LABELS: Record<HandoverStatus, string> = {
   in_progress: "진행 중",
   completed: "완료",
+};
+const CATEGORY_LABELS_EN: Record<HandoverCategory, string> = {
+  issue: "Issue",
+  notice: "Notice",
+};
+const STATUS_LABELS_EN: Record<HandoverStatus, string> = {
+  in_progress: "In Progress",
+  completed: "Completed",
 };
 
 function dateTime(value: string) {
@@ -249,9 +257,9 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
     <div className="handover-page">
       <section className="handover-overview" aria-label="권역별 핸드오버 현황">
         <article className="handover-intro-card">
-          <span className="handover-intro-mark" aria-hidden="true"><Icon name="layers" size={40} /></span>
+          <header className="handover-intro-heading"><h1>권역별 핸드오버</h1></header>
           <div className="handover-intro-copy">
-            <h1>권역별 핸드오버</h1>
+            <Icon name="layers" size={28} />
             <p>다음 권역이 바로 확인해야 할 이슈와 작업 내용을 공유합니다.</p>
           </div>
           <footer>
@@ -307,12 +315,12 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
           ))}
         </div>
         <div className="handover-toolbar-fields">
-          <select aria-label="상태 필터" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
+          <select className="select-picker" aria-label="상태 필터" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
             <option value="all">전체 상태</option>
             <option value="in_progress">진행 중</option>
             <option value="completed">완료</option>
           </select>
-          <select aria-label="구분 필터" value={category} onChange={(event) => setCategory(event.target.value as CategoryFilter)}>
+          <select className="select-picker" aria-label="구분 필터" value={category} onChange={(event) => setCategory(event.target.value as CategoryFilter)}>
             <option value="all">전체 구분</option>
             <option value="issue">이슈</option>
             <option value="notice">공지</option>
@@ -327,104 +335,127 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
         </div>
       </section>
 
-      <div className="handover-list-heading">
-        <h2 id="handover-list-title">핸드오버 목록</h2>
-        <span>{monthLabel(month)} · {monthLoading ? "불러오는 중" : `${visibleHandovers.length}건`}</span>
-      </div>
+      <section className="handover-list-panel" aria-labelledby="handover-list-title">
+        <header className="handover-list-heading">
+          <h2 id="handover-list-title">핸드오버 목록</h2>
+          <span>{monthLabel(month)} · {monthLoading ? "불러오는 중" : `${visibleHandovers.length}건`}</span>
+        </header>
 
-      {error && <ErrorMessage message={error} />}
-      {monthLoading ? (
-        <div className="panel handover-empty" role="status">핸드오버를 불러오고 있습니다…</div>
-      ) : visibleHandovers.length === 0 ? (
-        <div className="panel handover-empty">
-          <Icon name="layers" size={30} />
-          <strong>조건에 맞는 핸드오버가 없습니다.</strong>
-        </div>
-      ) : (
-        <div className="handover-list-scroll">
-          <table className="handover-list-table" aria-labelledby="handover-list-title">
-            <thead>
-              <tr>{LIST_COLUMNS.map(([column, label]) => {
+        {error && <ErrorMessage message={error} />}
+        {monthLoading ? (
+          <div className="panel handover-empty" role="status">핸드오버를 불러오고 있습니다…</div>
+        ) : visibleHandovers.length === 0 ? (
+          <div className="panel handover-empty">
+            <Icon name="layers" size={30} />
+            <strong>조건에 맞는 핸드오버가 없습니다.</strong>
+          </div>
+        ) : (
+          <>
+            <div className="handover-sort-controls" role="group" aria-label="핸드오버 목록 정렬">
+              <span>정렬</span>
+              {SORT_FIELDS.map(([column, label]) => {
                 const direction = sort?.column === column ? sort.direction : undefined;
+                const directionLabel = direction === "ascending" ? "오름차순" : "내림차순";
                 return (
-                  <th key={column} scope="col" aria-sort={direction}>
-                    <button type="button" className="handover-column-sort" onClick={() => sortBy(column)}
-                      title={`${label} ${direction === "ascending" ? "내림차순" : "오름차순"} 정렬`}>
-                      {label}
-                      {direction ? <span aria-hidden="true">{direction === "ascending" ? "↑" : "↓"}</span> : <Icon name="sort" size={12} />}
-                    </button>
-                  </th>
+                  <button
+                    key={column}
+                    type="button"
+                    className="handover-sort-button"
+                    aria-pressed={direction !== undefined}
+                    aria-label={direction ? `${label} 정렬, ${directionLabel}` : `${label} 정렬`}
+                    onClick={() => sortBy(column)}
+                  >
+                    {label}
+                    {direction ? <span aria-hidden="true">{direction === "ascending" ? "↑" : "↓"}</span> : <Icon name="sort" size={12} />}
+                  </button>
                 );
-              })}</tr>
-            </thead>
-            <tbody>
+              })}
+            </div>
+            <ul className="handover-list-cards" role="list">
               {visibleHandovers.map((row) => {
                 const expanded = expandedId === row.id;
+                const titleId = `handover-title-${row.id}`;
+                const markerId = `handover-priority-${row.id}`;
+                const metaId = `handover-meta-${row.id}`;
                 const bodyId = `handover-body-${row.id}`;
+
                 return (
-                  <Fragment key={row.id}>
-                    <tr className={`handover-summary-row priority-${row.priority}${expanded ? " is-expanded" : ""}`}>
-                      <td className="handover-row-region">{row.region}</td>
-                      <th scope="row">
-                        <button
-                          type="button"
-                          className="handover-row-toggle"
-                          aria-expanded={expanded}
-                          aria-controls={bodyId}
-                          onClick={() => { setExpandedId(expanded ? null : row.id); setConfirmDelete(null); }}
-                        >
-                          <span>{row.title}</span>
-                          <Icon name="chevron" size={14} />
-                        </button>
-                      </th>
-                      <td>{row.category_label}</td>
-                      <td>{row.priority_label}</td>
-                      <td className={`handover-row-status ${row.status}`}>{row.status_label}</td>
-                      <td>{row.author_name}</td>
-                      <td className="handover-row-date"><time dateTime={row.handover_date}>{row.handover_date}</time></td>
-                    </tr>
-                    <tr className="handover-detail-row" id={bodyId} hidden={!expanded}>
-                      <td colSpan={LIST_COLUMNS.length}>
-                        {expanded && (
-                          <div className="handover-card-body">
-                            <div className="handover-body-tools">
+                  <li className={`handover-card priority-${row.priority}`} key={row.id}>
+                    <h3 className="handover-card-heading">
+                      <button
+                        type="button"
+                        className="handover-card-toggle"
+                        aria-labelledby={titleId}
+                        aria-describedby={`${markerId} ${metaId}`}
+                        aria-expanded={expanded}
+                        aria-controls={bodyId}
+                        onClick={() => { setExpandedId(expanded ? null : row.id); setConfirmDelete(null); }}
+                      >
+                        <span className="handover-card-marker" id={markerId}>
+                          <Icon name={row.priority === "high" ? "flag" : "layers"} size={21} />
+                          {row.priority_label}
+                        </span>
+                        <span className="handover-card-summary">
+                          <strong id={titleId}>{row.title}</strong>
+                          <span className="handover-card-meta" id={metaId}>
+                            <span>{row.region}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{row.status_label}</span>
+                            <span aria-hidden="true">·</span>
+                            <time dateTime={row.handover_date}>{row.handover_date}</time>
+                          </span>
+                        </span>
+                        <Icon name="chevron" size={21} className="handover-card-chevron" />
+                      </button>
+                    </h3>
+                    <div className="handover-card-detail" id={bodyId} role="region" aria-labelledby={titleId} hidden={!expanded}>
+                      {expanded && (
+                        <div className="handover-card-body">
+                          <dl className="handover-card-details-meta">
+                            <dt lang="en">Region</dt>
+                            <dd>{row.region}</dd>
+                            <dt lang="en">Category</dt>
+                            <dd lang="en">{CATEGORY_LABELS_EN[row.category]}</dd>
+                            <dt lang="en">Creator</dt>
+                            <dd>{row.author_name}</dd>
+                            <dt lang="en">Status</dt>
+                            <dd lang="en">{STATUS_LABELS_EN[row.status]}</dd>
+                          </dl>
+                          <HandoverBody row={row} />
+                          <footer className="handover-card-footer">
+                            <div>
+                              <time dateTime={row.created_at}>등록 {dateTime(row.created_at)} KST</time>
+                              <time dateTime={row.updated_at}>최근 수정 {dateTime(row.updated_at)} KST</time>
+                            </div>
+                            <div className="handover-card-actions">
                               <button type="button" className="btn handover-large-button" onClick={() => setLargeViewId(row.id)}>
                                 <Icon name="eye" size={15} /> 크게 보기
                               </button>
+                              {row.can_edit && <button className="btn" onClick={() => openEdit(row)}>수정</button>}
+                              {row.can_delete && <button className="btn btn-danger" onClick={() => setConfirmDelete(row.id)}>삭제</button>}
                             </div>
-                            <HandoverBody row={row} />
-                            <footer className="handover-card-footer">
+                          </footer>
+                          {confirmDelete === row.id && (
+                            <div className="handover-delete-confirm" role="alert">
+                              <div><strong>이 핸드오버를 삭제할까요?</strong><span>본문 이미지도 함께 삭제됩니다.</span></div>
                               <div>
-                                <time dateTime={row.created_at}>등록 {dateTime(row.created_at)} KST</time>
-                                <time dateTime={row.updated_at}>최근 수정 {dateTime(row.updated_at)} KST</time>
+                                <button className="btn" disabled={deleting === row.id} onClick={() => setConfirmDelete(null)}>취소</button>
+                                <button className="btn btn-danger" disabled={deleting === row.id} onClick={() => void remove(row)}>
+                                  {deleting === row.id ? "삭제 중…" : "삭제"}
+                                </button>
                               </div>
-                              <div className="handover-card-actions">
-                                {row.can_edit && <button className="btn" onClick={() => openEdit(row)}>수정</button>}
-                                {row.can_delete && <button className="btn btn-danger" onClick={() => setConfirmDelete(row.id)}>삭제</button>}
-                              </div>
-                            </footer>
-                            {confirmDelete === row.id && (
-                              <div className="handover-delete-confirm" role="alert">
-                                <div><strong>이 핸드오버를 삭제할까요?</strong><span>본문 이미지도 함께 삭제됩니다.</span></div>
-                                <div>
-                                  <button className="btn" disabled={deleting === row.id} onClick={() => setConfirmDelete(null)}>취소</button>
-                                  <button className="btn btn-danger" disabled={deleting === row.id} onClick={() => void remove(row)}>
-                                    {deleting === row.id ? "삭제 중…" : "삭제"}
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  </Fragment>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </li>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </ul>
+          </>
+        )}
+      </section>
 
       {largeView && (
         <Modal title={largeView.title} className="handover-modal handover-reading-modal" onClose={() => setLargeViewId(null)}>

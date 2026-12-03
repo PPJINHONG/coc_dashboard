@@ -84,10 +84,6 @@ export default function MonthlyNoticeBoard({
 
       <aside className="regional-notice-preview-pane">
         <header>
-          <div>
-            {active && <span className={`is-${active.country_code.toLowerCase()}`}>{active.country_code}</span>}
-            <small>{active ? active.region_name : "NO NOTICE"}</small>
-          </div>
           <h2>작업 공지 상세 프리뷰</h2>
         </header>
         {active ? (

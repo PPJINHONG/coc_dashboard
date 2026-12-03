@@ -60,6 +60,7 @@ def test_trend_company_filter_uses_dynamic_company_column():
     assert result.status_code == 200
     assert result.data["companies"] == ["다른 회사", "솔로몬텍"]
     assert result.data["months"][-1]["headcount"] == 1
+    assert result.data["months"][1]["movement_names"]["KR"] == {"gains": ["A"], "losses": []}
 
 
 @pytest.mark.django_db
@@ -127,7 +128,9 @@ def test_simultaneous_regional_entry_and_exit_are_both_reported():
     june, july = api.get(ROOT + "trend/", {"month": "2024-07"}).data["months"][-2:]
     assert june["regions"]["KR"]["change"] == 0
     assert june["movements"]["KR"] == {"gains": 1, "losses": 1}
+    assert june["movement_names"]["KR"] == {"gains": ["B"], "losses": ["A"]}
     assert july["movements"]["KR"] == {"gains": 0, "losses": 0}
+    assert july["movement_names"]["KR"] == {"gains": [], "losses": []}
 
 
 @pytest.mark.django_db
@@ -157,6 +160,8 @@ def test_current_headcounts_use_each_regions_today_independently_of_selected_mon
         assert response.data["current_headcounts"] == {"KR": 1, "EU": 0, "NA": 1}
     december = api.get(ROOT + "trend/", {"month": "2026-12"}).data
     assert december["months"][-1]["regions"]["NA"]["headcount"] is None
+    assert december["months"][-1]["movement_names"]["NA"] is None
+    assert december["months"][-2]["movement_names"]["NA"] == {"gains": ["현재 북미"], "losses": ["종료"]}
 
 
 @pytest.mark.django_db

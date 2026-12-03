@@ -10,7 +10,7 @@ const feature: FeatureDefinition = {
   order: 90,
   allowedRoles: ["admin"],
   management: true,
-  homeCard: { logo: homeLogo, tone: "navy" },
+  homeCard: { logo: homeLogo, tone: "teal" },
   description: "회원 정보와 역할, 관리 권역 및 계정 상태를 관리하세요.",
   Page: MembersPage,
 };

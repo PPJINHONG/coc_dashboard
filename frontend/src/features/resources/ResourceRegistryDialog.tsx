@@ -46,7 +46,7 @@ export default function ResourceRegistryDialog({ kind, codes, entries, onClose, 
   }
 
   return (
-    <Modal title={`${label} 관리`} onClose={() => { if (!busy) onClose(); }}>
+    <Modal title={`${label} 관리`} className="resource-registry-dialog" onClose={() => { if (!busy) onClose(); }}>
       <div className="resource-registry-toolbar">
         <button type="button" className="btn btn-primary" disabled={busy || (kind === "region" && !codes.length)}
           onClick={() => open()}>{label} 추가</button>
@@ -77,7 +77,7 @@ export default function ResourceRegistryDialog({ kind, codes, entries, onClose, 
         </label>
         {kind === "region" && <label>
           리전 코드
-          <select value={code} disabled={busy} required onChange={event => setCode(event.target.value)}>
+          <select className="select-picker" value={code} disabled={busy} required onChange={event => setCode(event.target.value)}>
             {draft.code && !codes.includes(draft.code) &&
               <option value={draft.code} disabled>{draft.code} (기존)</option>}
             {codes.map(option => <option key={option}>{option}</option>)}

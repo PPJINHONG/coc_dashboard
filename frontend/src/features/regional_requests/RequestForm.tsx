@@ -117,7 +117,7 @@ export default function RequestForm({
           <div className="regional-request-form-grid regional-request-basic-grid">
             <label>
               <span>요청권역</span>
-              <select value={values.region} onChange={(event) => changeRequestRegion(event.target.value as AssigneeRegion)} required>
+              <select className="select-picker" value={values.region} onChange={(event) => changeRequestRegion(event.target.value as AssigneeRegion)} required>
                 <option value="KR">KR</option>
                 <option value="NA">NA</option>
                 <option value="EU">EU</option>
@@ -142,7 +142,7 @@ export default function RequestForm({
           <div className="regional-request-form-grid regional-request-assignment-grid">
             <label>
               <span>상태</span>
-              <select value={values.status} onChange={(event) => change("status", event.target.value as RequestStatus)}>
+              <select className="select-picker" value={values.status} onChange={(event) => change("status", event.target.value as RequestStatus)}>
                 <option value="open">Open</option>
                 <option value="in_progress">In Progress</option>
                 <option value="completed">Completed</option>

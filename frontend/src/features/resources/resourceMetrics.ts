@@ -1,4 +1,4 @@
-import type { Bootstrap, DataRow } from "../../shared/api/operations";
+import type { Bootstrap, DataRow, Region } from "../../shared/api/operations";
 
 export const metrics = [
   { key: "host_count", label: "Host", unit: "대" },
@@ -15,6 +15,19 @@ export const areaCode = (country?: string) => country === "CN" ? "KR" : country 
 export const mainAreas = ["KR", "NA", "EU"];
 export function areaOrder(codes: string[]) {
   return [...new Set([...mainAreas, ...codes])];
+}
+
+export function groupResourcesByArea(rows: DataRow[], regions: Region[]) {
+  const countries = new Map(regions.map(region => [region.id, region.country_code]));
+  const groups = new Map<string, DataRow[]>();
+  for (const row of rows) {
+    const country = row.region == null ? undefined : countries.get(row.region);
+    const area = areaCode(country);
+    const group = groups.get(area);
+    if (group) group.push(row);
+    else groups.set(area, [row]);
+  }
+  return groups;
 }
 
 export function measure(rows: DataRow[], key: Quantity): Amount {

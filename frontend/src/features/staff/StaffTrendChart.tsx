@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import Panel from "../../shared/components/Panel";
 import { REGIONS } from "./fields";
 import type { StaffRegion, TrendMonth } from "./api";
@@ -76,6 +76,41 @@ function YearlyChange({ months, region }: { months: TrendMonth[]; region: StaffR
   </li>;
 }
 
+function StaffMovementCell({ row, region }: { row: TrendMonth; region: StaffRegion }) {
+  const id = useId();
+  const movement = row.movements[region];
+  const names = row.movement_names?.[region];
+  const monthLabel = `${formatMonth(row.month)} · ${region}`;
+  const description = movement ? `증가 ${movement.gains}명, 감소 ${movement.losses}명` : "미집계";
+
+  if (!movement || (!movement.gains && !movement.losses)) {
+    return <td title={`${monthLabel} · ${description}`} aria-label={description}>
+      <span className="staff-movement-tile" aria-hidden="true">{movement ? <i /> : "—"}</span>
+    </td>;
+  }
+
+  return <td>
+    <button
+      type="button"
+      className="staff-movement-tile staff-movement-gain"
+      aria-label={`${monthLabel} · ${description}`}
+      title={`${monthLabel} · ${description}`}
+      popoverTarget={id}
+    >
+      {movement.gains > 0 && <b>+{number.format(movement.gains)}</b>}
+      {movement.gains > 0 && movement.losses > 0 && " / "}
+      {movement.losses > 0 && <b>−{number.format(movement.losses)}</b>}
+    </button>
+    <div id={id} className="staff-movement-popover" popover="auto" role="region" aria-labelledby={`${id}-month`}>
+      <strong id={`${id}-month`}>{monthLabel}</strong>
+      {names ? <ul>
+        {names.gains.map((name, index) => <li key={`gain-${index}`}><span className="staff-movement-plus">+</span> {name}</li>)}
+        {names.losses.map((name, index) => <li key={`loss-${index}`}><span className="staff-movement-minus">−</span> {name}</li>)}
+      </ul> : <p>인원 이름을 불러올 수 없습니다.</p>}
+    </div>
+  </td>;
+}
+
 export function StaffMovementChart({ months, filter, year, action, status }: {
   months: TrendMonth[]; filter: StaffRegion | ""; year: number; action: ReactNode; status?: ReactNode;
 }) {
@@ -92,20 +127,7 @@ export function StaffMovementChart({ months, filter, year, action, status }: {
           <tbody>{shown.map((region) => (
             <tr key={region} className={`staff-country-${region.toLowerCase()}`}>
               <th scope="row"><RegionLabel region={region} /></th>
-              {months.map(({ month, movements }) => {
-                const movement = movements[region];
-                const changed = movement && (movement.gains > 0 || movement.losses > 0);
-                const description = movement ? `증가 ${movement.gains}명, 감소 ${movement.losses}명` : "미집계";
-                return <td key={month} title={`${formatMonth(month)} · ${region} · ${description}`} aria-label={description}>
-                  <span className={`staff-movement-tile${changed ? " staff-movement-gain" : ""}`} aria-hidden="true">
-                    {changed ? <>
-                      {movement.gains > 0 && <b>+{number.format(movement.gains)}</b>}
-                      {movement.gains > 0 && movement.losses > 0 && " / "}
-                      {movement.losses > 0 && <b>−{number.format(movement.losses)}</b>}
-                    </> : movement ? <i /> : "—"}
-                  </span>
-                </td>;
-              })}
+              {months.map(row => <StaffMovementCell key={row.month} row={row} region={region} />)}
             </tr>
           ))}</tbody>
         </table>

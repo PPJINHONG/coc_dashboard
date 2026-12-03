@@ -7,6 +7,7 @@ import type { Field } from "../../shared/fields";
 import type { SectionConfig } from "../../shared/sections/types";
 import { resourceFields } from "./fields";
 import ResourceComparison from "./ResourceComparison";
+import ResourceTopology from "./ResourceTopology";
 import { resourceReport } from "./report";
 import ResourcesPage from "./ResourcesPage";
 
@@ -55,7 +56,17 @@ const section: SectionConfig = {
   ),
 };
 
-function ResourceOverview({
+function ResourceOverview({ data, snapshot }: FeaturePageProps) {
+  return <ResourceTopology
+    key={snapshot.month}
+    rows={sectionRows(snapshot, "resources")}
+    data={data}
+    month={snapshot.month}
+    revision={snapshot.revision}
+  />;
+}
+
+function ResourceInventory({
   data,
   snapshot,
   loading,
@@ -92,7 +103,8 @@ const feature: FeatureDefinition = {
   description: "리전·서비스별 Host, VM, Storage 현황을 확인하세요.",
   homeCount: (snapshot) => `${sectionRows(snapshot, "resources").length}개 자원`,
   subpages: [
-    { id: "", label: "자원 현황", Page: ResourceOverview },
+    { id: "", label: "권역별 자원 구성도", Page: ResourceOverview },
+    { id: "inventory", label: "자원 목록표", Page: ResourceInventory },
     { id: "comparison", label: "자원 증감 추이", Page: ResourceComparison },
   ],
   Page: ResourceOverview,
