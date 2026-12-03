@@ -13,6 +13,7 @@ const empty: Fields = { total: "", completed: "", human_error_count: "", notes: 
 const noteLabels = { notes: "비고", human_error_notes: "휴먼에러 비고" } as const;
 const noteLineLength = 26;
 const noteLimit = "PDF 기준 최대 2줄 · 한 줄 26자, 최대 52자";
+const categoryTabs: Record<Category, string> = { ticket: "티켓", change: "변경요청", incident: "장애" };
 
 function fitsReportNote(value: string) {
   return value.trim().split(/\r\n?|\n/).reduce((lines, line) =>
@@ -20,6 +21,7 @@ function fitsReportNote(value: string) {
 }
 
 function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: FeaturePageProps) {
+  const [mobileCategory, setMobileCategory] = useState<Category>("ticket");
   const original: Draft = {};
   for (const row of sectionRows(snapshot, "work_results")) {
     original[`${row.category}-${row.country_code}`] = {
@@ -87,6 +89,13 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
   }
   return <form className="report-sections work-results" onSubmit={save}>
     <header className="section-head"><h1>수행내역현황</h1></header>
+    <nav className="work-results-category-tabs" aria-label="수행내역 구분">
+      {(Object.keys(categories) as Category[]).map(category => (
+        <button type="button" key={category} aria-pressed={(activeCategory ?? mobileCategory) === category}
+          disabled={Boolean(activeCategory && activeCategory !== category)}
+          onClick={() => setMobileCategory(category)}>{categoryTabs[category]}</button>
+      ))}
+    </nav>
     {!activeCategory && <ErrorMessage message={error} />}
     {(Object.keys(categories) as Category[]).map(category => {
       const counts = countFields(category);
@@ -106,27 +115,29 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
         <button type="button" className="btn btn-sm" disabled={saving} onClick={close}>취소</button>
         <button className="btn btn-sm btn-primary" type="submit" disabled={saving || invalidDraft || !Object.keys(draft).length}>{saving ? "저장 중…" : "저장"}</button>
       </div> : <button type="button" className="btn btn-sm" aria-label={categories[category] + " 편집"}
-        disabled={activeCategory !== null || saving}
-        onClick={() => { setError(""); setActiveCategory(category); }}>편집</button>);
-      return <Panel key={category} title={categories[category]} action={actions}>
+        disabled={Boolean(activeCategory) || saving}
+        onClick={() => { setError(""); setMobileCategory(category); setActiveCategory(category); }}>편집</button>);
+      return <div key={category} className="work-results-category" data-category={category} data-mobile-active={(activeCategory ?? mobileCategory) === category}>
+      <Panel title={categories[category]} action={actions}>
       {editing && <ErrorMessage message={error} />}
-      <div className="report-table-scroll"><table className="report-table" aria-label={categories[category]}>
+      <div className="report-table-scroll" role="region" aria-label={categories[category]} tabIndex={0}>
+      <table className={`report-table${editing ? " work-results-editing" : ""}`} aria-label={categories[category]}>
         <thead><tr><th scope="col">리전</th>{[...counts.map(field => countLabels[field]), "미완료 건수", "완료율"].map(title => <th scope="col" className="numeric" key={title}>{title}</th>)}</tr></thead>
         {rows.map(({ region, key, fields, progress }) => {
           const filled = Object.values(fields).some(Boolean);
           const title = categories[category] + " " + region;
           return <tbody key={region}>
             <tr><th scope="rowgroup" rowSpan={2}>{region}</th>
-              {counts.map(field => <td className="numeric" key={field}>
-                {editing ? <input type="number" className="input" min="0" step="1"
+              {counts.map(field => <td className="numeric" data-label={countLabels[field]} key={field}>
+                {editing ? <input type="number" inputMode="numeric" className="input" min="0" step="1"
                   max={field !== "total" && fields.total !== "" ? Number(fields.total) : 2147483647}
                   aria-label={title + " " + countLabels[field]}
                   value={fields[field]} required={filled && field !== "human_error_count"} disabled={saving}
                   onChange={e => change(key, { ...fields, [field]: e.target.value })} /> :
                   formatCount(countValue(fields[field]))}
               </td>)}
-              <td className="numeric">{formatCount(progress ? progress.total - progress.completed : null)}</td>
-              <td className="numeric">{progress ? rate(progress.total, progress.completed) : "—"}</td>
+              <td className="numeric" data-label="미완료 건수">{formatCount(progress ? progress.total - progress.completed : null)}</td>
+              <td className="numeric" data-label="완료율">{progress ? rate(progress.total, progress.completed) : "—"}</td>
             </tr>
             <tr><td colSpan={counts.length + 2} className="work-results-note">
               {noteFields.map(field => {
@@ -150,12 +161,12 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
         })}
         <tfoot><tr>
           <th scope="row">합계</th>
-          {counts.map(field => <td key={field} className="numeric">{formatCount(sumCounts(rows.map(row => countValue(row.fields[field]))))}</td>)}
-          <td className="numeric">{formatCount(progressTotal !== null && progressCompleted !== null ? progressTotal - progressCompleted : null)}</td>
-          <td className="numeric">{progressTotal !== null && progressCompleted !== null ? rate(progressTotal, progressCompleted) : "—"}</td>
+          {counts.map(field => <td key={field} className="numeric" data-label={countLabels[field]}>{formatCount(sumCounts(rows.map(row => countValue(row.fields[field]))))}</td>)}
+          <td className="numeric" data-label="미완료 건수">{formatCount(progressTotal !== null && progressCompleted !== null ? progressTotal - progressCompleted : null)}</td>
+          <td className="numeric" data-label="완료율">{progressTotal !== null && progressCompleted !== null ? rate(progressTotal, progressCompleted) : "—"}</td>
         </tr></tfoot>
       </table></div>
-    </Panel>;
+    </Panel></div>;
     })}
   </form>;
 }

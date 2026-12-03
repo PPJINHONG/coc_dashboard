@@ -542,3 +542,107 @@ button.staff-movement-gain:hover, button.staff-movement-gain:has(+ :popover-open
 .staff-year-bar span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 5px; font-size: 10px; font-variant-numeric: tabular-nums; }
 .staff-year-month strong { display: block; padding-top: 12px; text-align: center; font-size: 12px; font-weight: 500; }
 .staff-annual-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+
+@media screen and (max-width: 800px) {
+  .staff-trend-summary { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px; }
+  .staff-trend-donut { max-width: 186px; }
+  .staff-movement-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .staff-year-legend { flex-wrap: wrap; justify-content: flex-start; gap: 8px 14px; }
+}
+@media screen and (max-width: 600px) {
+  .staff-trend-summary, .staff-movement-layout, .staff-year-content { padding: 12px; }
+  .staff-trend-shares th, .staff-trend-shares td { padding-inline: 4px; white-space: normal; }
+  .staff-column-picker > div { width: 100%; }
+  .staff-person-fields :is(input, select) { min-height: 42px; }
+}
+
+.staff-mobile-directory { display: none; }
+
+@media screen and (max-width: 680px) {
+  .mobile-workspace .staff-mobile-directory + .staff-table-scroll { display: none; }
+  .staff-mobile-directory {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #f8faf9;
+  }
+  .staff-mobile-person {
+    border: 1px solid var(--mobile-line);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .staff-mobile-person > summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 56px;
+    padding: 9px 10px;
+    color: var(--mobile-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .staff-mobile-person > summary::-webkit-details-marker { display: none; }
+  .staff-mobile-person > summary strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .staff-mobile-person[open] > summary > svg { rotate: 90deg; }
+  .staff-mobile-avatar {
+    display: grid;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 11px;
+    color: var(--staff-color, var(--accent));
+    background: var(--staff-tint, var(--mobile-soft));
+    font-weight: 740;
+  }
+  .staff-mobile-person :is(dl, p) { margin: 0 10px 10px; }
+  .staff-mobile-person dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .staff-mobile-person dl > div { padding: 6px 8px; border-radius: 8px; background: var(--mobile-bg); }
+  .staff-mobile-person dt, .staff-mobile-person p { color: var(--mobile-muted); font-size: 12px; }
+  .staff-mobile-person dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+  .staff-mobile-person > .btn { margin: 0 10px 10px; }
+  .mobile-workspace .staff-overview > .section-head .actions { display: flex; gap: 6px; }
+  .mobile-workspace .staff-role-legend { padding: 10px 12px; }
+  .mobile-workspace .staff-legend-country { border-radius: 9px; min-height: 36px; }
+  .mobile-workspace .staff-trend-donut { max-width: 148px; }
+  .mobile-workspace .staff-trend-summary { gap: 10px; }
+  .mobile-workspace .staff-trend-donut-total strong { font-size: 28px; }
+}
+
+@media screen and (max-width: 680px) {
+  .mobile-workspace .staff-regions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: min(86%, 292px);
+    gap: 8px;
+    padding: 0 0 7px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+  }
+  .mobile-workspace .staff-region { padding: 12px; border-radius: 12px; box-shadow: none; scroll-snap-align: start; }
+  .mobile-workspace .staff-region-select strong { margin-top: 3px; }
+  .mobile-workspace .staff-region dl { margin-block: 8px; }
+}
+
+@media screen and (max-width: 800px) {
+  .mobile-workspace .staff-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  .mobile-workspace .staff-toolbar .staff-search { min-height: 44px; border-radius: 10px; }
+  .mobile-workspace .staff-toolbar .btn:not(:disabled) {
+    min-height: 44px;
+    border-color: var(--mobile-line);
+    background: #fff;
+    color: var(--accent);
+    box-shadow: none;
+  }
+  .mobile-workspace .staff-toolbar :is(.btn:hover:not(:disabled), .staff-column-picker[open] > summary) {
+    background: var(--mobile-soft);
+    color: var(--accent);
+  }
+}

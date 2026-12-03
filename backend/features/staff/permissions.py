@@ -15,9 +15,5 @@ def can_manage_person(user, person):
     return is_admin(user)
 
 
-def can_edit_person(user, person):
-    return can_manage_person(user, person) or owns_profile(user, person)
-
-
-def owns_profile(user, person):
-    return bool(can_write(user) and user.is_active and person.account_id == user.pk)
+def can_edit_person(user):
+    return can_write(user)

@@ -13,6 +13,9 @@
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+@media screen and (max-width: 1020px) {
+  .report-main:has(.ops-publication) { overflow-x: auto; }
+}
 .ops-publication :is(h1,h2,h3,h4,p,dl,dd,ol,figure) { margin: 0; }
 .ops-publication :is(h1,h2,h3,h4) { line-height: 1.2; color: inherit; letter-spacing: -.035em; }
 .publication-toolbar {

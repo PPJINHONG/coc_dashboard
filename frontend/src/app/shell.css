@@ -460,74 +460,9 @@
     gap: 6px;
   }
 }
-@media (max-width: 800px) {
-  .sidebar {
-    width: 68px;
-    flex-basis: 68px;
-    align-items: center;
-    padding-inline: 8px;
-  }
-  .sidebar-brand {
-    padding-inline: 0;
-  }
-  .sidebar-title,
-  .sidebar-admin-toggle span,
-  .sidebar-admin-toggle svg:last-child,
-  .nav-item > span,
-  .nav-item > small,
-  .nav-item > svg:last-child:not(:first-child),
-  .sidebar-user > div {
-    display: none;
-  }
-  .nav-item {
-    width: 43px;
-    justify-content: center;
-    padding: 11px;
-  }
-  .sidebar-nav {
-    margin-top: 10px;
-  }
-  .sidebar-foot {
-    padding-inline: 0;
-  }
-  .sidebar-user { flex-direction: column; gap: 4px; }
-  .page-heading h1 {
-    font-size: 24px;
-  }
-}
-@media (max-width: 600px) {
-  .report-main {
-    padding: 25px 16px 18px;
-  }
-  .topbar {
-    padding-inline: 12px;
-    height: 57px;
-    gap: 8px;
-  }
-  .breadcrumbs button,
-  .breadcrumbs strong:not([aria-current="page"]),
-  .breadcrumbs > svg,
-  .topbar-divider,
-  .topbar-actions > .btn:not(.btn-primary) {
-    display: none;
-  }
-  .topbar-leading {
-    gap: 5px;
-  }
-  .topbar-actions .btn {
-    font-size: 10px;
-    padding: 6px 8px;
-  }
-  .topbar-actions .btn svg,
-  .month-picker .icon-button {
-    display: none;
-  }
-  .month-picker select {
-    min-width: 96px;
-  }
-}
 @media print {
   .sidebar,
+  .sidebar-drawer,
   .topbar,
   .page-heading > button {
     display: none !important;

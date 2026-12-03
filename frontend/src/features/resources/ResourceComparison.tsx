@@ -38,6 +38,11 @@ export default function ResourceComparison({ data, snapshot }: FeaturePageProps)
     {error ? <p role="alert" className="resource-comparison-message">{error} <button className="btn btn-sm" onClick={() => { if (current.error) current.retry(); if (earlier.error) earlier.retry(); }}>다시 시도</button></p>
       : !current.months || (earlierMonth && !earlier.months) ? <p role="status" className="resource-comparison-message">자원 추이를 불러오는 중입니다.</p>
       : <>
+        <label className="resource-mobile-metric">비교 지표
+          <select value={metric} onChange={event => setMetric(event.target.value as Quantity)}>
+            {trendMetrics.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
+          </select>
+        </label>
         <div className="resource-compare-metrics" role="group" aria-label="비교 지표">{trendMetrics.map(({key, label, unit}) => {
           const current = measure(last.rows, key);
           const change = difference(current, measure(baseline.rows, key));

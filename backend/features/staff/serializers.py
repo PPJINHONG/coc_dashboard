@@ -13,7 +13,7 @@ from core.roles import is_admin, user_role, staff_edit_countries
 
 
 EDIT_FIELDS = ['country_code', 'job_title', 'account', *DATE_LABELS, 'custom_values']
-SELF_FIELDS = {'staff_name', 'custom_values'}
+USER_EDIT_FIELDS = {'staff_name', 'country_code', 'custom_values', *DATE_LABELS}
 TIMEZONES = {'KR': 'Asia/Seoul', 'NA': 'America/Los_Angeles', 'EU': 'Europe/Berlin'}
 DOMAINS = {'KR': '내수', 'NA': '북미', 'EU': '유럽'}
 
@@ -148,7 +148,9 @@ class StaffSerializer(RowSerializer):
 
     def get_can_edit(self, obj):
         request = self.context.get('request')
-        return bool(request and can_edit_person(request.user, obj))
+        if '_can_edit_staff' not in self.context:
+            self.context['_can_edit_staff'] = bool(request and can_edit_person(request.user))
+        return self.context['_can_edit_staff']
 
 
 class StaffEditSerializer(RowSerializer):

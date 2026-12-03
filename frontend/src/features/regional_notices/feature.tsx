@@ -23,8 +23,8 @@ const feature: FeatureDefinition = {
   description: "월간 타임라인에서 리전별 예정 작업과 오늘 공지를 확인하세요.",
   homeCount: (snapshot) => `${Number(snapshot.totals.regional_notices ?? 0)}개 공지`,
   subpages: [
-    { id: "", label: "리전별 전체", Page: RegionalTimeline },
-    { id: "today", label: "오늘 작업공지", Page: RegionalToday },
+    { id: "", label: "리전별 전체", mobileLabel: "월간 일정", Page: RegionalTimeline },
+    { id: "today", label: "오늘 작업공지", mobileLabel: "오늘 공지", Page: RegionalToday },
   ],
   Page: RegionalTimeline,
 };

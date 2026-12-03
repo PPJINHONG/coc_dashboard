@@ -127,3 +127,97 @@
 .work-results .work-results-note textarea { width: 100%; height: auto; resize: vertical; line-height: 1.65; }
 .work-results-note-limit { display: block; font-size: 12px; }
 .work-results .work-results-note-limit[data-invalid="true"] { color: var(--work-results-error); }
+
+@media screen and (max-width: 680px) {
+  .work-results .report-panel:has(.work-results-editing) { overflow: visible; }
+  .work-results .report-panel:has(.work-results-editing) > .report-panel-head {
+    position: sticky;
+    top: var(--mobile-header-height, 58px);
+    z-index: 2;
+  }
+  .work-results .report-table { display: block; min-width: 0; }
+  .work-results .report-table thead { display: none; }
+  .work-results .report-table :is(tbody, tfoot) { display: block; }
+  .work-results .report-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .work-results .report-table :is(th, td) {
+    position: static;
+    height: auto;
+    width: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  .work-results .report-table :is(th, .work-results-note) { grid-column: 1 / -1; }
+  .work-results .report-table .numeric::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .work-results .report-table tfoot { background: var(--grid-head); }
+  .work-results .report-table .input { min-height: 40px; font-size: 16px; }
+  .work-results .report-table .work-results-note .work-results-noteline { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+
+@media screen and (max-width: 800px) {
+  .mobile-workspace .work-results .report-panel-head .btn {
+    border-color: var(--mobile-line);
+    background: #fff;
+    color: var(--accent);
+  }
+  .mobile-workspace .work-results .report-panel-head .btn-primary:not(:disabled) { background: var(--accent); color: #fff; }
+  .mobile-workspace .work-results .report-panel-head .btn:disabled { background: var(--mobile-bg); color: var(--mobile-muted); }
+  .mobile-workspace .work-results .report-panel-head .btn:focus-visible { outline-color: var(--accent); }
+  .mobile-workspace .work-results .report-table tbody:hover { background: #fff; }
+  .mobile-workspace .work-results .report-table tfoot { background: var(--mobile-soft); }
+}
+
+.work-results-category-tabs { display: none; }
+
+@media screen and (max-width: 680px) {
+  .work-results { gap: 12px; }
+  .work-results-category-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--mobile-line);
+    border-radius: 13px;
+    background: var(--mobile-soft);
+  }
+  .work-results-category-tabs button {
+    flex: 1;
+    min-height: 42px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--mobile-muted);
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .work-results-category-tabs button[aria-pressed="true"] { border-color: var(--mobile-line); background: #fff; color: var(--accent); }
+  .work-results-category-tabs button:hover:not(:disabled) { color: var(--accent); }
+  .work-results-category-tabs button:disabled { opacity: .55; }
+  .work-results-category[data-mobile-active="false"] { display: none; }
+  .work-results-category[data-category="incident"] { --work-results-stat-columns: 5; }
+  .mobile-workspace .work-results .report-panel-head .btn { min-height: 40px; }
+  .mobile-workspace .work-results .report-table:not(.work-results-editing) tr {
+    grid-template-columns: repeat(var(--work-results-stat-columns, 4), minmax(0, 1fr));
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .mobile-workspace .work-results .report-table:not(.work-results-editing) .numeric { font-size: 16px; font-weight: 730; overflow-wrap: anywhere; }
+  .mobile-workspace .work-results .report-table:not(.work-results-editing) .numeric::before { font-size: 11px; margin-bottom: 1px; }
+  .mobile-workspace .work-results .report-table:not(.work-results-editing) .work-results-noteline { grid-template-columns: max-content minmax(0, 1fr); gap: 8px; }
+  .mobile-workspace .work-results .report-table tr:has(.work-results-note) { padding-top: 6px; }
+  .mobile-workspace .work-results .report-table tbody > tr:first-child { border: 0; }
+  .mobile-workspace .work-results .report-table tfoot :is(th, td) { background: transparent; border: 0; }
+}

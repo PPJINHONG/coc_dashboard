@@ -399,3 +399,39 @@
     word-break: break-all;
   }
 }
+
+@media screen and (max-width: 800px) {
+  .new-report-cover { min-height: 320px; }
+  .new-report-cover,
+  .new-report-operations,
+  .new-report-incidents { padding: 16px 12px; }
+  .new-report-cover-body { padding-top: 42px; }
+  .new-report-operations { grid-template-columns: minmax(0, 1fr); }
+  .new-report-operations-table { min-width: 570px; }
+  .new-report-incident-region,
+  .new-report-incident-list-split { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .new-report-incident-region, .new-report-incident-list { min-height: 0; }
+}
+
+@media screen and (max-width: 680px) {
+  .mobile-workspace .new-report-page { display: grid; gap: 14px; }
+  .mobile-workspace .new-report-page > * { margin: 0; }
+  .mobile-workspace .new-report-toolbar { grid-row: 2; }
+  .mobile-workspace .new-report-cover {
+    grid-row: 1;
+    gap: 16px;
+    min-height: 0;
+    padding: 15px;
+    border: 0;
+    border-radius: 18px;
+    background: linear-gradient(115deg, #205963, #114149);
+    color: #fff;
+  }
+  .mobile-workspace .new-report-cover-header { padding: 0; border: 0; text-align: left; }
+  .mobile-workspace .new-report-cover-header p { color: #def0f0; font-size: 12px; }
+  .mobile-workspace .new-report-cover-body { gap: 11px; padding: 0; }
+  .mobile-workspace .new-report-cover-body h1 { max-width: 22ch; font-size: 26px; color: #fff; }
+  .mobile-workspace .new-report-cover-edition { padding-top: 8px; border-color: #ffffff60; font-size: 14px; }
+  .mobile-workspace .new-report-page > :is(section, article:not(.new-report-cover)) { border-color: var(--mobile-line); border-radius: var(--mobile-radius); }
+  .mobile-workspace .new-report-operations-header h2 { font-size: 18px; }
+}

@@ -62,7 +62,6 @@ body {
   margin: 0;
 }
 body {
-  min-width: 360px;
   font-family: var(--font-sans);
   line-height: 1.55;
   background: var(--bg);

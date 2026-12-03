@@ -8,15 +8,18 @@ export default function FieldInput({
   onChange,
   label,
   selectClassName,
+  disabled,
 }: {
   field: Field;
   value: unknown;
   onChange: (value: unknown) => void;
   label: string;
   selectClassName?: string;
+  disabled?: boolean;
 }) {
   const props = {
     "aria-label": label,
+    disabled,
     value: value == null ? "" : String(value),
     onChange: (
       event: ChangeEvent<
@@ -55,6 +58,7 @@ export default function FieldInput({
     <input
       {...props}
       type={field.type === "number" ? "number" : "text"}
+      inputMode={field.type === "number" ? (field.step === "any" || Number(field.step ?? 1) % 1 ? "decimal" : "numeric") : undefined}
       min={field.type === "number" ? 0 : undefined}
       max={field.max}
       step={field.step ?? "1"}

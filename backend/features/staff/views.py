@@ -17,8 +17,8 @@ from reporting.services import bump, check_revision, lock_state, record_log
 from reporting.history import capture_history
 
 from .models import StaffAssignment, StaffResponsibility
-from .serializers import EDIT_FIELDS, SELF_FIELDS, StaffEditSerializer, StaffSerializer
-from .permissions import can_manage_person, can_edit_person, editor_level, title_level, owns_profile
+from .serializers import EDIT_FIELDS, USER_EDIT_FIELDS, StaffEditSerializer, StaffSerializer
+from .permissions import can_manage_person, can_edit_person, editor_level, title_level
 
 MAX_ROWS = 500
 
@@ -26,10 +26,13 @@ MAX_ROWS = 500
 def validate_permissions(user, values, person=None):
     managing = can_manage_person(user, person) if person else bool(staff_edit_countries(user))
     if not managing:
-        if not person or not owns_profile(user, person):
+        if not person or not can_edit_person(user):
             raise PermissionDenied('운영 인력 수정 권한이 없습니다.')
-        if set(values) - SELF_FIELDS - {'id'}:
-            raise PermissionDenied('본인은 일반 개인정보만 수정할 수 있습니다.')
+        if set(values) - USER_EDIT_FIELDS:
+            raise PermissionDenied('직책과 회원 계정 연결은 관리자만 변경할 수 있습니다.')
+        if (person.account_id and person.account_id != user.pk
+                and values.get('staff_name', person.staff.staff_name) != person.staff.staff_name):
+            raise PermissionDenied('다른 회원과 연결된 인력의 이름은 관리자만 변경할 수 있습니다.')
     else:
         if values.get('country_code', person.country_code if person else None) not in staff_edit_countries(user):
             raise PermissionDenied('관리 권역의 인력만 등록·수정할 수 있습니다.')
@@ -92,7 +95,7 @@ class StaffEditView(APIView):
         capture_history(request, 'staff')
         check_revision(state, request.data.get('revision'))
         person = StaffAssignment.objects.select_for_update().select_related('staff').filter(pk=pk).first() if pk else None
-        if pk and (not person or not can_edit_person(request.user, person)):
+        if pk is not None and (not person or not can_edit_person(request.user)):
             raise PermissionDenied('이 인력을 수정할 권한이 없습니다.')
         serializer = StaffEditSerializer(person, data=raw, partial=person is not None)
         serializer.is_valid(raise_exception=True)

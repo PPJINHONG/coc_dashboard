@@ -1121,3 +1121,75 @@
     box-shadow: none;
   }
 }
+
+@media screen and (max-width: 1350px) {
+  .regional-notice-page { min-width: 0; }
+  .regional-notice-timeline-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+  .regional-notice-timeline { min-width: 900px; }
+  .regional-notice-month-board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    height: auto;
+  }
+  .regional-notice-month-list-pane { border-right: 0; }
+  .regional-notice-month-list { max-height: 380px; }
+  .regional-notice-preview-pane { border-top: 1px solid var(--border); scroll-margin-top: 112px; }
+  .regional-notice-preview-pane > .regional-notice-scroll { overflow: visible; }
+}
+@media screen and (max-width: 680px) {
+  .regional-notice-heading { flex-direction: column; align-items: stretch; gap: 12px; }
+  .regional-notice-region-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .regional-notice-today-columns,
+  .regional-notice-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .regional-notice-today-country + .regional-notice-today-country { border-top: 1px solid var(--border); }
+  .regional-notice-timeline-panel > header { flex-wrap: wrap; gap: 8px; }
+  .regional-notice-timeline { grid-template-columns: 86px minmax(0, 1fr); }
+  .regional-notice-timeline :is(.regional-notice-axis-label, .regional-notice-lane-label) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .regional-notice-month-board-anchor { scroll-margin-top: 112px; }
+  .regional-notice-month-list-head,
+  .regional-notice-month-list-head > div,
+  .regional-notice-month-item-top,
+  .regional-notice-detail-actions { flex-wrap: wrap; }
+  .regional-notice-month-item-top { gap: 3px 8px; }
+  .regional-notice-month-item-top time { white-space: normal; }
+  .regional-notice-detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .regional-notice-delete-confirm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .regional-notice-delete-confirm > div { grid-column: 1 / -1; }
+  .regional-notice-form-grid :is(input, select) { min-height: 42px; }
+}
+
+@media screen and (max-width: 680px) {
+  .mobile-workspace .regional-notice-heading {
+    align-items: flex-start;
+    margin: 0 0 14px;
+  }
+  .mobile-workspace .regional-notice-heading p { font-size: 13px; }
+  .mobile-workspace .regional-notice-controls { padding: 7px; margin-bottom: 12px; border-color: var(--mobile-line); border-radius: var(--mobile-radius); box-shadow: none; }
+  .mobile-workspace .regional-notice-region-filter { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .mobile-workspace .regional-notice-region-filter button {
+    justify-content: center;
+    min-height: 48px;
+    padding: 5px 2px;
+    gap: 3px;
+    border-color: transparent;
+    border-radius: 9px;
+  }
+  .mobile-workspace .regional-notice-region-filter button > span { flex: none; font-size: 12px; }
+  .mobile-workspace .regional-notice-region-filter button > i,
+  .mobile-workspace .regional-notice-region-filter button > span > small { display: none; }
+  .mobile-workspace .regional-notice-region-filter button b { min-width: 16px; height: 18px; padding: 0 2px; border-radius: 5px; background: var(--mobile-bg); }
+  .mobile-workspace .regional-notice-region-filter button.is-active { border-color: #d2e3e3; box-shadow: none; }
+  .mobile-workspace .regional-notice-legend span { color: var(--mobile-muted); }
+  .mobile-workspace .regional-notice-month-board { border-color: var(--mobile-line); border-radius: var(--mobile-radius); }
+  .mobile-workspace .regional-notice-month-list { max-height: none; overflow: visible; background: #f8faf9; }
+  .mobile-workspace .regional-notice-month-list-head { background: #fff; color: var(--mobile-ink); }
+  .mobile-workspace .regional-notice-month-list-head > div strong { color: inherit; }
+  .mobile-workspace button.regional-notice-month-item { border-radius: 11px; box-shadow: none; }
+  .mobile-workspace .regional-notice-month-board-anchor { scroll-margin-top: calc(var(--mobile-header-height) + 8px); }
+}

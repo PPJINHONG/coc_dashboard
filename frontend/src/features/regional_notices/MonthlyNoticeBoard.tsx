@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import Icon from "../../shared/components/Icon";
 import type { RegionalNotice } from "./api";
 import NoticeDetail from "./NoticeDetail";
@@ -13,6 +14,7 @@ export default function MonthlyNoticeBoard({
   rows,
   month,
   selected,
+  previewInline,
   busy,
   confirmDelete,
   onSelect,
@@ -24,6 +26,7 @@ export default function MonthlyNoticeBoard({
   rows: RegionalNotice[];
   month: string;
   selected: RegionalNotice | null;
+  previewInline: boolean;
   busy: boolean;
   confirmDelete: boolean;
   onSelect: (notice: RegionalNotice) => void;
@@ -35,7 +38,8 @@ export default function MonthlyNoticeBoard({
   const sorted = [...rows].sort(
     (left, right) => new Date(left.scheduled_at).getTime() - new Date(right.scheduled_at).getTime(),
   );
-  const active = sorted.find((notice) => notice.id === selected?.id) ?? sorted[0] ?? null;
+  const active = sorted.find((notice) => notice.id === selected?.id) ?? (previewInline ? sorted[0] : null);
+  const preview = useRef<HTMLElement>(null);
 
   return (
     <section className="regional-notice-month-board">
@@ -55,7 +59,13 @@ export default function MonthlyNoticeBoard({
                 type="button"
                 className={`regional-notice-month-item is-${notice.country_code.toLowerCase()}${isActive ? " is-selected" : ""}`}
                 aria-pressed={isActive}
-                onClick={() => { onSelect(notice); onCancelDelete(); }}
+                onClick={() => {
+                  onSelect(notice);
+                  onCancelDelete();
+                  if (previewInline && window.matchMedia("screen and (max-width: 1350px)").matches) {
+                    preview.current?.scrollIntoView({ block: "start" });
+                  }
+                }}
                 key={notice.id}
               >
                 <div className="regional-notice-month-item-top">
@@ -82,7 +92,7 @@ export default function MonthlyNoticeBoard({
         </div>
       </div>
 
-      <aside className="regional-notice-preview-pane">
+      {previewInline && <aside className="regional-notice-preview-pane" ref={preview}>
         <header>
           <h2>작업 공지 상세 프리뷰</h2>
         </header>
@@ -99,9 +109,9 @@ export default function MonthlyNoticeBoard({
             />
           </div>
         ) : (
-          <div className="regional-notice-preview-empty">왼쪽 목록에서 작업공지를 선택하세요.</div>
+          <div className="regional-notice-preview-empty">목록에서 작업공지를 선택하세요.</div>
         )}
-      </aside>
+      </aside>}
     </section>
   );
 }
