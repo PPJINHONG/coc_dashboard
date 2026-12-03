@@ -26,11 +26,11 @@ MAX_ROWS = 500
 def validate_permissions(user, values, person=None):
     managing = can_manage_person(user, person) if person else bool(staff_edit_countries(user))
     if not managing:
-        if not person or not can_edit_person(user):
-            raise PermissionDenied('운영 인력 수정 권한이 없습니다.')
+        if not can_edit_person(user):
+            raise PermissionDenied('운영 인력 등록·수정 권한이 없습니다.')
         if set(values) - USER_EDIT_FIELDS:
             raise PermissionDenied('직책과 회원 계정 연결은 관리자만 변경할 수 있습니다.')
-        if (person.account_id and person.account_id != user.pk
+        if (person and person.account_id and person.account_id != user.pk
                 and values.get('staff_name', person.staff.staff_name) != person.staff.staff_name):
             raise PermissionDenied('다른 회원과 연결된 인력의 이름은 관리자만 변경할 수 있습니다.')
     else:
@@ -89,7 +89,7 @@ class StaffEditView(APIView):
             raise ValidationError('수정할 인력을 확인하세요.')
         if (request.method == 'PATCH') != (pk is not None):
             raise ValidationError('수정할 인력을 지정하거나 새 인력으로 등록하세요.')
-        if pk is None and not staff_edit_countries(request.user):
+        if pk is None and not can_edit_person(request.user):
             raise PermissionDenied('운영 인력 등록 권한이 없습니다.')
         state = lock_state()
         capture_history(request, 'staff')
