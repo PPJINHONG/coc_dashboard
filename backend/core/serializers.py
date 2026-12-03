@@ -126,6 +126,7 @@ class MeSerializer(AccountSerializer):
 
 
 class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128, required=False)
     password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
     confirm_password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
 

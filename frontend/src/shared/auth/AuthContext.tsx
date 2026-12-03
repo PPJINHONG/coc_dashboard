@@ -21,7 +21,8 @@ interface AuthContextValue {
   notice: string | null;
   login: (name: string, password: string) => Promise<User>;
   register: (data: Registration) => Promise<void>;
-  changePassword: (password: string, confirmPassword: string) => Promise<User>;
+  changePassword: (password: string, confirmPassword: string, currentPassword?: string) => Promise<User>;
+  updateProfile: (profile: Pick<User, "id" | "name" | "username" | "email">) => void;
   logout: () => Promise<void>;
 }
 
@@ -81,8 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotice(null);
   }, []);
 
-  const changePassword = useCallback(async (password: string, confirmPassword: string) => {
-    const me = await authApi.changePassword(password, confirmPassword);
+  const changePassword = useCallback(async (password: string, confirmPassword: string, currentPassword?: string) => {
+    const me = await authApi.changePassword(password, confirmPassword, currentPassword);
     setUser(me);
     setStatus("authed");
     setNotice(null);
@@ -100,9 +101,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [toAnon]);
 
+  const updateProfile = useCallback(({ id, name, username, email }: Pick<User, "id" | "name" | "username" | "email">) => {
+    setUser(current => current?.id === id ? { ...current, name, username, email } : current);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, notice, login, register, changePassword, logout }),
-    [status, user, notice, login, register, changePassword, logout],
+    () => ({ status, user, notice, login, register, changePassword, updateProfile, logout }),
+    [status, user, notice, login, register, changePassword, updateProfile, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

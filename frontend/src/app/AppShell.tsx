@@ -36,7 +36,7 @@ const isManagementTab = (id: string) => Boolean(FEATURES.find((item) => item.id 
 const canAccessTab = (id: string, user: User | null) => {
   if (user?.role === "readonly") return id === "new_report";
   const item = FEATURES.find((feature) => feature.id === id);
-  if (item?.management && !user?.is_staff) return false;
+  if (item?.management && !item.allowedRoles && !user?.is_staff) return false;
   if (item?.adminOnly && !user?.is_staff) return false;
   return !item?.allowedRoles || Boolean(user && item.allowedRoles.includes(user.is_staff ? "admin" : user.role ?? "user"));
 };
@@ -236,7 +236,7 @@ export default function AppShell() {
   const visibleTabs = TABS.filter(
     (item) =>
       item.id !== "report" &&
-      (!user?.is_staff && isManagementTab(item.id) ||
+      (!user?.is_staff && isManagementTab(item.id) && !canAccessTab(item.id, user) ||
         !preference.hidden_tabs.includes(item.id) && (reportOnly || canAccessTab(item.id, user))),
   );
   const hiddenTabCount = preference.hidden_tabs.filter(id => id !== "report").length;

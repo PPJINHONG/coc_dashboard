@@ -15,7 +15,7 @@ from invites.services import invite_error, redeem_invite
 from reporting.services import record_log
 
 from .roles import record_activity
-from .security import must_change_password, set_password_change_required
+from .security import invalidate_user_sessions, must_change_password, set_password_change_required
 from .serializers import LoginSerializer, MeSerializer, PasswordChangeSerializer, RegisterSerializer
 
 LOGIN_FAIL_DETAIL = "이름 또는 비밀번호가 올바르지 않습니다."
@@ -104,17 +104,20 @@ class PasswordChangeView(APIView):
         serializer.is_valid(raise_exception=True)
         user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
         was_required = must_change_password(user)
+        if not was_required and not user.check_password(serializer.validated_data.get("current_password", "")):
+            raise ValidationError({"current_password": "현재 비밀번호를 확인해 주세요."})
         user.set_password(serializer.validated_data["password"])
         user.save(update_fields=["password"])
         user.security_settings = set_password_change_required(user, False)
         update_session_auth_hash(request, user)
+        invalidate_user_sessions(user, keep_session_key=request.session.session_key)
         before = {"must_change_password": was_required}
         after = {"must_change_password": False, "password_changed": True}
         record_log(request, "members", "update", f"비밀번호 변경 · {user.first_name}", before=before, after=after)
         record_activity(
             request,
             "update",
-            "초기 비밀번호 변경",
+            "초기 비밀번호 변경" if was_required else "비밀번호 변경",
             "account",
             user.pk,
             before=before,

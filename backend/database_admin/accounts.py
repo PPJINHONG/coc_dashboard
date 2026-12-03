@@ -148,12 +148,14 @@ class AccountsView(AdminView):
 
 
 class AccountView(AdminView):
+    serializer_class = AccountSerializer
+
     @transaction.atomic
     def patch(self, request, pk):
         state = lock_state()
         instance = get_object_or_404(get_user_model().objects.select_for_update(), pk=pk)
-        before = AccountSerializer(instance, context=account_context(request)).data
-        serializer = AccountSerializer(instance, data=payload(request), partial=True, context={"request": request})
+        before = self.serializer_class(instance, context=account_context(request)).data
+        serializer = self.serializer_class(instance, data=payload(request), partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         try:
             serializer.save()

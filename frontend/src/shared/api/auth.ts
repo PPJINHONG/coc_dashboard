@@ -31,8 +31,8 @@ export function login(name: string, password: string): Promise<User> {
   return request<User>('POST', '/api/auth/login/', { username: name, password });
 }
 
-export function changePassword(password: string, confirmPassword: string): Promise<User> {
-  return request<User>('POST', '/api/auth/password/', { password, confirm_password: confirmPassword });
+export function changePassword(password: string, confirmPassword: string, currentPassword?: string): Promise<User> {
+  return request<User>('POST', '/api/auth/password/', { password, confirm_password: confirmPassword, current_password: currentPassword });
 }
 
 export function logout(): Promise<void> {

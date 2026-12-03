@@ -8,10 +8,10 @@ const feature: FeatureDefinition = {
   label: "회원정보",
   icon: "users",
   order: 90,
-  allowedRoles: ["admin"],
+  allowedRoles: ["admin", "user"],
   management: true,
   homeCard: { logo: homeLogo, tone: "teal" },
-  description: "회원 정보와 역할, 관리 권역 및 계정 상태를 관리하세요.",
+  description: "회원 목록을 확인하고 계정 정보를 수정하세요.",
   Page: MembersPage,
 };
 export default feature;
