@@ -25,6 +25,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   const [refreshError, setRefreshError] = useState("");
   const [choicesOpen,setChoicesOpen] = useState(false);
   const countries = user?.staff_edit_countries ?? [];
+  const canAddStaff = Boolean(user && user.role !== "readonly");
   const dates = options.items.filter((item) => !item.custom);
   const rows = sectionRows(snapshot, "staff").map((person) => ({
     ...person, ...(person.custom_values as Record<string, unknown>),
@@ -70,7 +71,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   const pages = Math.max(1, Math.ceil(filtered.length / 30));
   const current = Math.min(page, pages);
   function open(person?: DataRow) {
-    if (person ? person.can_edit !== true : countries.length === 0) return;
+    if (person ? person.can_edit !== true : !canAddStaff) return;
     setError("");
     setConfirmDelete(false);
     const values = Object.fromEntries(inputFields
@@ -122,7 +123,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
     <div className="report-sections staff-page staff-overview">
       <header className="section-head">
         <div><h1>{section.label}</h1><p className="section-sub">KR · EU · NA 현지 날짜 기준 오늘의 인력 현황</p></div>
-        <div className="actions">{options.can_manage_choices && <button className="btn" onClick={() => setChoicesOpen(true)}>항목 관리</button>}{countries.length > 0 && <button className="btn btn-primary" onClick={() => open()}>운영 인력 추가</button>}<button className="btn" onClick={() => exportCsv(section.key, columns, filtered)}>CSV 내보내기</button></div>
+        <div className="actions">{options.can_manage_choices && <button className="btn" onClick={() => setChoicesOpen(true)}>항목 관리</button>}{canAddStaff && <button className="btn btn-primary" onClick={() => open()}>운영 인력 추가</button>}<button className="btn" onClick={() => exportCsv(section.key, columns, filtered)}>CSV 내보내기</button></div>
       </header>
       <ErrorMessage message={refreshError} />
       <StaffResponsibilities rows={rows} options={options} countries={countries} revision={snapshot.revision} refresh={refresh} setBusy={setBusy} region={region} onRegion={(value) => { setRegion(value); setPage(1); }} />

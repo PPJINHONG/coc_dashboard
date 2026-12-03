@@ -36,12 +36,25 @@ def test_admin_creates_and_updates_one_person_without_touching_others():
 
 
 @pytest.mark.django_db
-def test_user_can_edit_existing_people_but_cannot_add_or_delete_them():
+def test_user_can_add_and_edit_people_but_cannot_delete_them():
     api, user = client(False, "사용자")
     own = person("사용자", account=user)
     other = person("다른 인력", country="EU")
     column = StaffColumn.objects.create(label="근무지", allow_free_text=True)
-    assert api.post(URL, {"revision": revision(), "person": {"hire_date": "2025-01-01", "deployment_date": "2025-02-01", "staff_name": "신규", "country_code": "KR"}}, format="json").status_code == 403
+    new_person = {
+        "hire_date": "2025-01-01", "deployment_date": "2025-02-01",
+        "staff_name": "신규", "country_code": "KR", "custom_values": {column.key: "재택"},
+    }
+    _, unlinked_account = client(False, "연결 가능 사용자")
+    for restricted in ({"job_title": "관리자"}, {"account": unlinked_account.pk}):
+        denied = api.post(URL, {"revision": revision(), "person": {**new_person, **restricted}}, format="json")
+        assert denied.status_code == 403, denied.data
+    created = api.post(URL, {"revision": revision(), "person": new_person}, format="json")
+    assert created.status_code == 201, created.data
+    registered = StaffAssignment.objects.get(pk=created.data["person"]["id"])
+    assert registered.account_id is None and registered.job_title == "책임"
+    assert registered.custom_values == {column.key: "재택"}
+    assert UserActivity.objects.filter(user=user, action="create", target_type="staff", target_id=str(registered.pk)).exists()
     response = api.patch(URL, {"revision": revision(), "person": {
         "id": other.pk, "staff_name": "다른 인력 변경", "country_code": "NA",
         "deployment_date": "2025-02-01", "custom_values": {column.key: "재택"},
@@ -88,10 +101,15 @@ def test_user_can_edit_linked_staff_without_renaming_another_account():
 
 
 @pytest.mark.django_db
-def test_observer_cannot_modify_even_a_linked_person():
+def test_observer_cannot_register_or_modify_staff():
     api, user = client(False, "옵저버")
     apply_role(user, ROLE_READONLY)
     own = person("옵저버", account=user)
+    denied = api.post(URL, {"revision": revision(), "person": {
+        "hire_date": "2025-01-01", "deployment_date": "2025-02-01",
+        "staff_name": "등록 시도", "country_code": "KR",
+    }}, format="json")
+    assert denied.status_code == 403, denied.data
     response = api.patch(URL, {"revision": revision(), "person": {"id": own.pk, "staff_name": "변경"}}, format="json")
     assert response.status_code == 403, response.data
 
