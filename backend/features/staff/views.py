@@ -1,17 +1,9 @@
-"""운영 인력 탭에서 바로 편집하는 API (PUT /api/operations/staff/).
-
-권한 규칙
-- 관리자·팀장: 모든 국가(KR·EU·NA)의 운영 인력을 편집합니다.
-- 그룹장: 관리 국가의 운영 인력만 편집하며, 국가도 관리 국가로만 고를 수 있습니다.
-- 사용자·옵저버: 403.
-편집 범위(편집 가능한 국가)의 행 전체를 보내면, 보낸 목록에서 빠진 범위 안의 행은 삭제합니다.
-범위 밖 행(다른 국가)은 보내지 않아도 그대로 둡니다. 성명은 이름으로 입력하며 새 행은 인력 공통데이터를 새로 만듭니다.
-모든 변경은 운영 변경 이력(ChangeLog)과 사용자 행동 이력(UserActivity)에 남깁니다.
-"""
+"""운영 인력 등록·수정·삭제와 기존 일괄 편집 API."""
 
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
+from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -58,6 +50,17 @@ def row_errors(serializer):
             values = messages if isinstance(messages, list) else [messages]
             errors.append(f"{index + 1}행: {' '.join(str(message) for message in values)}")
     return errors
+
+
+def delete_assignment(assignment):
+    member = assignment.staff
+    assignment.delete()
+    try:
+        # 다른 기능에서 참조하는 인력 공통데이터는 보존합니다.
+        with transaction.atomic():
+            member.delete()
+    except ProtectedError:
+        pass
 
 
 @method_decorator(csrf_protect, name='dispatch')
@@ -184,14 +187,7 @@ class StaffEditView(APIView):
             saved.append(row.pk)
         removed = [row for pk, row in existing.items() if pk not in saved]
         for row in removed:
-            member = row.staff
-            row.delete()
-            try:
-                # 다른 곳(이슈 담당자 등)에서 쓰지 않는 인력 공통데이터만 함께 지웁니다.
-                with transaction.atomic():
-                    member.delete()
-            except ProtectedError:
-                pass
+            delete_assignment(row)
         bump(state)
         after_rows = StaffAssignment.objects.select_related('staff').filter(country_code__in=countries)
         after = StaffSerializer(after_rows, many=True, context={'request': request}).data
@@ -201,3 +197,26 @@ class StaffEditView(APIView):
         record_activity(request, 'update', summary, 'staff', scope_label,
                         before={'rows': before}, after={'rows': [dict(row) for row in after]})
         return Response({'revision': state.revision, 'rows': after})
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class StaffDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def delete(self, request, pk):
+        if not is_admin(request.user):
+            raise PermissionDenied('운영 인력은 관리자만 삭제할 수 있습니다.')
+        if not isinstance(request.data, dict):
+            raise ValidationError('객체 형식으로 요청하세요.')
+        state = lock_state()
+        check_revision(state, request.data.get('revision'))
+        assignment = get_object_or_404(StaffAssignment.objects.select_for_update().select_related('staff'), pk=pk)
+        capture_history(request, 'staff')
+        before = dict(StaffSerializer(assignment, context={'request': request}).data)
+        delete_assignment(assignment)
+        bump(state)
+        summary = f'운영 인력 {before["staff_name"]} 삭제'
+        record_log(request, 'staff', 'delete', summary, before=before)
+        record_activity(request, 'delete', summary, 'staff', str(pk), before=before)
+        return Response({'revision': state.revision})

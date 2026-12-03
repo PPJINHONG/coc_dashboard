@@ -12,6 +12,9 @@ export const saveStaff = (revision: number, rows: DataRow[]) =>
 export const saveStaffPerson = (revision: number, person: DataRow) =>
   request<{ revision: number; person: DataRow }>(person.id ? "PATCH" : "POST", "/api/operations/staff/", { revision, person });
 
+export const deleteStaffPerson = (revision: number, id: number) =>
+  request<{ revision: number }>("DELETE", `/api/operations/staff/${id}/`, { revision });
+
 export interface Responsibility {
   country_code: string;
   site_representative: number | null;
