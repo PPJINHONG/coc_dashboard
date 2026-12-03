@@ -4,7 +4,7 @@ import { ApiError } from "../../shared/api/client";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import FieldInput from "../../shared/components/FieldInput";
 import Modal from "../../shared/components/Modal";
-import { saveStaffPerson, type StaffOptions } from "./api";
+import { deleteStaffPerson, saveStaffPerson, type StaffOptions } from "./api";
 import { staffFields } from "./fields";
 import { exportCsv } from "../../shared/fields";
 import StaffTable, { sortStaff } from "./StaffTable";
@@ -19,6 +19,7 @@ import StaffDateInput, { hasOngoing, ONGOING } from "./StaffDateInput";
 export default function StaffDirectory(props: StaffPageProps & { options: StaffOptions }) {
   const { section, data, snapshot, user, refresh, setDirty, setBusy, options } = props;
   const [draft, setDraft] = useState<DataRow | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [refreshError, setRefreshError] = useState("");
@@ -31,6 +32,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   }));
   const customItems=options.items.filter(item=>item.custom);
   const [managed, setManaged] = useState(true);
+  const canDelete = Boolean(user?.is_staff && managed && draft?.id);
   const [editing, setEditing] = useState(false);
   const [resizingColumns, setResizingColumns] = useState(false);
   const widthKey = "staff.columnWidths." + user?.id;
@@ -69,6 +71,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   const current = Math.min(page, pages);
   function open(person?: DataRow) {
     setError("");
+    setConfirmDelete(false);
     const canManage = !person || person.can_manage === true;
     setManaged(canManage);
     const values = Object.fromEntries(inputFields
@@ -79,33 +82,42 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   function close() {
     if (saving) return;
     setDraft(null);
+    setConfirmDelete(false);
     setDirty(false);
   }
-  async function save() {
-    if (!draft || saving) return;
-    if (!String(draft.staff_name ?? "").trim()) { setError("성명을 입력해 주세요."); return; }
+  async function persist(change: () => Promise<unknown>, action: "저장" | "삭제") {
     setSaving(true);
     setBusy(true);
     setError("");
     try {
-      const person:DataRow={...draft};
-      person.custom_values=Object.fromEntries(customItems.map(item=>[item.key,String(draft[item.key]??"")]));
-      for(const item of customItems) delete person[item.key];
-      for (const {key} of dates) {
-        if (key in person) person[key] = person[key] === ONGOING || person[key] === "" ? null : person[key];
-      }
-      await saveStaffPerson(snapshot.revision, person);
+      await change();
+      setDraft(null);
+      setConfirmDelete(false);
+      setDirty(false);
+      try { await refresh(); setRefreshError(""); }
+      catch { setRefreshError(`${action}는 완료했지만 목록을 갱신하지 못했습니다. 새로고침해 주세요.`); }
     } catch (cause) {
-      setError(cause instanceof ApiError ? [cause.message, ...Object.values(cause.fieldErrors).flat()].join(" ") : "저장하지 못했습니다.");
+      setError(cause instanceof ApiError ? [cause.message, ...Object.values(cause.fieldErrors).flat()].join(" ") : `${action}하지 못했습니다.`);
+    } finally {
       setSaving(false);
       setBusy(false);
-      return;
     }
-    setDraft(null);
-    setDirty(false);
-    try { await refresh(); setRefreshError(""); }
-    catch { setRefreshError("저장은 완료했지만 목록을 갱신하지 못했습니다. 새로고침해 주세요."); }
-    finally { setSaving(false); setBusy(false); }
+  }
+  async function save() {
+    if (!draft || saving) return;
+    if (!String(draft.staff_name ?? "").trim()) { setError("성명을 입력해 주세요."); return; }
+    const person: DataRow = { ...draft };
+    person.custom_values = Object.fromEntries(customItems.map(item => [item.key, String(draft[item.key] ?? "")]));
+    for (const item of customItems) delete person[item.key];
+    for (const { key } of dates) {
+      if (key in person) person[key] = person[key] === ONGOING || person[key] === "" ? null : person[key];
+    }
+    await persist(() => saveStaffPerson(snapshot.revision, person), "저장");
+  }
+  async function remove() {
+    const id = draft?.id;
+    if (!confirmDelete || !canDelete || !id || saving) return;
+    await persist(() => deleteStaffPerson(snapshot.revision, id), "삭제");
   }
   return (
     <div className="report-sections staff-page staff-overview">
@@ -156,8 +168,18 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
         <div className="staff-pagination"><span>{filtered.length}명{region || search ? ` · 전체 ${rows.length}명 중` : ""}</span><div className="actions"><button className="btn btn-sm" disabled={current <= 1} onClick={() => setPage(current - 1)}>이전</button><span>{current} / {pages}</span><button className="btn btn-sm" disabled={current >= pages} onClick={() => setPage(current + 1)}>다음</button></div></div>
       </Panel>
       {choicesOpen && <StaffChoices people={rows} columnOrder={order} items={options.items} revision={snapshot.revision} refresh={refresh} setBusy={setBusy} onClose={() => setChoicesOpen(false)} />}
-      {draft && <Modal title={draft.id ? "운영 인력 정보 수정" : "운영 인력 추가"} className="staff-person-modal" onClose={close}>
-        <form className="staff-person-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      {draft && <Modal title={confirmDelete ? "운영 인력 삭제" : draft.id ? "운영 인력 정보 수정" : "운영 인력 추가"} className="staff-person-modal" onClose={close}>
+        {confirmDelete ? <div className="staff-person-form">
+          <div className="staff-person-delete-note">
+            <strong>{String(rows.find(person => person.id === draft.id)?.staff_name ?? draft.staff_name ?? "")} 인력을 삭제하시겠습니까?</strong>
+            <p>삭제하면 인력 목록과 인력 추이 집계에서 제외되고, 지정된 권역 책임자 연결이 해제됩니다.</p>
+          </div>
+          <ErrorMessage message={error} />
+          <div className="actions">
+            <button type="button" className="btn" autoFocus disabled={saving} onClick={() => { setConfirmDelete(false); setError(""); }}>취소</button>
+            <button type="button" className="btn btn-danger" disabled={saving || !canDelete} onClick={() => void remove()}>{saving ? "삭제 중…" : "삭제 확인"}</button>
+          </div>
+        </div> : <form className="staff-person-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
           <fieldset disabled={saving} className="staff-person-fields">
             {fields.map((field) => dates.some((item) => item.key === field.key)
               ? <StaffDateInput key={field.key} fieldKey={field.key} label={field.label} value={String(draft[field.key] ?? "")}
@@ -177,9 +199,12 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
             </label>)}
           </fieldset>
           <ErrorMessage message={error} />
-          <div className="actions"><button type="button" className="btn" disabled={saving} onClick={close}>취소</button>
-            <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "저장 중…" : draft.id ? "저장" : "등록"}</button></div>
-        </form>
+          <div className="actions">
+            {canDelete && <button type="button" className="btn btn-danger staff-person-delete" disabled={saving} onClick={() => { setError(""); setConfirmDelete(true); }}>삭제</button>}
+            <button type="button" className="btn" disabled={saving} onClick={close}>취소</button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "저장 중…" : draft.id ? "저장" : "등록"}</button>
+          </div>
+        </form>}
       </Modal>}
     </div>
   );
