@@ -93,7 +93,6 @@ class StaffEditView(APIView):
             raise PermissionDenied('운영 인력 등록 권한이 없습니다.')
         state = lock_state()
         capture_history(request, 'staff')
-        check_revision(state, request.data.get('revision'))
         person = StaffAssignment.objects.select_for_update().select_related('staff').filter(pk=pk).first() if pk else None
         if pk is not None and (not person or not can_edit_person(request.user)):
             raise PermissionDenied('이 인력을 수정할 권한이 없습니다.')
