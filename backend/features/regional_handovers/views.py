@@ -127,7 +127,6 @@ class RegionalHandoverListCreateView(APIView):
     @transaction.atomic
     def post(self, request):
         state = lock_state()
-        check_revision(state, request.data.get("revision"))
         serializer = RegionalHandoverSerializer(data=input_data(request), context={"request": request})
         serializer.is_valid(raise_exception=True)
         images = resolve_images(request.user, content_image_ids(serializer))

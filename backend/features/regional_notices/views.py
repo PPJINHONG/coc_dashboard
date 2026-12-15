@@ -77,7 +77,6 @@ class RegionalNoticeListCreateView(APIView):
     @transaction.atomic
     def post(self, request):
         state = lock_state()
-        check_revision(state, request.data.get("revision"))
         serializer = RegionalNoticeSerializer(data=input_data(request), context={"request": request})
         serializer.is_valid(raise_exception=True)
         capture_history(request, "regional_notices")
