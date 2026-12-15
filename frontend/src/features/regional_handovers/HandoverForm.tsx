@@ -110,7 +110,7 @@ export default function HandoverForm({
           <label>
             <span>구분</span>
             <select className="select-picker" value={values.category} onChange={(event) => change("category", event.target.value as HandoverCategory)}>
-              <option value="issue">이슈</option>
+              <option value="issue">장애</option>
               <option value="notice">공지</option>
             </select>
           </label>

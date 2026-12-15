@@ -19,7 +19,7 @@ from rest_framework.views import APIView
 
 from core.roles import CanWrite, can_write, display_name, is_admin, record_activity
 from reporting.months import request_month
-from reporting.services import bump, lock_state, record_log
+from reporting.services import bump, check_record_version, lock_state, record_log
 from reporting.history import capture_history
 
 from .models import RegionalRequest, RegionalRequestComment, RegionalRequestImage
@@ -162,9 +162,10 @@ class RegionalRequestDetailView(APIView):
         state = lock_state()
         ticket = self.get_ticket(pk, lock=True)
         editable = is_admin(request.user) or (can_write(request.user) and ticket.author_id == request.user.pk)
-        changed_fields = set(request.data)
+        changed_fields = set(request.data) - {'expected_updated_at'}
         if not editable and not changed_fields.issubset(ASSIGNMENT_FIELDS):
             raise PermissionDenied("작성자 또는 관리자만 요청 내용을 수정할 수 있습니다.")
+        check_record_version(request, 'regional_requests', ticket)
         before = ticket_snapshot(ticket)
         serializer = RegionalRequestSerializer(ticket, data=request.data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -188,6 +189,7 @@ class RegionalRequestDetailView(APIView):
             raise PermissionDenied("요청작업은 관리자만 삭제할 수 있습니다.")
         state = lock_state()
         ticket = self.get_ticket(pk, lock=True)
+        check_record_version(request, 'regional_requests', ticket)
         before = ticket_snapshot(ticket)
         period_month = ticket.period_month
         title = ticket.title

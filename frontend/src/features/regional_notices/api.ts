@@ -31,11 +31,11 @@ const root = "/api/operations/regional_notices";
 export const listNotices = (month: string) =>
   request<RegionalNotice[]>("GET", `${root}/?month=${encodeURIComponent(month)}`);
 
-export const createNotice = (revision: number, values: RegionalNoticeInput) =>
-  request<{ revision: number; row: RegionalNotice }>("POST", `${root}/`, { revision, ...values });
+export const createNotice = (values: RegionalNoticeInput) =>
+  request<{ revision: number; row: RegionalNotice }>("POST", `${root}/`, values);
 
-export const updateNotice = (id: number, revision: number, values: RegionalNoticeInput) =>
-  request<{ revision: number; row: RegionalNotice }>("PATCH", `${root}/${id}/`, { revision, ...values });
+export const updateNotice = (id: number, updatedAt: string, values: RegionalNoticeInput) =>
+  request<{ revision: number; row: RegionalNotice }>("PATCH", `${root}/${id}/`, { expected_updated_at: updatedAt, ...values });
 
-export const deleteNotice = (id: number, revision: number) =>
-  request<{ revision: number }>("DELETE", `${root}/${id}/`, { revision });
+export const deleteNotice = (id: number, updatedAt: string) =>
+  request<{ revision: number }>("DELETE", `${root}/${id}/`, { expected_updated_at: updatedAt });

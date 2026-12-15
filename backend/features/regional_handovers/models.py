@@ -105,3 +105,26 @@ class RegionalHandoverImage(models.Model):
         db_table = "ops_regional_handover_images"
         db_table_comment = "권역별 핸드오버 본문 이미지"
         ordering = ["created_at", "id"]
+
+
+class WorkProgress(models.Model):
+    period_month = models.DateField(unique=True)
+    content_html = models.TextField(blank=True, default="")
+    version = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "ops_work_progress"
+        db_table_comment = "월별 주요업무 추진현황"
+        constraints = [month_first_day_check("work_progress_month_first_day")]
+
+
+class WorkProgressImage(models.Model):
+    period_month = models.DateField(db_index=True)
+    uploader = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    document = models.ForeignKey(WorkProgress, on_delete=models.CASCADE, related_name="images", null=True)
+    file = models.ImageField(upload_to="work_progress/%Y/%m/")
+    original_name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "ops_work_progress_images"

@@ -59,10 +59,12 @@ export const updateResource = (
   month: string,
   values: Partial<ResourceInput>,
   original: Partial<ResourceInput>,
+  updatedAt?: string,
 ) =>
   request<ResourceSaveResponse>("PATCH", `${root}/${id}/`, {
     month,
     original,
+    expected_updated_at: updatedAt,
     ...values,
   });
 
@@ -93,5 +95,5 @@ export function readResourceConflict(error: unknown) {
   const reportedFields = data?.fields;
   if (!data?.row || !Array.isArray(reportedFields)) return null;
   const fields = RESOURCE_FIELDS.filter((field) => reportedFields.includes(field));
-  return fields.length ? { fields, row: data.row } : null;
+  return { fields, row: data.row, message: error.message };
 }

@@ -30,6 +30,35 @@ def test_work_result_flow(django_user_model):
 
 
 @pytest.mark.django_db
+def test_batch_conflicts_only_when_the_same_result_changed(django_user_model):
+    first, second = APIClient(), APIClient()
+    first.force_authenticate(django_user_model.objects.create_user(
+        username='first-manager', first_name='먼저 저장한 관리자', is_staff=True,
+    ))
+    second.force_authenticate(django_user_model.objects.create_user(username='second-manager', is_staff=True))
+    current = '/api/operations/current/?month=2026-11'
+    url = '/api/db-admin/work_results/'
+    kr = {'category': 'ticket', 'country_code': 'KR', 'total': 10, 'completed': 8, 'expected_updated_at': None}
+    eu = {**kr, 'country_code': 'EU'}
+    body = {'month': '2026-11', 'revision': first.get(current).data['revision']}
+
+    assert first.put(url, {**body, 'changes': [kr]}, format='json').status_code == 200
+    assert second.put(url, {**body, 'changes': [eu]}, format='json').status_code == 200
+    assert second.put(url, {**body, 'changes': [kr]}, format='json').status_code == 409
+    rows = {row['country_code']: row for row in first.get(current).data['work_results']}
+    kr['expected_updated_at'] = rows['KR']['updated_at']
+    eu['expected_updated_at'] = rows['EU']['updated_at']
+
+    assert first.put(url, {**body, 'changes': [{**kr, 'completed': 9}]}, format='json').status_code == 200
+    conflict = second.put(url, {**body, 'changes': [{**eu, 'completed': 7}, {**kr, 'completed': 7}]}, format='json')
+    assert conflict.status_code == 409, conflict.data
+    assert '먼저 저장한 관리자님이 이 항목을 먼저 수정했습니다.' in conflict.data['detail']
+    rows = {row['country_code']: row for row in second.get(current).data['work_results']}
+    assert (rows['KR']['completed'], rows['EU']['completed']) == (9, 8)
+    assert second.put(url, {**body, 'changes': [{**eu, 'completed': 7}]}, format='json').status_code == 200
+
+
+@pytest.mark.django_db
 def test_incident_batch_is_atomic(django_user_model):
     api = APIClient()
     api.force_authenticate(user=django_user_model.objects.create_user(username='manager', is_staff=True))

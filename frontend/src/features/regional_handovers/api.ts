@@ -54,14 +54,14 @@ const root = "/api/operations/regional_handovers";
 
 export const listHandovers = (month?: string) =>
   request<HandoverListResponse>("GET", `${root}/${month ? `?month=${encodeURIComponent(month)}` : ""}`);
-export const createHandover = (revision: number, values: RegionalHandoverInput) =>
-  request<{ revision: number; row: RegionalHandover }>("POST", `${root}/`, { revision, ...values });
-export const updateHandover = (id: number, revision: number, values: RegionalHandoverInput) =>
-  request<{ revision: number; row: RegionalHandover }>("PATCH", `${root}/${id}/`, { revision, ...values });
-export const deleteHandover = (id: number, revision: number) =>
-  request<{ revision: number }>("DELETE", `${root}/${id}/`, { revision });
+export const createHandover = (values: RegionalHandoverInput) =>
+  request<{ revision: number; row: RegionalHandover }>("POST", `${root}/`, values);
+export const updateHandover = (id: number, updatedAt: string, values: RegionalHandoverInput) =>
+  request<{ revision: number; row: RegionalHandover }>("PATCH", `${root}/${id}/`, { expected_updated_at: updatedAt, ...values });
+export const deleteHandover = (id: number, updatedAt: string) =>
+  request<{ revision: number }>("DELETE", `${root}/${id}/`, { expected_updated_at: updatedAt });
 
-export async function uploadHandoverImage(file: File): Promise<HandoverImage> {
+async function uploadImage(path: string, file: File): Promise<HandoverImage> {
   let token = getCookie("csrftoken");
   if (!token) {
     await fetch("/api/auth/csrf/", { credentials: "include" });
@@ -71,7 +71,7 @@ export async function uploadHandoverImage(file: File): Promise<HandoverImage> {
   body.append("file", file);
   let response: Response;
   try {
-    response = await fetch(`${root}/images/`, {
+    response = await fetch(path, {
       method: "POST",
       credentials: "include",
       headers: token ? { "X-CSRFToken": token } : undefined,
@@ -91,3 +91,24 @@ export async function uploadHandoverImage(file: File): Promise<HandoverImage> {
   }
   return data as HandoverImage;
 }
+
+type WorkProgress = { content_html: string; version: number; can_edit: boolean };
+
+export const getWorkProgress = (month: string) =>
+  request<WorkProgress>("GET", `${root}/work-progress/?month=${encodeURIComponent(month)}`);
+
+export const saveWorkProgress = (month: string, version: number, content_html: string) =>
+  request<WorkProgress>("PUT", `${root}/work-progress/`, { month, version, content_html });
+
+export const uploadHandoverImage = (file: File) =>
+  uploadImage(`${root}/images/`, file);
+
+export async function uploadWorkProgressImage(month: string, file: File) {
+  if (file.size > 5 * 1024 * 1024) {
+    throw new ApiError(400, "사진은 5MB까지 업로드할 수 있습니다.");
+  }
+  return uploadImage(`${root}/work-progress/images/?month=${encodeURIComponent(month)}`, file);
+}
+
+export const getWorkProgressReport = (month: string) =>
+  request<{ content_html: string }>("GET", `${root}/work-progress/report/?month=${encodeURIComponent(month)}`);

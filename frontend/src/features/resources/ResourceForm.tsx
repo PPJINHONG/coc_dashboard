@@ -32,6 +32,7 @@ function initialValues(row: DataRow | null, regions: Region[], services: string[
 
 export interface ResourceChanges {
   id: number;
+  updatedAt?: string;
   values: Partial<ResourceInput>;
   original: Partial<ResourceInput>;
 }
@@ -66,6 +67,7 @@ export default function ResourceForm({
   mobileTarget: HTMLDivElement | null;
 }) {
   const [baseline, setBaseline] = useState(() => initialValues(row, regions, services));
+  const [updatedAt, setUpdatedAt] = useState(typeof row?.updated_at === "string" ? row.updated_at : undefined);
   const [values, setValues] = useState<ResourceDraft>(baseline);
   const [entered, setEntered] = useState<Set<ResourceField>>(() => new Set());
   const [error, setError] = useState("");
@@ -134,6 +136,7 @@ export default function ResourceForm({
     try {
       await onSubmit(input, editingId == null ? null : {
         id: editingId,
+        updatedAt,
         values: selectFields(input),
         original: selectFields(baseline),
       });
@@ -162,6 +165,7 @@ export default function ResourceForm({
       ...Object.fromEntries(retained.map((field) => [field, values[field]])),
     });
     setBaseline(latest);
+    setUpdatedAt(typeof conflict.row.updated_at === "string" ? conflict.row.updated_at : undefined);
     setConflict(null);
     setError("");
   }
@@ -176,8 +180,9 @@ export default function ResourceForm({
       ...Object.fromEntries(fields.map((field) => [field, values[field]])),
     });
     setBaseline(latest);
+    setUpdatedAt(typeof duplicate.updated_at === "string" ? duplicate.updated_at : undefined);
     setEditingId(duplicate.id);
-    setConflict(fields.length ? { fields, row: duplicate } : null);
+    setConflict(fields.length ? { fields, row: duplicate, message: "기존 행의 값과 입력한 값을 확인해 주세요." } : null);
     setDuplicate(null);
     setError("");
   }
@@ -292,7 +297,7 @@ export default function ResourceForm({
   const feedbackContent = (error || conflict || missing || duplicate) ? (
     <div ref={feedback}>
       <ErrorMessage message={conflict
-        ? "다른 세션에서 같은 항목을 수정했습니다. 저장할 값을 선택해 주세요."
+        ? conflict.message
         : missing
           ? "다른 세션에서 이 행을 삭제했습니다. 입력값을 새 행에 저장할 수 있습니다."
           : duplicate
@@ -310,8 +315,8 @@ export default function ResourceForm({
             ))}
           </ul>}
           <div className="resource-conflict-actions">
-            <button type="button" className="btn btn-sm" onClick={() => resolveConflict(false)}>충돌 항목에 최신값 적용</button>
-            <button type="button" className="btn btn-sm" onClick={() => resolveConflict(true)}>내 입력 유지</button>
+            <button type="button" className="btn btn-sm" onClick={() => resolveConflict(false)}>{conflict.fields.length ? "충돌 항목에 최신값 적용" : "최신 내용 반영"}</button>
+            {conflict.fields.length > 0 && <button type="button" className="btn btn-sm" onClick={() => resolveConflict(true)}>내 입력 유지</button>}
           </div>
         </>
       )}

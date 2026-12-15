@@ -1,8 +1,7 @@
 from django.db import transaction
-from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -10,15 +9,23 @@ from core.roles import record_activity
 from reporting.history import capture_history
 from reporting.months import request_month
 from reporting.permissions import OperationsAdministrator
-from reporting.services import bump, check_revision, lock_state, record_log
+from reporting.services import Conflict, bump, check_revision, lock_state, record_conflict_message, record_log, record_version_changed
 
 from .models import WorkResult
 from .serializers import WorkResultSerializer
 
 
 def apply_result(request, month, category, country_code, values, deleting=False):
-    rows = WorkResult.objects.filter(period_month=month, category=category, country_code=country_code)
-    row = get_object_or_404(rows) if deleting else rows.first()
+    row = WorkResult.objects.filter(period_month=month, category=category, country_code=country_code).first()
+    if 'expected_updated_at' in values:
+        expected = values['expected_updated_at']
+        if row is not None and (expected is None or record_version_changed(row, expected)):
+            message = record_conflict_message('work_results', row)
+            raise Conflict(f'{country_code} · {row.get_category_display()} — {message}')
+        if row is None and expected is not None:
+            raise Conflict(f'{country_code} 항목이 삭제되었습니다. 최신 내용을 확인해 주세요.')
+    if deleting and row is None:
+        raise NotFound()
     before = dict(WorkResultSerializer(row).data) if row else {}
     capture_history(request, 'work_results')
     if deleting:
@@ -55,7 +62,8 @@ class WorkResultView(APIView):
     def change(self, request, category, country_code, deleting=False):
         month = request_month(request)
         state = lock_state()
-        check_revision(state, request.data.get('revision'))
+        if 'expected_updated_at' not in request.data:
+            check_revision(state, request.data.get('revision'))
         apply_result(request, month, category, country_code, request.data, deleting)
         bump(state)
         return Response({'revision': state.revision})
@@ -69,7 +77,6 @@ class WorkResultBatchView(APIView):
     def put(self, request):
         month = request_month(request)
         state = lock_state()
-        check_revision(state, request.data.get('revision'))
         changes = request.data.get('changes')
         if not isinstance(changes, list) or not 1 <= len(changes) <= 9:
             raise ValidationError('변경할 행을 확인하세요.')
@@ -77,6 +84,8 @@ class WorkResultBatchView(APIView):
         for values in changes:
             if not isinstance(values, dict):
                 raise ValidationError('변경할 행을 확인하세요.')
+            if 'expected_updated_at' not in values:
+                check_revision(state, request.data.get('revision'))
             category, region = values.get('category'), values.get('country_code')
             if not isinstance(category, str) or not isinstance(region, str) or (category, region) in seen:
                 raise ValidationError('처리 구분과 리전을 확인하세요.')

@@ -76,10 +76,10 @@ export const listRequests = (month: string, region?: AssigneeRegion) =>
 export const getRequest = (id: number) => request<RegionalRequest>("GET", `${root}/${id}/`);
 export const createRequest = (values: RegionalRequestInput) =>
   request<{ revision: number; row: RegionalRequest }>("POST", `${root}/`, values);
-export const updateRequest = (id: number, values: Partial<RegionalRequestInput>) =>
-  request<{ revision: number; row: RegionalRequest }>("PATCH", `${root}/${id}/`, values);
-export const deleteRequest = (id: number) =>
-  request<{ revision: number }>("DELETE", `${root}/${id}/`);
+export const updateRequest = (id: number, updatedAt: string, values: Partial<RegionalRequestInput>) =>
+  request<{ revision: number; row: RegionalRequest }>("PATCH", `${root}/${id}/`, { expected_updated_at: updatedAt, ...values });
+export const deleteRequest = (id: number, updatedAt: string) =>
+  request<{ revision: number }>("DELETE", `${root}/${id}/`, { expected_updated_at: updatedAt });
 export const listRequestComments = (id: number) =>
   request<RequestComment[]>("GET", `${root}/${id}/comments/`);
 export const createRequestComment = (id: number, content: string) =>

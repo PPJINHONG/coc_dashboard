@@ -1,0 +1,103 @@
+.new-report-operations-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.new-report-operations-item-column {
+  width: 19%;
+}
+
+.new-report-operations-notes-column {
+  width: 36%;
+}
+
+.new-report-operations-table caption {
+  padding-bottom: 5px;
+  text-align: left;
+}
+
+.new-report-operations-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 11pt;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.new-report-operations-label::before {
+  background: #717171;
+  print-color-adjust: exact;
+}
+
+.new-report-operations-label::before {
+  content: "";
+  width: 0.68em;
+  height: 0.68em;
+}
+
+.new-report-operations-table caption span {
+  float: right;
+  padding-left: 8px;
+  font-size: 0.92em;
+}
+
+.new-report-operations-table :is(th, td) {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--new-report-table-line);
+  text-align: left;
+}
+
+.new-report-operations-table thead th {
+  padding-block: 5px;
+  border-block: 1px solid currentColor;
+  font-weight: 750;
+}
+
+.new-report-operations-table tbody th {
+  font-weight: 680;
+}
+
+.new-report-operations-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.new-report-operations-table tbody td:nth-last-child(2) {
+  font-weight: 700;
+}
+
+.new-report-operations-table .new-report-operations-group th {
+  padding-top: 10px;
+  border-block: 1px solid currentColor;
+}
+
+.new-report-operations-table .new-report-operations-notes {
+  padding-left: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.new-report-operations-notes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92em;
+}
+
+.new-report-operations-notes li + li {
+  margin-top: 2px;
+}
+
+.new-report-operations-notes li span {
+  white-space: pre-wrap;
+}
+
+.new-report-operations-rate {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.86em;
+}

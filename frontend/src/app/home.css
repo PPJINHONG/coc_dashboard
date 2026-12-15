@@ -168,14 +168,14 @@
     padding: 14px;
     border: 0;
     border-radius: 18px;
-    background: linear-gradient(115deg, #205963, #114149);
-    color: #fff;
-    box-shadow: 0 5px 14px #1d505627;
+    background: linear-gradient(115deg, var(--accent), var(--teal-hover));
+    color: var(--accent-ink);
+    box-shadow: var(--panel-shadow);
   }
-  .mobile-home-report:hover { background: #174b54; }
+  .mobile-home-report:hover { background: var(--teal-hover); }
   .mobile-home-report strong, .mobile-home-report small { display: block; }
   .mobile-home-report strong { font-size: 18px; letter-spacing: -.03em; }
-  .mobile-home-report small { margin-top: 3px; font-size: 13px; color: #d5e9eb; }
+  .mobile-home-report small { margin-top: 3px; font-size: 13px; color: var(--teal-soft); }
   .mobile-home-icon {
     flex: none;
     display: grid;

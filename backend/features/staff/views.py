@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from core.roles import is_admin, record_activity, staff_edit_countries
 from reporting.models import StaffMember
-from reporting.services import bump, check_revision, lock_state, record_log
+from reporting.services import bump, check_record_version, check_revision, lock_state, record_log
 from reporting.history import capture_history
 
 from .models import StaffAssignment, StaffResponsibility
@@ -92,10 +92,10 @@ class StaffEditView(APIView):
         if pk is None and not can_edit_person(request.user):
             raise PermissionDenied('운영 인력 등록 권한이 없습니다.')
         state = lock_state()
-        capture_history(request, 'staff')
         person = StaffAssignment.objects.select_for_update().select_related('staff').filter(pk=pk).first() if pk else None
         if pk is not None and (not person or not can_edit_person(request.user)):
             raise PermissionDenied('이 인력을 수정할 권한이 없습니다.')
+        capture_history(request, 'staff')
         serializer = StaffEditSerializer(person, data=raw, partial=person is not None)
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data.copy()
@@ -212,8 +212,8 @@ class StaffDetailView(APIView):
         if not isinstance(request.data, dict):
             raise ValidationError('객체 형식으로 요청하세요.')
         state = lock_state()
-        check_revision(state, request.data.get('revision'))
         assignment = get_object_or_404(StaffAssignment.objects.select_for_update().select_related('staff'), pk=pk)
+        check_record_version(request, 'staff', assignment, legacy_state=state)
         capture_history(request, 'staff')
         before = dict(StaffSerializer(assignment, context={'request': request}).data)
         delete_assignment(assignment)

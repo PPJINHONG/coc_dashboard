@@ -41,7 +41,7 @@ export default function RegionalNoticesPage({
   const [region, setRegion] = useState<RegionFilter>("all");
   const [selected, setSelected] = useState<RegionalNotice | null>(null);
   const [formMode, setFormMode] = useState<FormMode>(null);
-  const [revision, setRevision] = useState(snapshot.revision);
+  const [editing, setEditing] = useState<RegionalNotice | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
@@ -65,7 +65,6 @@ export default function RegionalNoticesPage({
   }, [snapshot.month]);
 
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { setRevision(snapshot.revision); }, [snapshot.revision]);
   useEffect(() => () => setDirty(false), [setDirty]);
 
   const filtered = useMemo(
@@ -90,6 +89,7 @@ export default function RegionalNoticesPage({
 
   function openEdit(notice: RegionalNotice) {
     setSelected(notice);
+    setEditing(notice);
     setFormMode("edit");
     setError("");
   }
@@ -99,15 +99,15 @@ export default function RegionalNoticesPage({
     setPageBusy(true);
     setError("");
     try {
-      const response = formMode === "edit" && selected
-        ? await updateNotice(selected.id, revision, values)
-        : await createNotice(revision, values);
-      setRevision(response.revision);
+      const response = formMode === "edit" && editing
+        ? await updateNotice(editing.id, editing.updated_at, values)
+        : await createNotice(values);
       setSelected(response.row.month === snapshot.month ? response.row : null);
       setFormMode(null);
       onFormDirty(false);
       await Promise.all([load(), refresh()]);
     } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409) await load();
       const fieldError = cause instanceof ApiError && Object.values(cause.fieldErrors).flat()[0];
       setError(fieldError || (cause instanceof Error ? cause.message : "작업공지를 저장하지 못했습니다."));
     } finally {
@@ -122,8 +122,7 @@ export default function RegionalNoticesPage({
     setPageBusy(true);
     setError("");
     try {
-      const response = await deleteNotice(selected.id, revision);
-      setRevision(response.revision);
+      await deleteNotice(selected.id, selected.updated_at);
       setSelected(null);
       setConfirmDelete(false);
       await Promise.all([load(), refresh()]);
@@ -242,7 +241,7 @@ export default function RegionalNoticesPage({
           onClose={closeForm}
         >
           <NoticeForm
-            notice={formMode === "edit" ? selected : null}
+            notice={formMode === "edit" ? editing : null}
             month={snapshot.month}
             busy={busy}
             error={error}

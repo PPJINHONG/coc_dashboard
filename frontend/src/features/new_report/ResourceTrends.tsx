@@ -86,7 +86,7 @@ export default function ResourceTrends({ data, current, previous }: { data: Boot
   const later = resourceAmounts(data, current);
 
   return (
-    <section className="new-report-resource" aria-labelledby="new-report-resource-title">
+    <section className="new-report-sheet new-report-resource" aria-labelledby="new-report-resource-title">
       <header className="new-report-resource-header">
         <h2 id="new-report-resource-title">인프라 자원 증감 추이</h2>
         <p><time dateTime={previous.month}>{monthLabel(previous.month)}</time><span aria-hidden="true"> → </span><time dateTime={current.month}>{monthLabel(current.month)}</time></p>

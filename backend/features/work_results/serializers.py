@@ -12,7 +12,7 @@ class WorkResultSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = WorkResult
-        fields = ('id', 'country_code', 'category', 'total', 'completed', 'human_error_count', 'human_error_notes', 'notes')
+        fields = ('id', 'country_code', 'category', 'total', 'completed', 'human_error_count', 'human_error_notes', 'notes', 'updated_at')
 
     def validate(self, attrs):
         if attrs['completed'] > attrs['total']:

@@ -53,7 +53,8 @@ class StaffChoicesView(StaffView):
         if not is_admin(request.user):
             raise PermissionDenied('항목 값 관리는 관리자만 사용할 수 있습니다.')
         state = lock_state()
-        check_revision(state, request.data.get('revision'))
+        if pk is not None:
+            check_revision(state, request.data.get('revision'))
         capture_history(request, 'staff')
         before, after = None, None
         if pk is not None:
@@ -86,7 +87,6 @@ class StaffColumnsView(StaffView):
     def post(self, request):
         self.check_admin(request.user)
         state = lock_state()
-        check_revision(state, request.data.get('revision'))
         label = request.data.get('label')
         if not isinstance(label, str):
             raise ValidationError('추가할 열 이름을 입력하세요.')

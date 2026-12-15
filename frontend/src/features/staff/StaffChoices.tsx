@@ -106,14 +106,13 @@ export default function StaffChoices({ people, items, columnOrder, revision, ref
     if (!person || !selectedDate || saving) return;
     setSaving(true); setBusy(true); setError(""); setNotice("");
     try {
-      const result = await saveStaffPerson(version, { id: person.id, [item.key]: selectedDate === ONGOING ? null : selectedDate });
+      const result = await saveStaffPerson({ id: person.id, [item.key]: selectedDate === ONGOING ? null : selectedDate });
       setVersion(result.revision);
       setNotice(`${person.staff_name} · ${item.label} 저장 완료`);
       await reloadAfterSave("날짜 저장 완료 · 화면 갱신 실패");
       setDateDraft(null);
     } catch (cause) {
       setError(errorMessage(cause));
-      if (cause instanceof ApiError && cause.status === 409) await refresh().catch(() => undefined);
     } finally {
       setSaving(false); setBusy(false);
     }

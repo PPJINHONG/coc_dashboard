@@ -10,6 +10,7 @@ class WorkResult(models.Model):
     human_error_count = models.PositiveIntegerField('휴먼에러 건수', null=True, blank=True)
     human_error_notes = models.TextField('휴먼에러 비고', blank=True, default='')
     notes = models.TextField('비고', blank=True)
+    updated_at = models.DateTimeField(auto_now=True, db_default=models.functions.Now())
 
     class Meta:
         db_table = 'ops_work_results'

@@ -35,7 +35,7 @@ export default function MemberPasswordChange({ onClose, onSaved }: {
     }
   }
 
-  return <Modal title="내 비밀번호 변경" onClose={() => { if (!saving) onClose(); }}>
+  return <Modal title="내 비밀번호 변경" className="members-modal" onClose={() => { if (!saving) onClose(); }}>
     <form className="members-form" onSubmit={submit}>
       <fieldset className="members-fields" disabled={saving}>
         <label>현재 비밀번호<input type="password" autoComplete="current-password" required maxLength={128}

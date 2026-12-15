@@ -123,7 +123,7 @@ export default function RegionalTrends({ snapshots }: { snapshots: Snapshot[] })
   const current = snapshots[snapshots.length - 1];
   const months = snapshots.map(snapshot => ({ month: snapshot.month, work: sectionRows(snapshot, "work_results") }));
   return (
-    <section className="new-report-trends" aria-labelledby="new-report-trends-title">
+    <section className="new-report-sheet new-report-trends" aria-labelledby="new-report-trends-title">
       <header className="new-report-operations-header">
         <h2 id="new-report-trends-title">권역별 운영 추이</h2>
         <span>{months[0].month.replace("-", ".")}–{current.month.replace("-", ".")}</span>

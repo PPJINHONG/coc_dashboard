@@ -229,7 +229,7 @@ export default function ResourcesPage({
     setError("");
     try {
       if (changes) {
-        await updateResource(changes.id, month, changes.values, changes.original);
+        await updateResource(changes.id, month, changes.values, changes.original, changes.updatedAt);
       } else {
         await createResource(month, values);
         resetFilters();

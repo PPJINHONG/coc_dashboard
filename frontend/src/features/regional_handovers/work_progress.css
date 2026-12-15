@@ -1,0 +1,68 @@
+@media screen {
+  .main-wrap:has(.work-progress-page) { background: var(--panel); }
+}
+
+.work-progress-page .section-head { align-items: flex-start; gap: 12px; }
+.work-progress-page h1 { color: var(--accent); font-size: 30px; font-weight: 700; }
+.work-progress-page .report-panel { border-radius: 0; }
+.work-progress-page .report-panel-head {
+  padding: var(--panel-header-padding-block) 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.work-progress-page .report-panel-head h2 { color: inherit; font-size: 18px; font-weight: 700; }
+.work-progress-body { display: grid; gap: 12px; padding: 16px; }
+.work-progress-body > p { margin: 0; }
+.work-progress-body .actions { justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.work-progress-body .work-progress-empty { padding: 32px 16px; text-align: center; }
+
+.work-progress-editor { border: 1px solid var(--border); }
+.work-progress-editor:focus-within { border-color: var(--accent); }
+.work-progress-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-2);
+}
+.work-progress-toolbar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; }
+.work-progress-toolbar :is(button, select) {
+  min-height: 34px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 13px;
+}
+.work-progress-toolbar :is(button, select):enabled { cursor: pointer; }
+.work-progress-toolbar :is(button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.work-progress-toolbar :is(button, select):hover:enabled,
+.work-progress-toolbar button[aria-pressed="true"]:enabled { border-color: var(--accent); background: var(--teal-soft); }
+.work-progress-toolbar :disabled { color: var(--muted); background: var(--panel-2); opacity: .75; }
+
+.work-progress-document .tiptap { min-height: 340px; padding: 16px; outline: none; }
+@media (max-width: 600px) {
+  .work-progress-page .section-head { flex-direction: row; align-items: center; }
+  .work-progress-page .section-head h1 { font-size: 22px; }
+  .work-progress-body { padding: 12px; }
+  .work-progress-toolbar :is(button, select) { min-height: 40px; }
+  .work-progress-document .tiptap { min-height: 260px; padding: 12px; }
+}
+
+.work-progress-table-controls {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.work-progress-table-controls input {
+  width: 65px;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+}
+.work-progress-table-controls input:focus-visible { outline: 2px solid var(--accent); }
+.work-progress-editor > [role="alert"] { padding: 8px; }

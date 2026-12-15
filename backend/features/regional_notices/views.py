@@ -13,7 +13,7 @@ from core.roles import CanWrite, display_name, record_activity
 from reporting.history import capture_history
 from reporting.months import request_month
 from reporting.permissions import ReportingPermission
-from reporting.services import bump, check_revision, lock_state, record_log
+from reporting.services import bump, check_record_version, lock_state, record_log
 
 from .models import RegionalNotice
 from .serializers import RegionalNoticeSerializer
@@ -52,6 +52,7 @@ def serialize(notice, request):
 def input_data(request):
     values = request.data.copy()
     values.pop("revision", None)
+    values.pop("expected_updated_at", None)
     return values
 
 
@@ -108,8 +109,8 @@ class RegionalNoticeDetailView(APIView):
     @transaction.atomic
     def patch(self, request, pk):
         state = lock_state()
-        check_revision(state, request.data.get("revision"))
         notice = self.get_notice(pk, lock=True)
+        check_record_version(request, 'regional_notices', notice, legacy_state=state)
         before = notice_snapshot(notice)
         serializer = RegionalNoticeSerializer(
             notice,
@@ -131,8 +132,8 @@ class RegionalNoticeDetailView(APIView):
     @transaction.atomic
     def delete(self, request, pk):
         state = lock_state()
-        check_revision(state, request.data.get("revision"))
         notice = self.get_notice(pk, lock=True)
+        check_record_version(request, 'regional_notices', notice, legacy_state=state)
         before = notice_snapshot(notice)
         month = notice.period_month
         title = notice.title

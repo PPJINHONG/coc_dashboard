@@ -117,21 +117,21 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
     <header className="section-head"><div><span className="eyebrow">MEMBERS</span><h1>회원정보</h1><p className="section-sub">{isAdmin ? "이름 로그인·이메일·역할·계정 상태 관리" : "회원 목록을 조회하고 내 이름과 이메일을 수정하세요."}</p></div>
       {isAdmin ? <button className="btn btn-primary" disabled={loading || saving} onClick={() => open()}>회원 추가</button>
         : <button className="btn" disabled={saving} onClick={() => { setNotice(""); setChangingPassword(true); }}>내 비밀번호 변경</button>}</header>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <p className="members-notice" role="status">{notice}</p>}
     <ErrorMessage message={error} />
     <Panel title="필터"><div className="members-filters">
       <label>이름 / 이메일<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="회원 검색" /></label>
-      <label>역할<select value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}><option value="">전체 역할</option>{Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>계정 상태<select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">전체 상태</option><option value="true">활성</option><option value="false">비활성</option></select></label>
+      <label>역할<select className="select-picker" value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}><option value="">전체 역할</option>{Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>계정 상태<select className="select-picker" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">전체 상태</option><option value="true">활성</option><option value="false">비활성</option></select></label>
       <button className="btn" onClick={() => { setSearch(""); setRole(""); setStatus(""); setPage(1); }}>초기화</button>
     </div></Panel>
-    <Panel title={`회원 목록 · ${filtered.length}명`}>
+    <Panel title="회원 목록" action={<span className="members-count">{filtered.length}명</span>}>
       {loading ? <p className="members-empty" role="status">회원 불러오는 중…</p> : <div className="report-table-scroll" role="region" aria-label="회원 목록" tabIndex={0}><table className="report-table members-table">
         <thead><tr>{["이름 (로그인)", "이메일", "역할", "계정 상태", ...(isAdmin ? ["비밀번호", "로그인 상태", "최근 로그인"] : []), "관리"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
         <tbody>{visible.map((member) => <tr key={member.id}>
           <td><button className="members-account-link" onClick={() => open(member)}>{member.name}</button></td>
           <td data-label="이메일">{member.email}</td><td data-label="역할">{ROLES[member.role]}</td>
-          <td><span className="report-badge">{member.is_active ? "활성" : "비활성"}</span></td>
+          <td data-label="계정 상태"><span className="report-badge" data-active={member.is_active}>{member.is_active ? "활성" : "비활성"}</span></td>
           {isAdmin && <><td data-label="비밀번호">{member.must_change_password ? "변경 필요" : "설정 완료"}</td>
           <td data-label="로그인 상태">{member.is_online ? `로그인 중 (${member.active_sessions})` : "로그아웃"}</td>
           <td data-label="최근 로그인">{date(member.last_login ?? null)}</td></>}<td><div className="members-row-actions">
@@ -149,7 +149,7 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
       setNotice("비밀번호를 변경했습니다. 다른 기기의 로그인 세션은 종료했습니다.");
     }} />}
 
-    {deleteTarget && <Modal title="회원 삭제" onClose={() => { if (!saving) setDeleteTarget(null); }}>
+    {deleteTarget && <Modal title="회원 삭제" className="members-modal" onClose={() => { if (!saving) setDeleteTarget(null); }}>
       <form className="members-form" onSubmit={(event) => { event.preventDefault(); void removeMember(); }}>
         <p><strong>{deleteTarget.name}</strong> 계정을 삭제하려면 로그인 이름을 입력하세요.</p>
         <div className="members-fields">
@@ -166,13 +166,13 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
       </form>
     </Modal>}
 
-    {draft && <Modal title={draft.id ? "회원 정보" : "회원 추가"} onClose={close}>
+    {draft && <Modal title={draft.id ? "회원 정보" : "회원 추가"} className="members-modal" onClose={close}>
       <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="members-form">
         <fieldset disabled={saving || !draft.can_edit} className="members-fields">
           <label>이름 (로그인 이름)<input value={draft.name} required maxLength={150} placeholder="고유한 이름" onChange={(event) => change({ name: event.target.value })} /></label>
           <label>이메일<input type="email" value={draft.email} required maxLength={254} placeholder="name@company.com" onChange={(event) => change({ email: event.target.value })} /></label>
-          {isAdmin && <><label>역할<select value={draft.role} onChange={(event) => change({ role: event.target.value as Draft["role"] })}>{result.assignable_roles.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>계정 상태<select value={String(draft.is_active)} onChange={(event) => change({ is_active: event.target.value === "true" })}><option value="true">활성</option><option value="false">비활성</option></select></label></>}
+          {isAdmin && <><label>역할<select className="select-picker" value={draft.role} onChange={(event) => change({ role: event.target.value as Draft["role"] })}>{result.assignable_roles.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>계정 상태<select className="select-picker" value={String(draft.is_active)} onChange={(event) => change({ is_active: event.target.value === "true" })}><option value="true">활성</option><option value="false">비활성</option></select></label></>}
           {!draft.id && <p className="field-hint">초기 비밀번호 1111 · 첫 로그인 시 새 비밀번호 설정</p>}
         </fieldset>
         {isAdmin && draft.id && draft.can_edit && <section className="member-password-reset">

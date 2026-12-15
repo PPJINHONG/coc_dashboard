@@ -1,13 +1,11 @@
-import mimetypes
 from datetime import timedelta
 
 from django.db import transaction
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
-from PIL import Image, UnidentifiedImageError
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -18,19 +16,14 @@ from rest_framework.views import APIView
 from core.roles import CanWrite, can_write, display_name, is_admin, is_report_reader, record_activity
 from reporting.history import capture_history
 from reporting.months import request_month
-from reporting.services import bump, check_revision, lock_state, record_log
+from reporting.services import bump, check_record_version, lock_state, record_log
 
+from .images import image_file_response, validated_image_upload
 from .models import RegionalHandover, RegionalHandoverImage
 from .serializers import RegionalHandoverImageSerializer, RegionalHandoverSerializer
 
 
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
-MAX_IMAGE_PIXELS = 40_000_000
-MAX_IMAGE_FRAMES = 120
 MAX_IMAGES = 10
-ALLOWED_IMAGE_FORMATS = {"PNG", "JPEG", "GIF", "WEBP"}
-CONTENT_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "GIF": "image/gif", "WEBP": "image/webp"}
-
 
 def handover_queryset():
     return RegionalHandover.objects.select_related("author").prefetch_related("images")
@@ -95,6 +88,7 @@ def serialize(handover, request):
 def input_data(request):
     values = request.data.copy()
     values.pop("revision", None)
+    values.pop("expected_updated_at", None)
     return values
 
 
@@ -164,10 +158,10 @@ class RegionalHandoverDetailView(APIView):
     @transaction.atomic
     def patch(self, request, pk):
         state = lock_state()
-        check_revision(state, request.data.get("revision"))
         handover = self.get_handover(pk, lock=True)
         if not (is_admin(request.user) or (can_write(request.user) and handover.author_id == request.user.pk)):
             raise PermissionDenied("작성자 또는 관리자만 핸드오버를 수정할 수 있습니다.")
+        check_record_version(request, 'regional_handovers', handover, legacy_state=state)
         before = handover_snapshot(handover)
         serializer = RegionalHandoverSerializer(
             handover, data=input_data(request), partial=True, context={"request": request},
@@ -195,8 +189,8 @@ class RegionalHandoverDetailView(APIView):
         if not is_admin(request.user):
             raise PermissionDenied("핸드오버는 관리자만 삭제할 수 있습니다.")
         state = lock_state()
-        check_revision(state, request.data.get("revision"))
         handover = self.get_handover(pk, lock=True)
+        check_record_version(request, 'regional_handovers', handover, legacy_state=state)
         before = handover_snapshot(handover)
         title = handover.title
         capture_history(request, "regional_handovers")
@@ -217,26 +211,7 @@ class ImageUploadView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        upload = request.FILES.get("file")
-        if upload is None:
-            raise ValidationError({"file": ["이미지 파일을 선택하세요."]})
-        if upload.size > MAX_IMAGE_BYTES:
-            raise ValidationError({"file": ["이미지는 5MB까지 업로드할 수 있습니다."]})
-        try:
-            upload.seek(0)
-            with Image.open(upload) as image:
-                image_format = (image.format or "").upper()
-                width, height = image.size
-                frames = getattr(image, "n_frames", 1)
-                image.verify()
-        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
-            raise ValidationError({"file": ["유효한 이미지 파일이 아닙니다."]}) from exc
-        finally:
-            upload.seek(0)
-        if image_format not in ALLOWED_IMAGE_FORMATS:
-            raise ValidationError({"file": ["PNG, JPEG, GIF, WebP 이미지만 사용할 수 있습니다."]})
-        if width * height > MAX_IMAGE_PIXELS or frames > MAX_IMAGE_FRAMES:
-            raise ValidationError({"file": ["이미지 해상도 또는 프레임 수가 너무 큽니다."]})
+        upload = validated_image_upload(request.FILES.get("file"))
 
         cutoff = timezone.now() - timedelta(days=1)
         lock_state()
@@ -262,19 +237,4 @@ class ImageServeView(APIView):
         image = get_object_or_404(RegionalHandoverImage, pk=pk)
         if image.handover_id is None and image.uploader_id != request.user.pk:
             raise Http404
-        try:
-            handle = image.file.open("rb")
-        except FileNotFoundError as exc:
-            raise Http404("이미지를 찾을 수 없습니다.") from exc
-        content_type = mimetypes.guess_type(image.file.name)[0] or "application/octet-stream"
-        try:
-            with Image.open(image.file) as source:
-                content_type = CONTENT_TYPES.get((source.format or "").upper(), content_type)
-        except (UnidentifiedImageError, OSError):
-            pass
-        finally:
-            image.file.seek(0)
-        response = FileResponse(handle, content_type=content_type)
-        response["X-Content-Type-Options"] = "nosniff"
-        response["Content-Disposition"] = "inline"
-        return response
+        return image_file_response(image)
