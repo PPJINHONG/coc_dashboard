@@ -285,24 +285,36 @@ export default function AppShell() {
       </div>
     );
   };
+  const sidebarAction = sidebarCollapsed ? "사이드바 펼치기" : "사이드바 접기";
   const sidebar = (
     <aside className="sidebar" id="workspace-sidebar" aria-label="워크스페이스 탐색">
       <div className="sidebar-heading">
-        {mobile ? <strong className="mobile-menu-title">전체 메뉴</strong> : <button
-          className="sidebar-brand"
-          onClick={() => navigate("home")}
-          disabled={reportOnly}
-          title="홈"
-        >
-          <span className="app-brand-mark">
-            <Icon name="cloud" size={24} />
-          </span>
-          <strong className="sidebar-title">COC Dashboard</strong>
-        </button>}
-        {mobile && (
+        {mobile && <strong className="mobile-menu-title">전체 메뉴</strong>}
+        {!mobile && !sidebarCollapsed && (
+          <button type="button" className="sidebar-brand" onClick={() => navigate("home")}
+            disabled={reportOnly} title="홈">
+            <span className="app-brand-mark">
+              <Icon name="cloud" size={24} />
+            </span>
+            <strong className="sidebar-title">COC Dashboard</strong>
+          </button>
+        )}
+        {mobile ? (
           <button className="icon-button" type="button" aria-label="메뉴 닫기"
             onClick={() => setMenuOpen(false)} autoFocus>
             <Icon name="close" size={18} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="icon-button sidebar-toggle"
+            title={sidebarAction}
+            aria-label={sidebarAction}
+            aria-controls="workspace-sidebar"
+            aria-expanded={!sidebarCollapsed}
+            onClick={() => setCollapsed(value => !value)}
+          >
+            <Icon name="arrow" size={18} />
           </button>
         )}
       </div>
@@ -389,7 +401,6 @@ export default function AppShell() {
       </div>
     </aside>
   );
-  const sidebarAction = collapsed ? "사이드바 펼치기" : "사이드바 접기";
   return (
     <div className={`app-shell report-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}${mobile ? " mobile-workspace" : ""}`}>
       {mobile ? (
@@ -403,25 +414,14 @@ export default function AppShell() {
         <header className="topbar">
           {mobile ? (
             <div className="mobile-app-name"><span><Icon name="cloud" size={21} /></span><strong>COC<span> Dashboard</span></strong></div>
-          ) : <div className="topbar-leading">
-            <button
-              className="icon-button borderless"
-              title={sidebarAction}
-              aria-label={sidebarAction}
-              aria-controls="workspace-sidebar"
-              aria-expanded={!collapsed}
-              onClick={() => setCollapsed(value => !value)}
-            >
-              <Icon name="panel" size={18} />
-            </button>
-            <span className="topbar-divider" />
+          ) : (
             <nav className="breadcrumbs" aria-label="현재 위치">
               <button disabled={reportOnly} onClick={() => navigate("home")}>워크스페이스</button>
               <Icon name="chevron" size={12} />
               <strong aria-current={subpage ? undefined : "page"} title={current.label}>{current.label}</strong>
               {subpage && <><Icon name="chevron" size={12} /><strong aria-current="page" title={subpage.label}>{subpage.label}</strong></>}
             </nav>
-          </div>}
+          )}
           <div className="topbar-actions">
             {feature?.monthSelection !== false && <MonthPicker
               value={snapshot.month}

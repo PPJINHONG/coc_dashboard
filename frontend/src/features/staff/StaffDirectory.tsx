@@ -19,6 +19,7 @@ import StaffDateInput, { hasOngoing, ONGOING } from "./StaffDateInput";
 export default function StaffDirectory(props: StaffPageProps & { options: StaffOptions }) {
   const { section, data, snapshot, user, refresh, setDirty, setBusy, options } = props;
   const [draft, setDraft] = useState<DataRow | null>(null);
+  const [deleteUpdatedAt, setDeleteUpdatedAt] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -74,6 +75,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
     if (person ? person.can_edit !== true : !canAddStaff) return;
     setError("");
     setConfirmDelete(false);
+    setDeleteUpdatedAt(typeof person?.updated_at === "string" ? person.updated_at : undefined);
     const values = Object.fromEntries(inputFields
       .map((field) => [field.key, person?.[field.key] ?? field.default ?? ""]));
     setDraft(person ? { id: person.id, ...values } : values);
@@ -97,6 +99,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
       catch { setRefreshError(`${action}는 완료했지만 목록을 갱신하지 못했습니다. 새로고침해 주세요.`); }
     } catch (cause) {
       setError(cause instanceof ApiError ? [cause.message, ...Object.values(cause.fieldErrors).flat()].join(" ") : `${action}하지 못했습니다.`);
+      if (cause instanceof ApiError && cause.status === 409) await refresh().catch(() => undefined);
     } finally {
       setSaving(false);
       setBusy(false);
@@ -112,12 +115,12 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
     for (const { key } of dates) {
       if (key in person) person[key] = person[key] === ONGOING || person[key] === "" ? null : person[key];
     }
-    await persist(() => saveStaffPerson(snapshot.revision, person), "저장");
+    await persist(() => saveStaffPerson(person), "저장");
   }
   async function remove() {
     const id = draft?.id;
     if (!confirmDelete || !canDelete || !id || saving) return;
-    await persist(() => deleteStaffPerson(snapshot.revision, id), "삭제");
+    await persist(() => deleteStaffPerson(snapshot.revision, id, deleteUpdatedAt), "삭제");
   }
   return (
     <div className="report-sections staff-page staff-overview">

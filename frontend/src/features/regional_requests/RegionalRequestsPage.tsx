@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FeaturePageProps } from "../../shared/feature";
+import { ApiError } from "../../shared/api/client";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import Icon from "../../shared/components/Icon";
 import Modal from "../../shared/components/Modal";
@@ -87,6 +88,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
   const [status, setStatus] = useState<StatusFilter>("all");
   const [todayOnly, setTodayOnly] = useState(false);
   const [selected, setSelected] = useState<RegionalRequest | null>(null);
+  const [editUpdatedAt, setEditUpdatedAt] = useState("");
   const [mode, setMode] = useState<FormMode>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -151,8 +153,13 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
         ? { assignee_regions: values.assignee_regions, assignee_name: values.assignee_name }
         : contentValues;
       if (nextStatus !== selected.status) payload.status = nextStatus;
-      const response = await updateRequest(selected.id, payload);
-      setSelected(response.row);
+      try {
+        const response = await updateRequest(selected.id, editUpdatedAt, payload);
+        setSelected(response.row);
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 409) await load();
+        throw cause;
+      }
     }
     setMode(null);
     dirty(false);
@@ -164,7 +171,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
     setDeleting(true);
     setError("");
     try {
-      await deleteRequest(selected.id);
+      await deleteRequest(selected.id, selected.updated_at);
       setSelected(null);
       setConfirmDelete(false);
       await load();
@@ -177,6 +184,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
 
   function openEdit() {
     if (!selected) return;
+    setEditUpdatedAt(selected.updated_at);
     setMode(selected.can_edit_content ? "content" : "assignment");
   }
 

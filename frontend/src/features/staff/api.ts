@@ -8,12 +8,12 @@ import type { DataRow } from "../../shared/api/operations";
 export const saveStaff = (revision: number, rows: DataRow[]) =>
   request<{ revision: number; rows: DataRow[] }>("PUT", "/api/operations/staff/", { revision, rows });
 
-/** 한 사람만 등록·수정하며 다른 인력은 변경하거나 삭제하지 않습니다. */
-export const saveStaffPerson = (revision: number, person: DataRow) =>
-  request<{ revision: number; person: DataRow }>(person.id ? "PATCH" : "POST", "/api/operations/staff/", { revision, person });
+/** 개별 인력 등록·수정에는 마지막으로 저장한 입력값이 반영됩니다. */
+export const saveStaffPerson = (person: DataRow) =>
+  request<{ revision: number; person: DataRow }>(person.id ? "PATCH" : "POST", "/api/operations/staff/", { person });
 
-export const deleteStaffPerson = (revision: number, id: number) =>
-  request<{ revision: number }>("DELETE", `/api/operations/staff/${id}/`, { revision });
+export const deleteStaffPerson = (revision: number, id: number, updatedAt?: string) =>
+  request<{ revision: number }>("DELETE", `/api/operations/staff/${id}/`, { revision, expected_updated_at: updatedAt });
 
 export interface Responsibility {
   country_code: string;

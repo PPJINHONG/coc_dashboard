@@ -2,6 +2,8 @@ import homeLogo from "./home-logo.svg";
 import "./regional_handovers.css";
 import type { FeatureDefinition } from "../../shared/feature";
 import RegionalHandoversPage from "./RegionalHandoversPage";
+import { workProgressTitle } from "./WorkProgressDocument";
+import WorkProgressPage from "./WorkProgressPage";
 import { handoverReport } from "./report";
 
 
@@ -19,6 +21,10 @@ const feature: FeatureDefinition = {
     const total = Number(snapshot.totals.regional_handovers ?? 0);
     return `${active}개 미완료 · 전체 ${total}개`;
   },
+  subpages: [
+    { id: "", label: "핸드오버 목록", Page: RegionalHandoversPage },
+    { id: "work-progress", label: workProgressTitle, Page: WorkProgressPage },
+  ],
   Page: RegionalHandoversPage,
 };
 

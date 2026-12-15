@@ -9,19 +9,72 @@ from features.board.models import Post
 from features.regional_handovers.models import RegionalHandover
 from features.regional_notices.models import RegionalNotice
 from features.staff.models import StaffAssignment
-from reporting.models import DataState
+from reporting.models import DataState, Region
 
 
 @pytest.fixture
 def editors(django_user_model):
     clients = []
-    for name in ('alice', 'bob'):
+    for name, display_name in (('alice', '먼저 저장한 관리자'), ('bob', '다른 관리자')):
         client = APIClient(enforce_csrf_checks=True)
-        client.force_login(django_user_model.objects.create_user(username=name, is_staff=True))
+        client.force_login(django_user_model.objects.create_user(username=name, first_name=display_name, is_staff=True))
         assert client.get('/api/auth/csrf/').status_code == 204
         client.credentials(HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
         clients.append(client)
     return clients
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('section', ['regional_notices', 'regional_handovers', 'regional_requests', 'resources'])
+def test_independent_records_save_and_only_same_record_conflicts(section, editors):
+    first, second = editors
+    region = Region.objects.create(region_name='테스트 리전', country_code='KR')
+    starting_revision = DataState.objects.get_or_create(pk=1)[0].revision
+    url = f'/api/operations/{section}/'
+    month = '2026-11'
+
+    if section == 'regional_notices':
+        values = {'region': region.pk, 'scheduled_at': '2026-11-13T14:00:00+09:00',
+                  'content': '네트워크 점검', 'category': '정기점검'}
+    elif section == 'regional_handovers':
+        values = {'region': 'KR', 'priority': 'high', 'status': 'in_progress', 'category': 'issue',
+                  'report_headline': '상황 요약', 'content_html': '<p>확인 사항</p>'}
+    elif section == 'regional_requests':
+        values = {'region': 'KR', 'requester': '운영팀', 'content_html': '<p>작업 요청</p>',
+                  'schedule_start_local': '2026-11-13T14:00', 'schedule_end_local': '2026-11-13T15:00'}
+    else:
+        values = {'region': region.pk, 'host_count': 10, 'month': month}
+
+    def create(client, name):
+        body = {**values, ('service' if section == 'resources' else 'title'): name}
+        result = client.post(url, {'revision': starting_revision, **body}, format='json')
+        assert result.status_code == 201, result.data
+        return result.data['row']
+
+    def update(client, row, name):
+        body = {'expected_updated_at': row['updated_at']}
+        target = f'{url}{row["id"]}/'
+        if section == 'resources':
+            body.update(month=month, remarks=name, original={'remarks': row['remarks']})
+        else:
+            body['title'] = name
+        return client.patch(target, body, format='json')
+
+    row_a = create(first, 'HCLOUD' if section == 'resources' else '첫 번째 항목')
+    row_b = create(second, 'CCS' if section == 'resources' else '두 번째 항목')
+    assert row_a['id'] != row_b['id']
+
+    saved_a = update(first, row_a, '첫 번째 항목 수정')
+    assert saved_a.status_code == 200, saved_a.data
+    saved_b = update(second, row_b, '두 번째 항목 수정')
+    assert saved_b.status_code == 200, saved_b.data
+    revision_before_conflict = DataState.objects.get(pk=1).revision
+
+    conflict = update(second, row_a, '오래된 편집 내용')
+    assert conflict.status_code == 409, conflict.data
+    assert '먼저 저장한 관리자님이 이 항목을 먼저 수정했습니다.' in conflict.data['detail']
+    assert DataState.objects.get(pk=1).revision == revision_before_conflict
+    assert update(second, saved_a.data['row'], '최신 버전으로 수정').status_code == 200
 
 
 @pytest.mark.django_db
@@ -34,7 +87,8 @@ def test_staff_accepts_last_save_from_the_same_original_revision(editors):
     }}, format='json')
     assert created.status_code == 201, created.data
     revision = created.data['revision']
-    pk = created.data['person']['id']
+    original = created.data['person']
+    pk = original['id']
     first_save = first.patch(url, {
         'revision': revision,
         'person': {'id': pk, 'staff_name': '첫 번째 수정', 'deployment_date': '2025-02-01'},
@@ -43,6 +97,7 @@ def test_staff_accepts_last_save_from_the_same_original_revision(editors):
 
     last_save = second.patch(url, {
         'revision': revision,
+        'expected_updated_at': original['updated_at'],
         'person': {'id': pk, 'staff_name': '마지막 수정'},
     }, format='json')
     assert last_save.status_code == 200, last_save.data

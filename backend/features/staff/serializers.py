@@ -61,7 +61,7 @@ class StaffSerializer(RowSerializer):
     class Meta(RowSerializer.Meta):
         model = StaffAssignment
         fields = ['id', 'country_code', 'staff', 'staff_name', 'job_title',
-                  'can_edit', 'can_manage', 'account', 'account_name',
+                  'can_edit', 'can_manage', 'account', 'account_name', 'updated_at',
                   *DATE_LABELS, 'global_region', 'employment_status', 'current_status',
                   'work_status', 'status_detail', 'custom_values', 'is_site_representative', 'display_role', 'can_set_site_representative']
 

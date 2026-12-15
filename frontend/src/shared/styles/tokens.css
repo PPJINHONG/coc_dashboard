@@ -23,13 +23,12 @@
   --text-strong: #111d25;
   --muted: #1d334a;
   --muted-2: #1d334a;
-  --teal: #205963;
-  --teal-hover: #17464f;
-  --teal-soft: #e8f0f0;
+  --accent: #272b2f;
+  --teal-hover: #1c1f22;
+  --teal-soft: #f0f1f2;
   --panel-title-size: 18px;
   --panel-header-padding-block: 7px;
   --panel-shadow: 0 2px 6px rgb(32 37 40 / 16%);
-  --accent: var(--teal);
   --accent-ink: #ffffff;
   --success: #214882;
   --lavender: #7d6baf;

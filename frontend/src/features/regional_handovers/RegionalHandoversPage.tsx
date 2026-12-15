@@ -45,7 +45,7 @@ const STATUS_LABELS: Record<HandoverStatus, string> = {
   completed: "완료",
 };
 const CATEGORY_LABELS_EN: Record<HandoverCategory, string> = {
-  issue: "Issue",
+  issue: "Incident",
   notice: "Notice",
 };
 const STATUS_LABELS_EN: Record<HandoverStatus, string> = {
@@ -74,7 +74,7 @@ function HandoverBadges({ row }: { row: RegionalHandover }) {
   return <span className="handover-badges">
     <span className="handover-region">{row.region}</span>
     <span className={`handover-priority ${row.priority}`}><i aria-hidden="true" />{row.priority_label}</span>
-    <span className="handover-category">{row.category_label}</span>
+    <span className="handover-category">{row.category === "issue" ? "장애" : row.category_label}</span>
     <span className={`handover-status ${row.status}`}>{row.status_label}</span>
   </span>;
 }
@@ -107,7 +107,7 @@ function regionCounts(rows: RegionalHandover[], region: RegionFilter) {
 
 export default function RegionalHandoversPage({ snapshot, user, refresh, setDirty, setBusy }: FeaturePageProps) {
   const month = snapshot.month;
-  const [listing, setListing] = useState<{ month: string; rows: RegionalHandover[]; revision: number } | null>(null);
+  const [listing, setListing] = useState<{ month: string; rows: RegionalHandover[] } | null>(null);
   const requestId = useRef(0);
   const [region, setRegion] = useState<RegionFilter>("all");
   const [priority, setPriority] = useState<PriorityFilter>("all");
@@ -126,7 +126,6 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
   const [error, setError] = useState("");
   const canWrite = Boolean(user);
   const handovers = listing?.month === month ? listing.rows : EMPTY_HANDOVERS;
-  const revision = listing?.revision ?? snapshot.revision;
   const monthLoading = loading || (listing?.month !== month && !error);
 
   const load = useCallback(async () => {
@@ -200,10 +199,8 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
   async function save(values: RegionalHandoverInput) {
     setBusy(true);
     try {
-      const response = mode === "edit" && editing
-        ? await updateHandover(editing.id, revision, values)
-        : await createHandover(revision, values);
-      setListing((current) => current && { ...current, revision: response.revision });
+      if (mode === "edit" && editing) await updateHandover(editing.id, editing.updated_at, values);
+      else await createHandover(values);
       setMode(null);
       setEditing(null);
       markDirty(false);
@@ -226,8 +223,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
     setError("");
     setBusy(true);
     try {
-      const response = await deleteHandover(row.id, revision);
-      setListing((current) => current && { ...current, revision: response.revision });
+      await deleteHandover(row.id, row.updated_at);
       setConfirmDelete(null);
       await load();
       try {
@@ -289,7 +285,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
               <strong>{counts.total}<small>건</small></strong>
               <span className="handover-region-active">미완료 <b>{counts.active}</b>건</span>
               <span className="handover-region-breakdown">
-                <span>이슈 <b>{counts.issues}</b></span>
+                <span>장애 <b>{counts.issues}</b></span>
                 <span>공지 <b>{counts.notices}</b></span>
               </span>
               <span className="handover-region-priorities">
@@ -322,7 +318,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
           </select>
           <select className="select-picker" aria-label="구분 필터" value={category} onChange={(event) => setCategory(event.target.value as CategoryFilter)}>
             <option value="all">전체 구분</option>
-            <option value="issue">이슈</option>
+            <option value="issue">장애</option>
             <option value="notice">공지</option>
           </select>
           <label className="handover-search">

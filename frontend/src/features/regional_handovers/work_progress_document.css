@@ -1,0 +1,31 @@
+.work-progress-document { color: var(--text); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.work-progress-document p { margin: 0 0 .4em; }
+.work-progress-document [data-size="small"] { font-size: 13px; }
+.work-progress-document [data-size="large"] { font-size: 19px; }
+.work-progress-document ul { margin: .4em 0 .8em; padding-left: 1.55em; list-style: square; }
+.work-progress-document ul ul { margin: .2em 0 .45em; list-style-type: disc; }
+.work-progress-document li::marker { color: var(--accent); }
+.work-progress-document ul ul > li::marker { font-size: .8em; }
+
+.work-progress-document .tableWrapper { overflow-x: auto; }
+.work-progress-document table {
+  max-width: 100%;
+  margin: 12px 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.work-progress-document :is(th, td) {
+  vertical-align: top;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+}
+.work-progress-document th { background: var(--panel-2); font-weight: 700; }
+.work-progress-document .selectedCell { background: var(--teal-soft); }
+.work-progress-document img { display: block; max-width: 100%; height: auto; margin: 10px 0; }
+.work-progress-empty { padding: 24px 0; color: var(--muted); }
+
+@media print {
+  .work-progress-document .tableWrapper { overflow: visible; }
+  .work-progress-document tr { break-inside: avoid; }
+  .work-progress-document img { max-height: 145mm; object-fit: contain; break-inside: avoid; }
+}
