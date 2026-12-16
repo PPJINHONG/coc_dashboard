@@ -78,6 +78,7 @@ export default function AppShell() {
   const reportOnly = user?.role === "readonly";
   const [tab, setTab] = useState<string>(() => reportOnly ? "new_report" : initialTab());
   const [view, setView] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("view") ?? "");
+  const [showMonthGuide, setShowMonthGuide] = useState(true);
   const [data, setData] = useState<Bootstrap | null>(null);
   const [preference, setPreference] = useState(DEFAULT_PREFERENCE);
   const [busy, setBusy] = useState(false);
@@ -423,12 +424,20 @@ export default function AppShell() {
             </nav>
           )}
           <div className="topbar-actions">
-            {feature?.monthSelection !== false && <MonthPicker
-              value={snapshot.month}
-              disabled={loading || busy}
-              onChange={changeMonth}
-              mobile={mobile}
-            />}
+            {feature?.monthSelection !== false && (
+              <div className="month-picker-slot" data-guide={showMonthGuide || undefined}>
+                <MonthPicker value={snapshot.month} disabled={loading || busy} onChange={changeMonth}
+                  mobile={mobile} descriptionId={showMonthGuide ? "month-guide-message" : undefined} />
+                {showMonthGuide && (
+                  <div className="month-guide">
+                    <span id="month-guide-message">기준 월을 먼저 선택해 주세요.</span>
+                    <button type="button" onClick={() => setShowMonthGuide(false)} aria-label="기준 월 안내 닫기">
+                      <Icon name="close" size={15} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             <button
               className={`icon-button borderless${loading ? " is-loading" : ""}`}
               disabled={loading || busy}
@@ -555,11 +564,13 @@ function MonthPicker({
   disabled,
   onChange,
   mobile,
+  descriptionId,
 }: {
   value: string;
   disabled: boolean;
   onChange: (month: string) => void;
   mobile: boolean;
+  descriptionId?: string;
 }) {
   const options = monthOptions(value);
   const index = options.indexOf(value);
@@ -568,7 +579,7 @@ function MonthPicker({
   if (mobile) return (
     <label className="mobile-month-picker">
       <Icon name="calendar" size={16} />
-      <select aria-label="기준 월 선택" value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
+      <select aria-label="기준 월 선택" aria-describedby={descriptionId} value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
         {options.map(month => <option key={month} value={month}>{monthLabel(month)}</option>)}
       </select>
       <Icon name="chevron" size={12} />
@@ -589,6 +600,7 @@ function MonthPicker({
       <select
         className="select-picker"
         aria-label="기준 월 선택"
+        aria-describedby={descriptionId}
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}

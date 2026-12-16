@@ -13,14 +13,16 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.roles import CanWrite, can_write, display_name, is_admin, is_report_reader, record_activity
+from core.roles import CanWrite, can_modify_owned_record, display_name, is_report_reader, record_activity
 from reporting.history import capture_history
 from reporting.months import request_month
 from reporting.services import bump, check_record_version, lock_state, record_log
 
 from .images import image_file_response, validated_image_upload
 from .models import RegionalHandover, RegionalHandoverImage
-from .serializers import RegionalHandoverImageSerializer, RegionalHandoverSerializer
+from .serializers import (
+    RegionalHandoverImageSerializer, RegionalHandoverSerializer, referenced_image_ids, referenced_images,
+)
 
 
 MAX_IMAGES = 10
@@ -51,11 +53,8 @@ def resolve_images(user, ids, handover=None):
     return resolved
 
 
-def sync_images(handover, images):
-    keep_ids = {image.pk for image in images}
-    for existing in handover.images.all():
-        if existing.pk not in keep_ids:
-            existing.delete()
+def attach_images(handover, images):
+    # 다른 편집 창에서 같은 이미지를 다시 저장할 수 있도록 기존 연결을 보관합니다.
     for image in images:
         if image.handover_id != handover.pk:
             image.handover = handover
@@ -77,7 +76,7 @@ def handover_snapshot(handover):
         "author_name": handover.author_name,
         "author_username": handover.author_username,
         "created_at": handover.created_at.isoformat(),
-        "image_ids": list(handover.images.values_list("id", flat=True)),
+        "image_ids": [image.pk for image in referenced_images(handover)],
     }
 
 
@@ -130,7 +129,7 @@ class RegionalHandoverListCreateView(APIView):
             author_name=display_name(request.user),
             author_username=request.user.username,
         )
-        sync_images(handover, images)
+        attach_images(handover, images)
         handover = handover_queryset().get(pk=handover.pk)
         after = handover_snapshot(handover)
         bump(state)
@@ -159,9 +158,8 @@ class RegionalHandoverDetailView(APIView):
     def patch(self, request, pk):
         state = lock_state()
         handover = self.get_handover(pk, lock=True)
-        if not (is_admin(request.user) or (can_write(request.user) and handover.author_id == request.user.pk)):
+        if not can_modify_owned_record(request.user, handover.author_id):
             raise PermissionDenied("작성자 또는 관리자만 핸드오버를 수정할 수 있습니다.")
-        check_record_version(request, 'regional_handovers', handover, legacy_state=state)
         before = handover_snapshot(handover)
         serializer = RegionalHandoverSerializer(
             handover, data=input_data(request), partial=True, context={"request": request},
@@ -173,7 +171,7 @@ class RegionalHandoverDetailView(APIView):
         capture_history(request, "regional_handovers")
         handover = serializer.save()
         if images is not None:
-            sync_images(handover, images)
+            attach_images(handover, images)
         handover = handover_queryset().get(pk=handover.pk)
         after = handover_snapshot(handover)
         bump(state)
@@ -186,10 +184,10 @@ class RegionalHandoverDetailView(APIView):
 
     @transaction.atomic
     def delete(self, request, pk):
-        if not is_admin(request.user):
-            raise PermissionDenied("핸드오버는 관리자만 삭제할 수 있습니다.")
         state = lock_state()
         handover = self.get_handover(pk, lock=True)
+        if not can_modify_owned_record(request.user, handover.author_id):
+            raise PermissionDenied("작성자 또는 관리자만 핸드오버를 삭제할 수 있습니다.")
         check_record_version(request, 'regional_handovers', handover, legacy_state=state)
         before = handover_snapshot(handover)
         title = handover.title
@@ -234,7 +232,10 @@ class ImageServeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        image = get_object_or_404(RegionalHandoverImage, pk=pk)
-        if image.handover_id is None and image.uploader_id != request.user.pk:
+        image = get_object_or_404(RegionalHandoverImage.objects.select_related("handover"), pk=pk)
+        if image.handover_id is None:
+            if image.uploader_id != request.user.pk:
+                raise Http404
+        elif image.pk not in referenced_image_ids(image.handover):
             raise Http404
         return image_file_response(image)

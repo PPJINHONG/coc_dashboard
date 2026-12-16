@@ -69,6 +69,10 @@ def can_modify(user, author_username):
     return is_admin(user) or (can_write(user) and owns(user, author_username))
 
 
+def can_modify_owned_record(user, author_id):
+    return is_admin(user) or (author_id is not None and author_id == user.pk and can_write(user))
+
+
 def apply_role(user, role, countries=None):
     """계정 역할을 적용하고 사용하지 않는 권한 그룹을 제거합니다."""
     user.is_staff = role == ROLE_ADMIN

@@ -71,19 +71,20 @@ def upload(api):
 
 
 @pytest.mark.django_db
-def test_author_crud_permissions_and_sanitized_rich_content(handover_setup):
+@pytest.mark.parametrize("deleter_role", ["user", "admin"])
+def test_author_crud_permissions_and_sanitized_rich_content(handover_setup, deleter_role):
     users = handover_setup
     author = client(users["user"])
     created = author.post(URL, {"revision": revision(author), **values(category="notice")}, format="json")
     assert created.status_code == 201, created.data
     row = created.data["row"]
-    assert row["priority_label"] == "중요" and row["status_label"] == "진행 중"
-    assert row["can_edit"] is True and row["can_delete"] is False
+    assert row["priority_label"] == "리포트" and row["status_label"] == "진행 중"
+    assert row["can_edit"] is True and row["can_delete"] is True
     assert "data-bad" not in row["content_html"] and "<strong>" in row["content_html"]
 
     other = client(users["other"])
     listed = other.get(URL).data
-    assert listed["rows"][0]["can_edit"] is False
+    assert listed["rows"][0]["can_edit"] is False and listed["rows"][0]["can_delete"] is False
     path = f"{URL}{row['id']}/"
     assert other.patch(path, {"revision": listed["revision"], "title": "가로채기"}, format="json").status_code == 403
 
@@ -94,10 +95,10 @@ def test_author_crud_permissions_and_sanitized_rich_content(handover_setup):
     )
     assert updated.status_code == 200, updated.data
     assert updated.data["row"]["status_label"] == "완료"
-    assert author.delete(path, {"revision": updated.data["revision"]}, format="json").status_code == 403
+    assert other.delete(path, {"revision": updated.data["revision"]}, format="json").status_code == 403
 
     admin = client(users["admin"])
-    deleted = admin.delete(path, {"revision": updated.data["revision"]}, format="json")
+    deleted = client(users[deleter_role]).delete(path, {"revision": updated.data["revision"]}, format="json")
     assert deleted.status_code == 200, deleted.data
     assert not RegionalHandover.objects.exists()
     assert ChangeLog.objects.filter(section="regional_handovers").count() == 3
@@ -128,8 +129,8 @@ def test_legacy_observer_group_is_regular_user_and_input_is_validated(handover_s
         {"revision": current, "title": "오래 열린 화면의 수정"},
         format="json",
     )
-    assert stale.status_code == 409
-    assert RegionalHandover.objects.get().title == "결제 시스템 확인"
+    assert stale.status_code == 200, stale.data
+    assert RegionalHandover.objects.get().title == "오래 열린 화면의 수정"
 
     observer = client(users["observer"])
     listing = observer.get(URL)
@@ -221,6 +222,34 @@ def test_uploaded_images_require_ownership_and_attached_images_are_visible(hando
     )
     assert external.status_code == 400
     assert RegionalHandoverImage.objects.filter(pk=image["id"]).exists()
+
+
+@pytest.mark.django_db
+def test_last_edit_can_keep_an_image_removed_by_the_first_editor(handover_setup):
+    author = client(handover_setup["user"])
+    admin = client(handover_setup["admin"])
+    image, _ = upload(author)
+    content_html = f'<p>본문</p><img src="{image["url"]}">'
+    created = author.post(URL, values(content_html=content_html), format="json")
+    assert created.status_code == 201, created.data
+    row = created.data["row"]
+    path = f"{URL}{row['id']}/"
+    version = {"expected_updated_at": row["updated_at"]}
+
+    removed = admin.patch(path, {**version, "content_html": "<p>이미지 제거</p>"}, format="json")
+    assert removed.status_code == 200, removed.data
+    assert removed.data["row"]["images"] == []
+    assert author.get(image["url"]).status_code == 404
+
+    saved = author.patch(path, {**version, "title": "마지막 수정", "content_html": content_html}, format="json")
+    assert saved.status_code == 200, saved.data
+    final = admin.get(path).data
+    assert final["title"] == "마지막 수정"
+    assert final["content_html"] == content_html
+    assert final["images"] == [image]
+    response = admin.get(image["url"])
+    assert response.status_code == 200
+    response.close()
 
 
 @pytest.mark.django_db

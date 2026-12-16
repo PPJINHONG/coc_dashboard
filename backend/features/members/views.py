@@ -34,7 +34,10 @@ class MemberAccountSerializer(AccountSerializer):
         return actor.pk == obj.pk and can_write(actor)
 
     def validate(self, attrs):
-        if is_admin(self.context["request"].user):
+        actor = self.context["request"].user
+        if is_admin(actor):
+            if self.instance and self.instance.pk == actor.pk and set(self.initial_data) == {"email"}:
+                return attrs
             return super().validate(attrs)
         if not self.instance or not self.get_can_edit(self.instance):
             raise PermissionDenied("본인 회원 정보만 수정할 수 있습니다.")

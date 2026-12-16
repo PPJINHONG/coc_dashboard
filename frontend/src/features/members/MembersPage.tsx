@@ -7,7 +7,7 @@ import Panel from "../../shared/components/Panel";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import { errorMessage } from "../../shared/errors";
 import { deleteMember, getMembers, resetMemberPassword, saveMember, type Member, type MemberList } from "./api";
-import MemberPasswordChange from "./MemberPasswordChange";
+import MemberProfileEdit from "./MemberProfileEdit";
 
 const ROLES = { admin: "관리자", user: "사용자", readonly: "옵저버" } satisfies Record<AccountRole, string>;
 const date = (value: string | null) => value ? new Date(value).toLocaleString("ko-KR") : "—";
@@ -30,8 +30,7 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   const [deleteTarget, setDeleteTarget] = useState<Member | null>(null);
   const [deleteName, setDeleteName] = useState("");
   const [deleteError, setDeleteError] = useState("");
-  const [changingPassword, setChangingPassword] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [editingProfile, setEditingProfile] = useState(false);
   const isAdmin = Boolean(user?.is_staff);
   const allowed = isAdmin || user?.role === "user";
 
@@ -114,10 +113,18 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   }
 
   return <div className="members-page report-sections">
-    <header className="section-head"><div><span className="eyebrow">MEMBERS</span><h1>회원정보</h1><p className="section-sub">{isAdmin ? "이름 로그인·이메일·역할·계정 상태 관리" : "회원 목록을 조회하고 내 이름과 이메일을 수정하세요."}</p></div>
-      {isAdmin ? <button className="btn btn-primary" disabled={loading || saving} onClick={() => open()}>회원 추가</button>
-        : <button className="btn" disabled={saving} onClick={() => { setNotice(""); setChangingPassword(true); }}>내 비밀번호 변경</button>}</header>
-    {notice && <p className="members-notice" role="status">{notice}</p>}
+    <header className="section-head"><div><span className="eyebrow">MEMBERS</span><h1>회원정보</h1><p className="section-sub">{isAdmin ? "이름 로그인·이메일·역할·계정 상태 관리" : "회원 목록을 조회하고 내 계정 정보를 관리하세요."}</p></div>
+      {isAdmin && <button className="btn btn-primary" disabled={loading || saving} onClick={() => open()}>회원 추가</button>}</header>
+    {user && <Panel title="내 정보">
+      <div className="members-profile">
+        <dl>
+          <div><dt>이름 (로그인)</dt><dd>{user.name}</dd></div>
+          <div><dt>이메일</dt><dd>{user.email || "미등록"}</dd></div>
+          <div><dt>역할</dt><dd>{ROLES[user.role ?? (isAdmin ? "admin" : "user")]}</dd></div>
+        </dl>
+        <button type="button" className="btn btn-primary" disabled={saving} onClick={() => setEditingProfile(true)}>내 정보 수정</button>
+      </div>
+    </Panel>}
     <ErrorMessage message={error} />
     <Panel title="필터"><div className="members-filters">
       <label>이름 / 이메일<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="회원 검색" /></label>
@@ -144,12 +151,12 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
       <div className="members-pagination"><span>{filtered.length}명 중 {visible.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(currentPage * PAGE_SIZE, filtered.length)}명</span><div className="actions"><button className="btn btn-sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>이전</button><span>{currentPage} / {pages}</span><button className="btn btn-sm" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>다음</button></div></div>
     </Panel>
 
-    {changingPassword && <MemberPasswordChange onClose={() => setChangingPassword(false)} onSaved={() => {
-      setChangingPassword(false);
-      setNotice("비밀번호를 변경했습니다. 다른 기기의 로그인 세션은 종료했습니다.");
-    }} />}
+    {user && editingProfile && <MemberProfileEdit user={user} setBusy={setBusy} onClose={() => setEditingProfile(false)}
+      onEmailSaved={(email) => setResult((current) => ({ ...current,
+        accounts: current.accounts.map((member) => member.id === user.id ? { ...member, email } : member),
+      }))} />}
 
-    {deleteTarget && <Modal title="회원 삭제" className="members-modal" onClose={() => { if (!saving) setDeleteTarget(null); }}>
+    {deleteTarget && <Modal title="회원 삭제" className="members-modal" closeOnBackdrop onClose={() => { if (!saving) setDeleteTarget(null); }}>
       <form className="members-form" onSubmit={(event) => { event.preventDefault(); void removeMember(); }}>
         <p><strong>{deleteTarget.name}</strong> 계정을 삭제하려면 로그인 이름을 입력하세요.</p>
         <div className="members-fields">

@@ -27,7 +27,7 @@ function factClass(label: string, value: string) {
     if (value === "진행 중") return "is-status-progress";
     return "is-status-completed";
   }
-  if (label === "우선순위") return value === "중요" ? "is-priority-high" : "is-priority-normal";
+  if (label === "우선순위") return value === "리포트" ? "is-priority-high" : "is-priority-normal";
   return value === "이슈" ? "is-category-issue" : "is-category-notice";
 }
 
@@ -95,15 +95,15 @@ function ResourcePages({ chapter }: { chapter: Chapter }) {
 }
 
 function HandoverHighlights({ entries }: { entries: ReportEntry[] }) {
-  const important = entries.filter((entry) => entry.facts.some(([label, value]) => label === "우선순위" && value === "중요"));
+  const important = entries.filter((entry) => entry.facts.some(([label, value]) => label === "우선순위" && value === "리포트"));
   if (!important.length) return null;
   const pageSize = 3;
   const pages = Array.from({ length: Math.ceil(important.length / pageSize) }, (_, index) =>
     important.slice(index * pageSize, (index + 1) * pageSize));
 
-  return <section className="handover-details" aria-label="중요 핸드오버">
+  return <section className="handover-details" aria-label="리포트 핸드오버">
     {pages.map((page) => <div className="handover-highlight-page" key={page[0].id}>
-      <h2>중요 핸드오버</h2>
+      <h2>리포트 핸드오버</h2>
       <div className="handover-highlights">
         {page.map(({ id, title, content }) => <article key={id}>
           <h3>{title}</h3>

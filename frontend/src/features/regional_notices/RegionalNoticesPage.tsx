@@ -100,14 +100,13 @@ export default function RegionalNoticesPage({
     setError("");
     try {
       const response = formMode === "edit" && editing
-        ? await updateNotice(editing.id, editing.updated_at, values)
+        ? await updateNotice(editing.id, values)
         : await createNotice(values);
       setSelected(response.row.month === snapshot.month ? response.row : null);
       setFormMode(null);
       onFormDirty(false);
       await Promise.all([load(), refresh()]);
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 409) await load();
       const fieldError = cause instanceof ApiError && Object.values(cause.fieldErrors).flat()[0];
       setError(fieldError || (cause instanceof Error ? cause.message : "작업공지를 저장하지 못했습니다."));
     } finally {
@@ -220,6 +219,7 @@ export default function RegionalNoticesPage({
         <Modal
           title="작업공지 상세"
           className="regional-notice-detail-modal"
+          closeOnBackdrop
           onClose={() => { if (!busy) { setSelected(null); setConfirmDelete(false); } }}
         >
           <NoticeDetail

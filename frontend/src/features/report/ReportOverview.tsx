@@ -25,7 +25,7 @@ export default function ReportOverview({ chapters, period }: { chapters: Chapter
   const staffTotal = staff.length ? staff.reduce((sum, item) => sum + (item.value ?? 0), 0) : null;
   const completedHandovers = handovers.filter((entry) => entryFact(entry, "상태") === "완료").length;
   const activeHandovers = handovers.length - completedHandovers;
-  const importantHandovers = handovers.filter((entry) => entryFact(entry, "우선순위") === "중요").length;
+  const importantHandovers = handovers.filter((entry) => entryFact(entry, "우선순위") === "리포트").length;
   const monthlyActivity = handovers.length + notices.length + requestNow;
 
   return <div className="monthly-summary">
@@ -61,7 +61,7 @@ export default function ReportOverview({ chapters, period }: { chapters: Chapter
       <span>HANDOVER</span>
       <h3>월간 핸드오버</h3>
       <strong>{format(handovers.length)}<small>건</small></strong>
-      <p>미완료 {activeHandovers} · 완료 {completedHandovers} · 중요 {importantHandovers}</p>
+      <p>미완료 {activeHandovers} · 완료 {completedHandovers} · 리포트 {importantHandovers}</p>
     </section>
 
     <section className="summary-metric-card summary-notice-card">

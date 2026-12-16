@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.db import models
 
+from core.roles import can_modify_owned_record, can_write
 from reporting.models import CurrentRow, Region, month_first_day_check
 
 
@@ -21,6 +23,18 @@ class RegionalNotice(CurrentRow):
     content = models.TextField()
     category = models.CharField(max_length=80)
     author = models.CharField(max_length=100)
+    author_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_regional_notices",
+    )
+
+    def can_delete(self, user):
+        return can_modify_owned_record(user, self.author_user_id) or (
+            self.author_user_id is None and getattr(self, "legacy_author_match", False) and can_write(user)
+        )
 
     class Meta:
         db_table = "ops_regional_notices"

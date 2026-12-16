@@ -266,15 +266,18 @@ def test_request_countries_visible_together_and_bulk_write_remains_unavailable(s
 def test_main_request_author_assignment_and_observer_permissions_are_preserved(setup):
     users, _ = setup
     row = create_request(users['user'])
+    assert row['can_delete'] is True
     path = f"/api/operations/regional_requests/{row['id']}/"
+    assert client(users['other']).get(path).data['can_delete'] is False
     assert client(users['other']).patch(path, {'title': '가로채기'}, format='json').status_code == 403
     assert client(users['other']).patch(path, {'status': 'in_progress', 'assignee_regions': ['EU'], 'assignee_name': '다른 담당자'}, format='json').status_code == 200
     assert client(users['other']).delete(path).status_code == 403
-    assert client(users['user']).delete(path).status_code == 403
     assert client(users['observer']).patch(path, {'status': 'completed'}, format='json').status_code == 200
     ticket = RegionalRequest.objects.get(pk=row['id'])
     assert ticket.title == '원래 요청' and ticket.assignee_regions == ['EU'] and ticket.status == 'completed'
     assert client(users['other']).get(URL).status_code == 403
+    assert client(users['user']).delete(path).status_code == 200
+    assert not RegionalRequest.objects.filter(pk=row['id']).exists()
 
 
 def uploaded_image(user):

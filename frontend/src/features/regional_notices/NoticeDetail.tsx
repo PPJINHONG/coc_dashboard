@@ -43,7 +43,7 @@ export default function NoticeDetail({
         <div>{notice.content}</div>
       </section>
 
-      {confirmDelete && (
+      {notice.can_delete && confirmDelete && (
         <div className="regional-notice-delete-confirm">
           <div><strong>이 작업공지를 삭제하시겠습니까?</strong><span>삭제 후에는 목록에서 바로 사라집니다.</span></div>
           <button type="button" className="btn btn-sm" disabled={busy} onClick={onCancelDelete}>취소</button>
@@ -53,10 +53,10 @@ export default function NoticeDetail({
 
       <footer className="regional-notice-detail-actions">
         <span><Icon name="person" size={15} /> {notice.author}</span>
-        {notice.can_edit && !confirmDelete && (
+        {(notice.can_delete || notice.can_edit) && !confirmDelete && (
           <div>
-            <button type="button" className="btn btn-danger" onClick={onRequestDelete}>삭제</button>
-            <button type="button" className="btn btn-primary" onClick={() => onEdit(notice)}>작업공지 수정</button>
+            {notice.can_delete && <button type="button" className="btn btn-danger" disabled={busy} onClick={onRequestDelete}>삭제</button>}
+            {notice.can_edit && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onEdit(notice)}>작업공지 수정</button>}
           </div>
         )}
       </footer>

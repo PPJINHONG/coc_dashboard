@@ -126,7 +126,7 @@ export default function LogsPage({ data, snapshot, user, features, refresh, setB
       {!loading && error && !page && <button className="btn" onClick={() => setReload((value) => value + 1)}>다시 시도</button>}
       {page?.next_offset != null && <div className="logs-more"><button className="btn" disabled={loading} onClick={loadMore}>이전 변경 더 보기</button></div>}
     </section>
-    {detail && <Modal title="변경 상세" className="logs-detail-modal" onClose={() => setDetail(null)}>
+    {detail && <Modal title="변경 상세" className="logs-detail-modal" closeOnBackdrop onClose={() => setDetail(null)}>
       <dl className="logs-detail-meta">
         <div><dt>탭</dt><dd>{labels[detail.section] ?? detail.section}</dd></div>
         <div><dt>작업</dt><dd><span className={`logs-kind logs-kind-${detail.action}`}>{ACTIONS[detail.action] ?? detail.action}</span></dd></div>
@@ -142,7 +142,7 @@ export default function LogsPage({ data, snapshot, user, features, refresh, setB
         <button className="btn btn-primary" onClick={() => setDetail(null)}>닫기</button>
       </div>
     </Modal>}
-    {target && <Modal title={step === 1 ? "변경 복구" : "정말 해당 변경사항을 복구하시겠습니까?"} onClose={() => { if (!restoring) setTarget(null); }}>
+    {target && <Modal title={step === 1 ? "변경 복구" : "정말 해당 변경사항을 복구하시겠습니까?"} closeOnBackdrop onClose={() => { if (!restoring) setTarget(null); }}>
       <div className="logs-restore-body">
         <p className="logs-risk"><span className="logs-risk-badge">위험도 높음</span>복구 이후에는 롤백할 수 없습니다.</p>
         <p><strong>{labels[target.section] ?? target.section}</strong> · {localDate(target.created_at)}</p>

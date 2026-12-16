@@ -11,11 +11,11 @@ export default function HandoverSummary({ entries, title, scope }: {
     region, ...countEntries(entries.filter((entry) => entry.region === region)),
   }));
   const largest = Math.max(1, ...regions.map((row) => row.total));
-  const headers = ["권역", "전체", "진행 중", "완료", "중요", "이슈", "공지"];
+  const headers = ["권역", "전체", "진행 중", "완료", "리포트", "이슈", "공지"];
   const measures = [
     { label: "진행 중", value: totals.active },
     { label: "완료", value: totals.complete },
-    { label: "중요", value: totals.important },
+    { label: "리포트", value: totals.important },
   ];
   const cells = (row: typeof totals) =>
     [row.total, row.active, row.complete, row.important, row.issues, row.notices]
@@ -47,6 +47,6 @@ export default function HandoverSummary({ entries, title, scope }: {
       <tbody>{regions.map((row) => <tr key={row.region}><th scope="row">{row.region}</th>{cells(row)}</tr>)}</tbody>
       <tfoot><tr><th scope="row">합계</th>{cells(totals)}</tr></tfoot>
     </table>
-    <p className="handover-footnote">{entries.length === 0 ? "등록된 핸드오버가 없습니다." : "중요 건수는 우선순위가 ‘중요’인 인계 건을 집계합니다."}</p>
+    <p className="handover-footnote">{entries.length === 0 ? "등록된 핸드오버가 없습니다." : "‘리포트’로 지정한 핸드오버를 집계합니다."}</p>
   </section>;
 }

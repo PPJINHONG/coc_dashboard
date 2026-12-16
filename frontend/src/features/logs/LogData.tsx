@@ -76,6 +76,7 @@ export function describeLog(log: HistoryLog, data: Bootstrap, people: Record<str
     if (key === "custom_values" && value && typeof value === "object") return Object.entries(value).map(([column, item]) => `${log.column_labels?.[column] ?? "이전 추가 열"}: ${item}`).join("\n") || "—";
     if (key === "key" && typeof value === "string" && value.startsWith("custom_")) return log.column_labels?.[value] ?? "추가 열";
     if (key === "comments" && Array.isArray(value)) return value.map((item) => `${item.author_name || "작성자 미상"}: ${item.content}`).join("\n") || "—";
+    if (key === "priority" && value === "high" && log.section === "regional_handovers") return "리포트";
     if (["severity", "status", "work_type", "scope", "kind", "priority", "role"].includes(key)) return VALUES[String(value)] ?? String(value);
     if (key === "category" && log.section === "regional_handovers") return VALUES[String(value)] ?? String(value);
     if (key === "progress_percent") return `${value}%`;

@@ -40,6 +40,17 @@
   line-height: 1.2;
 }
 .members-count { font-size: 13px; font-variant-numeric: tabular-nums; }
+.members-profile { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 16px; }
+.members-profile dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  gap: 12px 32px;
+  min-width: 0;
+  margin: 0;
+}
+.members-profile dt { color: var(--muted); font-size: 13px; }
+.members-profile dd { margin: 3px 0 0; color: var(--text); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.members-profile > button { flex-shrink: 0; }
 .members-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; }
 .members-filters > label { min-width: 140px; }
 .members-filters > label:first-child { min-width: min(240px, 100%); flex: 1; }
@@ -148,7 +159,7 @@
 .app-shell dialog.report-modal.members-modal > header h2 { color: var(--accent); font-size: 20px; font-weight: 700; }
 .app-shell dialog.report-modal.members-modal > header .icon-button { background: transparent; color: var(--accent); }
 .app-shell dialog.report-modal.members-modal > header .icon-button:hover { border-color: var(--border); background: var(--teal-soft); }
-.members-form { display: grid; gap: 12px; padding: 16px; }
+.members-form, .members-profile-editor { display: grid; gap: 12px; padding: 16px; }
 .members-form > p { margin: 0; }
 .members-fields { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); background: var(--panel); }
 .members-modal .actions { margin-top: 0; }
@@ -172,12 +183,16 @@
     min-height: 44px;
     font-size: 16px;
   }
-  .members-form { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .members-form, .members-profile-editor { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 }
 
 @media screen and (max-width: 680px) {
   .members-page { gap: 16px; }
   .members-page .section-head { flex-direction: row; }
+  .members-profile { align-items: stretch; flex-direction: column; padding: 12px; }
+  .members-profile dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .members-profile dl > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .members-profile > button { align-self: flex-end; }
   .members-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px; }
   .members-filters > label { min-width: 0; }
   .members-filters > label:first-child { grid-column: 1 / -1; }

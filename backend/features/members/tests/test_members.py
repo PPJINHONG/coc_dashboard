@@ -63,16 +63,17 @@ def test_member_updates_own_name_and_email_without_account_permissions():
 
 
 @pytest.mark.django_db
-def test_member_changes_own_password_after_confirming_current_password():
-    member = person("Member")
+@pytest.mark.parametrize("admin", [False, True])
+def test_signed_in_member_changes_own_password_without_current_password(admin):
+    member = person("Member", admin=admin)
     other = person("Other")
     client = client_for(member)
     other_session = client_for(member)
     data = {"password": "new-password", "confirm_password": "new-password"}
     url = "/api/auth/password/"
-    assert client.post(url, data, format="json").status_code == 400
-    assert client.post(url, {**data, "current_password": "wrong"}, format="json").status_code == 400
-    result = client.post(url, {**data, "current_password": "1234"}, format="json")
+    assert APIClient().post(url, data, format="json").status_code == 403
+    assert client.post(url, {**data, "confirm_password": "different"}, format="json").status_code == 400
+    result = client.post(url, data, format="json")
     assert result.status_code == 200, result.data
     member.refresh_from_db()
     other.refresh_from_db()
@@ -147,9 +148,16 @@ def test_password_reset_sets_1111_requires_change_and_invalidates_sessions():
 
 
 @pytest.mark.django_db
-def test_admin_cannot_edit_or_reset_self_or_superuser():
+def test_admin_can_change_own_email_without_changing_account_permissions():
     admin = person("Admin", admin=True)
     client = client_for(admin)
+    own_url = f"{URL}{admin.pk}/"
+    updated = client.patch(own_url, {"email": "updated@example.com"}, format="json")
+    assert updated.status_code == 200, updated.data
+    assert client.get("/api/me/").data["email"] == "updated@example.com"
+    assert client.patch(own_url, {"email": "changed@example.com", "role": "user"}, format="json").status_code == 400
+    admin.refresh_from_db()
+    assert admin.is_staff and admin.email == "updated@example.com" and admin.check_password("1234")
     assert client.patch(f"{URL}{admin.pk}/", {"is_active": False}, format="json").status_code == 400
     assert client.post(f"{URL}{admin.pk}/reset-password/", {}, format="json").status_code == 400
     superuser = get_user_model().objects.create_superuser(username="Root", first_name="Root", email="root@example.com", password="1234")

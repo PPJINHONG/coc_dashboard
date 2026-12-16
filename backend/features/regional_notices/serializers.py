@@ -13,14 +13,15 @@ class RegionalNoticeSerializer(serializers.ModelSerializer):
     country_code = serializers.ChoiceField(choices=tuple(REGION_ZONES), required=False)
     scheduled_local = serializers.CharField(write_only=True, required=False)
     can_edit = serializers.SerializerMethodField()
+    can_delete = serializers.SerializerMethodField()
 
     class Meta:
         model = RegionalNotice
         fields = [
             "id", "month", "region", "region_name", "country_code", "scheduled_at", "scheduled_local",
-            "title", "content", "category", "author", "can_edit", "updated_at",
+            "title", "content", "category", "author", "can_edit", "can_delete", "updated_at",
         ]
-        read_only_fields = ["id", "month", "region_name", "author", "can_edit", "updated_at"]
+        read_only_fields = ["id", "month", "region_name", "author", "can_edit", "can_delete", "updated_at"]
         extra_kwargs = {
             "region": {"allow_null": False},
             "scheduled_at": {"required": False},
@@ -32,6 +33,10 @@ class RegionalNoticeSerializer(serializers.ModelSerializer):
     def get_can_edit(self, obj):
         request = self.context.get("request")
         return bool(request and is_admin(request.user))
+
+    def get_can_delete(self, obj):
+        request = self.context.get("request")
+        return bool(request and obj.can_delete(request.user))
 
     def validate(self, data):
         for field in ("title", "content", "category"):

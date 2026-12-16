@@ -77,8 +77,10 @@ def test_admin_creates_updates_and_deletes_notice_in_feature_api(admin_client, r
 
 
 @pytest.mark.django_db
-def test_user_can_publish_notice_but_only_admin_can_edit_or_delete(region):
-    user = get_user_model().objects.create_user(username="notice-user@example.com")
+@pytest.mark.parametrize("legacy", [False, True])
+def test_user_can_delete_own_notice_without_edit_permission(region, legacy):
+    users = get_user_model().objects
+    user = users.create_user(username="notice-user@example.com", first_name="작성자")
     client = APIClient()
     client.force_login(user)
     assert client.get("/api/operations/regional_notices/?month=2026-11").status_code == 200
@@ -86,13 +88,21 @@ def test_user_can_publish_notice_but_only_admin_can_edit_or_delete(region):
     created = client.post(url, {"revision": 0, **notice_values(region)}, format="json")
     assert created.status_code == 201, created.data
     row = created.data["row"]
-    assert row["author"] == user.username
+    assert row["author"] == "작성자"
     assert row["can_edit"] is False
+    assert row["can_delete"] is True
+    if legacy:
+        RegionalNotice.objects.filter(pk=row["id"]).update(author_user=None)
     assert client.get(url, {"month": row["month"]}).data == [row]
     detail = f"{url}{row['id']}/"
     revision = {"revision": created.data["revision"]}
     assert client.patch(detail, {**revision, "title": "수정"}, format="json").status_code == 403
-    assert client.delete(detail, revision, format="json").status_code == 403
+    other = APIClient()
+    other.force_login(users.create_user(username="notice-other@example.com", first_name="작성자"))
+    assert other.get(detail).data["can_delete"] is False
+    assert other.delete(detail, revision, format="json").status_code == 403
+    assert client.delete(detail, revision, format="json").status_code == 200
+    assert not RegionalNotice.objects.filter(pk=row["id"]).exists()
 
 
 @pytest.mark.django_db

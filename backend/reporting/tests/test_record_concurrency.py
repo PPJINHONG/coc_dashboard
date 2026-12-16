@@ -15,18 +15,21 @@ from reporting.models import DataState, Region
 @pytest.fixture
 def editors(django_user_model):
     clients = []
-    for name, display_name in (('alice', '먼저 저장한 관리자'), ('bob', '다른 관리자')):
-        client = APIClient(enforce_csrf_checks=True)
-        client.force_login(django_user_model.objects.create_user(username=name, first_name=display_name, is_staff=True))
-        assert client.get('/api/auth/csrf/').status_code == 204
-        client.credentials(HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
+    for index, name in enumerate(('먼저 저장한 관리자', '다른 관리자')):
+        client = APIClient()
+        client.force_authenticate(django_user_model.objects.create_user(
+            username=f'record-editor-{index}', first_name=name, is_staff=True,
+        ))
         clients.append(client)
     return clients
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize('section', ['regional_notices', 'regional_handovers', 'regional_requests', 'resources'])
-def test_independent_records_save_and_only_same_record_conflicts(section, editors):
+@pytest.mark.parametrize(('section', 'last_save_wins'), [
+    ('regional_notices', True), ('regional_handovers', True),
+    ('regional_requests', False), ('resources', False),
+])
+def test_independent_records_save_and_same_record_follows_section_policy(section, last_save_wins, editors):
     first, second = editors
     region = Region.objects.create(region_name='테스트 리전', country_code='KR')
     starting_revision = DataState.objects.get_or_create(pk=1)[0].revision
@@ -68,17 +71,24 @@ def test_independent_records_save_and_only_same_record_conflicts(section, editor
     assert saved_a.status_code == 200, saved_a.data
     saved_b = update(second, row_b, '두 번째 항목 수정')
     assert saved_b.status_code == 200, saved_b.data
-    revision_before_conflict = DataState.objects.get(pk=1).revision
+    revision_before_last_save = DataState.objects.get(pk=1).revision
 
-    conflict = update(second, row_a, '오래된 편집 내용')
-    assert conflict.status_code == 409, conflict.data
-    assert '먼저 저장한 관리자님이 이 항목을 먼저 수정했습니다.' in conflict.data['detail']
-    assert DataState.objects.get(pk=1).revision == revision_before_conflict
-    assert update(second, saved_a.data['row'], '최신 버전으로 수정').status_code == 200
+    last_save = update(second, row_a, '마지막 편집 내용')
+    if last_save_wins:
+        assert last_save.status_code == 200, last_save.data
+        assert last_save.data['revision'] == revision_before_last_save + 1
+        assert second.get(f'{url}{row_a["id"]}/').data['title'] == '마지막 편집 내용'
+        stale_delete = first.delete(f'{url}{row_a["id"]}/', {'expected_updated_at': row_a['updated_at']}, format='json')
+        assert stale_delete.status_code == 409, stale_delete.data
+    else:
+        assert last_save.status_code == 409, last_save.data
+        assert '먼저 저장한 관리자님이 이 항목을 먼저 수정했습니다.' in last_save.data['detail']
+        assert DataState.objects.get(pk=1).revision == revision_before_last_save
+        assert update(second, saved_a.data['row'], '최신 버전으로 수정').status_code == 200
 
 
 @pytest.mark.django_db
-def test_staff_accepts_last_save_from_the_same_original_revision(editors):
+def test_staff_accepts_last_save_from_the_same_original_version(editors):
     first, second = editors
     url = '/api/operations/staff/'
     created = first.post(url, {'person': {
@@ -86,17 +96,15 @@ def test_staff_accepts_last_save_from_the_same_original_revision(editors):
         'hire_date': '2025-01-01', 'deployment_date': '2025-01-02',
     }}, format='json')
     assert created.status_code == 201, created.data
-    revision = created.data['revision']
     original = created.data['person']
     pk = original['id']
     first_save = first.patch(url, {
-        'revision': revision,
         'person': {'id': pk, 'staff_name': '첫 번째 수정', 'deployment_date': '2025-02-01'},
     }, format='json')
     assert first_save.status_code == 200, first_save.data
 
     last_save = second.patch(url, {
-        'revision': revision,
+        'revision': created.data['revision'],
         'expected_updated_at': original['updated_at'],
         'person': {'id': pk, 'staff_name': '마지막 수정'},
     }, format='json')
@@ -107,33 +115,41 @@ def test_staff_accepts_last_save_from_the_same_original_revision(editors):
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize(('url', 'model', 'content_field', 'values'), [
-    ('/api/operations/regional_notices/', RegionalNotice, 'content', {
+@pytest.mark.parametrize(('url', 'model', 'values', 'content_field'), [
+    ('/api/operations/regional_notices/', RegionalNotice, {
         'country_code': 'KR', 'scheduled_at': '2026-11-13T14:00:00+09:00', 'category': '정기점검',
-    }),
-    ('/api/operations/regional_handovers/', RegionalHandover, 'content_html', {
-        'region': 'KR', 'priority': 'high', 'status': 'in_progress', 'category': 'issue',
-        'report_headline': '상황 요약',
-    }),
-    ('/api/board/posts/', Post, 'content', {}),
+    }, 'content'),
+    ('/api/operations/regional_handovers/', RegionalHandover, {
+        'region': 'KR', 'priority': 'normal',
+    }, 'content_html'),
+    ('/api/board/posts/', Post, {}, 'content'),
 ])
-def test_two_authenticated_sessions_can_create_posts_concurrently(editors, url, model, content_field, values):
+def test_two_authenticated_sessions_can_create_posts_concurrently(django_user_model, url, model, values, content_field):
     revision = DataState.objects.get_or_create(pk=1)[0].revision
-    start = Barrier(len(editors))
+    clients = []
+    for name in ('alice', 'bob'):
+        client = APIClient(enforce_csrf_checks=True)
+        client.force_login(django_user_model.objects.create_user(username=name, is_staff=True))
+        assert client.get('/api/auth/csrf/').status_code == 204
+        clients.append((name, client))
 
-    def create(index, client):
+    start = Barrier(len(clients))
+
+    def create(name, client):
         try:
             start.wait(timeout=5)
             return client.post(url, {
-                **values, 'revision': revision, 'title': f'제목 {index}', content_field: f'본문 {index}',
-            }, format='json')
+                **values, 'revision': revision, 'title': f'{name} 제목', content_field: f'{name} 본문',
+            }, format='json', HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
         finally:
             connection.close()
 
-    with ThreadPoolExecutor(max_workers=len(editors)) as pool:
-        pending = [pool.submit(create, index, client) for index, client in enumerate(editors)]
+    with ThreadPoolExecutor(max_workers=len(clients)) as pool:
+        pending = [pool.submit(create, name, client) for name, client in clients]
         for result in pending:
             response = result.result(timeout=10)
             assert response.status_code == 201, response.data
 
-    assert set(model.objects.values_list('title', content_field)) == {(f'제목 {index}', f'본문 {index}') for index in range(len(editors))}
+    assert set(model.objects.values_list('title', content_field)) == {
+        ('alice 제목', 'alice 본문'), ('bob 제목', 'bob 본문'),
+    }

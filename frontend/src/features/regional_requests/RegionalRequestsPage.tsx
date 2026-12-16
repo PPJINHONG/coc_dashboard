@@ -320,6 +320,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
         <Modal
           title={`요청작업 #${selected.id}`}
           className={`regional-request-modal ${mode === "assignment" ? "regional-request-assignment-modal" : mode === "content" ? "regional-request-form-modal" : "regional-request-detail-modal"}`}
+          closeOnBackdrop={mode !== "content" && mode !== "assignment"}
           onClose={closeModal}
         >
           {mode === "content" || mode === "assignment" ? (
