@@ -600,7 +600,7 @@
   font-weight: 400;
 }
 .inventory-grid tbody .grid-gutter { background: transparent; }
-.inventory-grid tbody tr:nth-child(even of :not(.resource-edit-row, .resource-edit-error, .resource-edit-notice)) { background: var(--resource-neutral); }
+.inventory-grid tbody tr:nth-child(even of :not(.resource-extra-row, .resource-edit-error, .resource-edit-notice)) { background: var(--resource-neutral); }
 .inventory-grid tbody tr:not(.resource-edit-error, .resource-edit-notice):hover :is(td, th) {
   background: var(--teal-soft);
 }

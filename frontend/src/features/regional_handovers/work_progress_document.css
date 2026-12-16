@@ -1,7 +1,6 @@
 .work-progress-document { color: var(--text); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
 .work-progress-document p { margin: 0 0 .4em; }
 .work-progress-document [data-size="small"] { font-size: 13px; }
-.work-progress-document [data-size="large"] { font-size: 19px; }
 .work-progress-document ul { margin: .4em 0 .8em; padding-left: 1.55em; list-style: square; }
 .work-progress-document ul ul { margin: .2em 0 .45em; list-style-type: disc; }
 .work-progress-document li::marker { color: var(--accent); }

@@ -43,6 +43,7 @@ export type ResourceSelection =
 
 export default function ResourceForm({
   row,
+  rowNumber,
   regions,
   services,
   selection,
@@ -55,6 +56,7 @@ export default function ResourceForm({
   mobileTarget,
 }: {
   row: DataRow | null;
+  rowNumber?: number;
   regions: Region[];
   services: string[];
   selection: ResourceSelection | null;
@@ -349,8 +351,8 @@ export default function ResourceForm({
   );
   return (
     <Fragment>
-      <tr className="resource-edit-row">
-        <th className="grid-gutter" scope="row" title={title}>{creating ? "신규" : "수정"}</th>
+      <tr className={`resource-edit-row${rowNumber === undefined ? " resource-extra-row" : ""}`}>
+        <th className="grid-gutter" scope="row" title={title}>{rowNumber ?? (creating ? "신규" : "수정")}</th>
         {fields}
         <td className="resource-date">{creating ? "저장 전" : "수정 중"}</td>
         <td className="resource-action resource-edit-actions">{actions}</td>

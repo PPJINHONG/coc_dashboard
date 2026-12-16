@@ -22,7 +22,7 @@ function boundedSize(text: string, dimension: keyof typeof tableSize) {
   return Math.max(rule.min, Math.min(rule.max, Math.round(Number(text))));
 }
 
-const sizes = { small: "작게", normal: "보통", large: "크게" } as const;
+const sizes = { normal: "보통", small: "작게" } as const;
 type TextSize = keyof typeof sizes;
 
 function listDepth(node: Node, parentDepth = 0): number {
@@ -86,10 +86,7 @@ const documentFormat = Extension.create({
       attributes: {
         size: {
           default: "normal",
-          parseHTML: element => {
-            const size = element.dataset.size;
-            return size === "small" || size === "large" ? size : "normal";
-          },
+          parseHTML: element => element.dataset.size === "small" ? "small" : "normal",
           renderHTML: attrs => attrs.size === "normal" ? {} : { "data-size": attrs.size },
         },
       },
