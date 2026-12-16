@@ -1,9 +1,10 @@
 import type { FeatureDefinition } from "../../shared/feature";
-import WorkResultsPage from "./WorkResultsPage";
+import WorkResultsPage, { workResultsTitle } from "./WorkResultsPage";
 
 export default {
   id: "work_results",
-  label: "수행내역현황",
+  label: workResultsTitle,
+  parentTab: "regional_handovers",
   icon: "work",
   order: 65,
   english: "WORK RESULTS",

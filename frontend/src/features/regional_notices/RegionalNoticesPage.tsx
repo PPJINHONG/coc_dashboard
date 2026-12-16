@@ -143,10 +143,10 @@ export default function RegionalNoticesPage({
 
   return (
     <div className="regional-notice-page">
-      <span className="eyebrow">REGIONAL NOTICES</span>
+      <span className="eyebrow">WORK NOTICES</span>
       <header className="regional-notice-heading">
         <div>
-          <h1>권역별 작업공지</h1>
+          <h1>작업공지</h1>
           <p>한 달의 작업 일정을 리전 타임라인으로 확인하고 오늘 작업을 빠르게 구분합니다.</p>
         </div>
         {user && (

@@ -8,12 +8,12 @@ import { requestReport } from "./report";
 const feature: FeatureDefinition = {
   id: "regional_requests",
   report: requestReport,
-  label: "권역별 요청작업",
+  label: "요청작업",
   icon: "work",
   order: 50,
-  english: "REGIONAL REQUESTS",
+  english: "WORK REQUESTS",
   homeCard: { logo: homeLogo, tone: "wine" },
-  description: "권역별 요청 티켓의 일정과 담당 상태를 관리하세요.",
+  description: "요청 티켓의 일정과 담당 상태를 관리하세요.",
   homeCount: (snapshot) => `${Number(snapshot.totals.regional_requests ?? 0)}개 요청`,
   Page: RegionalRequestsPage,
 };

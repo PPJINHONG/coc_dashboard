@@ -8,6 +8,8 @@ import type { FeaturePageProps } from "../../shared/feature";
 import { categories, countFields, countLabels, countValue, formatCount, rate, regions, sumCounts, workResultCounts, type Category } from "./workResults";
 import "./work_results.css";
 
+export const workResultsTitle = "수행 내역 현황";
+
 type Fields = { total: string; completed: string; human_error_count: string; notes: string; human_error_notes: string };
 type Draft = Record<string, Fields>;
 const empty: Fields = { total: "", completed: "", human_error_count: "", notes: "", human_error_notes: "" };
@@ -176,7 +178,7 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
 
   return <div className="report-sections work-results">
     <header className="section-head">
-      <h1>수행내역현황</h1>
+      <h1>{workResultsTitle}</h1>
       <div className="work-results-tools">
         {!editable && <span>관리자만 편집할 수 있습니다.</span>}
         <button type="button" className="btn btn-primary" disabled={!editable || saving}
@@ -187,7 +189,7 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
       </div>
     </header>
     {!activeCategory && <ErrorMessage message={error} />}
-    <WorkResultsTable rows={sectionRows(snapshot, "work_results")} label="수행내역현황" />
+    <WorkResultsTable rows={sectionRows(snapshot, "work_results")} label={workResultsTitle} />
     {activeCategory && editor(activeCategory)}
   </div>;
 }
