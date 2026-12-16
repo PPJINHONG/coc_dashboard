@@ -23,9 +23,10 @@ SAFE_OPERATIONS = (
     migrations.RenameModel,
 )
 
-# The reviewed files widen the service column and insert defaults into the new
-# options table. Any change to their contents requires another review.
+# Any change to a reviewed file requires another review.
 REVIEWED_MIGRATIONS = {
+    # Only changes the display label of the existing priority choice. No SQL is generated.
+    "regional_handovers.0009_regionalhandover_priority_label": "b0ac53dabeaccecc0900e72f7ed90bfccf770f6f1c2c4882c4e3c9b07ade4e97",
     "resources.0006_resource_options": "d79427deb12efb3da191a82b1651d28315ab4d4586ae66c5d5bcfbc3e1b9f64b",
     "resources.0007_initialize_resource_options": "9fee2657530f27b9d6f5af87f58907e2a53e0015f13fd420fdcfd9d1c47eeede",
 }
