@@ -21,7 +21,7 @@ class RegionalHandover(models.Model):
     PRIORITY_NORMAL = "normal"
     PRIORITY_HIGH = "high"
     PRIORITY_CHOICES = (
-        (PRIORITY_HIGH, "중요"),
+        (PRIORITY_HIGH, "리포트"),
         (PRIORITY_NORMAL, "일반"),
     )
     STATUS_IN_PROGRESS = "in_progress"

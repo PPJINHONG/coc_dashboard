@@ -5,7 +5,7 @@ import nh3
 from django.utils import timezone
 from rest_framework import serializers
 
-from core.roles import can_write, is_admin
+from core.roles import can_modify_owned_record
 
 from .models import RegionalHandover, RegionalHandoverImage
 
@@ -68,6 +68,17 @@ def sanitize_content(value):
     return cleaned, list(dict.fromkeys(inspector.image_ids))
 
 
+def referenced_image_ids(handover):
+    inspector = _ContentInspector()
+    inspector.feed(handover.content_html)
+    return set(inspector.image_ids)
+
+
+def referenced_images(handover):
+    image_ids = referenced_image_ids(handover)
+    return [image for image in handover.images.all() if image.pk in image_ids]
+
+
 class RegionalHandoverImageSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
 
@@ -96,7 +107,7 @@ class RegionalHandoverSerializer(serializers.ModelSerializer):
     priority_label = serializers.CharField(source="get_priority_display", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     category_label = serializers.CharField(source="get_category_display", read_only=True)
-    images = RegionalHandoverImageSerializer(many=True, read_only=True)
+    images = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
     can_delete = serializers.SerializerMethodField()
 
@@ -115,11 +126,13 @@ class RegionalHandoverSerializer(serializers.ModelSerializer):
 
     def get_can_edit(self, obj):
         request = self.context.get("request")
-        return bool(request and (is_admin(request.user) or (can_write(request.user) and obj.author_id == request.user.pk)))
+        return bool(request and can_modify_owned_record(request.user, obj.author_id))
 
     def get_can_delete(self, obj):
-        request = self.context.get("request")
-        return bool(request and is_admin(request.user))
+        return self.get_can_edit(obj)
+
+    def get_images(self, obj):
+        return RegionalHandoverImageSerializer(referenced_images(obj), many=True).data
 
     def validate_title(self, value):
         value = value.strip()

@@ -17,7 +17,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.roles import CanWrite, can_write, display_name, is_admin, record_activity
+from core.roles import CanWrite, can_modify_owned_record, display_name, record_activity
 from reporting.months import request_month
 from reporting.services import bump, check_record_version, lock_state, record_log
 from reporting.history import capture_history
@@ -161,7 +161,7 @@ class RegionalRequestDetailView(APIView):
     def patch(self, request, pk):
         state = lock_state()
         ticket = self.get_ticket(pk, lock=True)
-        editable = is_admin(request.user) or (can_write(request.user) and ticket.author_id == request.user.pk)
+        editable = can_modify_owned_record(request.user, ticket.author_id)
         changed_fields = set(request.data) - {'expected_updated_at'}
         if not editable and not changed_fields.issubset(ASSIGNMENT_FIELDS):
             raise PermissionDenied("작성자 또는 관리자만 요청 내용을 수정할 수 있습니다.")
@@ -185,10 +185,10 @@ class RegionalRequestDetailView(APIView):
 
     @transaction.atomic
     def delete(self, request, pk):
-        if not is_admin(request.user):
-            raise PermissionDenied("요청작업은 관리자만 삭제할 수 있습니다.")
         state = lock_state()
         ticket = self.get_ticket(pk, lock=True)
+        if not can_modify_owned_record(request.user, ticket.author_id):
+            raise PermissionDenied("작성자 또는 관리자만 요청작업을 삭제할 수 있습니다.")
         check_record_version(request, 'regional_requests', ticket)
         before = ticket_snapshot(ticket)
         period_month = ticket.period_month

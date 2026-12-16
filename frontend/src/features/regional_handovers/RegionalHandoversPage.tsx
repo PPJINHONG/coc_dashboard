@@ -7,6 +7,7 @@ import Modal from "../../shared/components/Modal";
 import {
   createHandover,
   deleteHandover,
+  HANDOVER_PRIORITY_LABELS,
   listHandovers,
   updateHandover,
   type HandoverCategory,
@@ -35,10 +36,6 @@ const SORT_FIELDS = [
 type SortColumn = typeof SORT_FIELDS[number][0];
 const collator = new Intl.Collator("ko-KR", { numeric: true });
 const PRIORITIES: HandoverPriority[] = ["high", "normal"];
-const PRIORITY_LABELS: Record<HandoverPriority, string> = {
-  high: "중요",
-  normal: "일반",
-};
 const PRIORITY_ORDER: Record<HandoverPriority, number> = { high: 0, normal: 1 };
 const STATUS_LABELS: Record<HandoverStatus, string> = {
   in_progress: "진행 중",
@@ -199,7 +196,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
   async function save(values: RegionalHandoverInput) {
     setBusy(true);
     try {
-      if (mode === "edit" && editing) await updateHandover(editing.id, editing.updated_at, values);
+      if (mode === "edit" && editing) await updateHandover(editing.id, values);
       else await createHandover(values);
       setMode(null);
       setEditing(null);
@@ -210,9 +207,6 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
       } catch {
         setError("홈 화면 건수를 새로고침하지 못했습니다. 목록의 저장 내용은 반영되었습니다.");
       }
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 409) await load();
-      throw cause;
     } finally {
       setBusy(false);
     }
@@ -289,8 +283,8 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
                 <span>공지 <b>{counts.notices}</b></span>
               </span>
               <span className="handover-region-priorities">
-                <span className="high"><i aria-hidden="true" />중요 <b>{counts.high}</b></span>
-                <span className="normal"><i aria-hidden="true" />일반 <b>{counts.normal}</b></span>
+                <span className="high"><i aria-hidden="true" />{HANDOVER_PRIORITY_LABELS.high} <b>{counts.high}</b></span>
+                <span className="normal"><i aria-hidden="true" />{HANDOVER_PRIORITY_LABELS.normal} <b>{counts.normal}</b></span>
               </span>
             </button>
           );
@@ -306,7 +300,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
               className={`${item}${priority === item ? " is-active" : ""}`}
               onClick={() => setPriority(item)}
             >
-              <i aria-hidden="true" />{PRIORITY_LABELS[item]}
+              <i aria-hidden="true" />{HANDOVER_PRIORITY_LABELS[item]}
             </button>
           ))}
         </div>
@@ -371,28 +365,32 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
               {visibleHandovers.map((row) => {
                 const expanded = expandedId === row.id;
                 const titleId = `handover-title-${row.id}`;
-                const markerId = `handover-priority-${row.id}`;
+                const markerId = `handover-category-${row.id}`;
                 const metaId = `handover-meta-${row.id}`;
                 const bodyId = `handover-body-${row.id}`;
+                const reportId = row.priority === "high" ? `handover-report-${row.id}` : undefined;
 
                 return (
-                  <li className={`handover-card priority-${row.priority}`} key={row.id}>
+                  <li className={`handover-card category-${row.category}`} key={row.id}>
                     <h3 className="handover-card-heading">
                       <button
                         type="button"
                         className="handover-card-toggle"
                         aria-labelledby={titleId}
-                        aria-describedby={`${markerId} ${metaId}`}
+                        aria-describedby={`${markerId} ${metaId}${reportId ? ` ${reportId}` : ""}`}
                         aria-expanded={expanded}
                         aria-controls={bodyId}
                         onClick={() => { setExpandedId(expanded ? null : row.id); setConfirmDelete(null); }}
                       >
                         <span className="handover-card-marker" id={markerId}>
-                          <Icon name={row.priority === "high" ? "flag" : "layers"} size={21} />
-                          {row.priority_label}
+                          <Icon name={row.category === "issue" ? "flag" : "layers"} size={21} />
+                          {row.category === "issue" ? "장애" : row.category_label}
                         </span>
                         <span className="handover-card-summary">
-                          <strong id={titleId}>{row.title}</strong>
+                          <span className="handover-card-title">
+                            <strong id={titleId}>{row.title}</strong>
+                            {reportId && <span id={reportId} className="handover-card-report-label">{HANDOVER_PRIORITY_LABELS.high}</span>}
+                          </span>
                           <span className="handover-card-meta" id={metaId}>
                             <span>{row.region}</span>
                             <span aria-hidden="true">·</span>
@@ -454,7 +452,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
       </section>
 
       {largeView && (
-        <Modal title={largeView.title} className="handover-modal handover-reading-modal" onClose={() => setLargeViewId(null)}>
+        <Modal title={largeView.title} className="handover-modal handover-reading-modal" closeOnBackdrop onClose={() => setLargeViewId(null)}>
           <div className="handover-reading-meta">
             <HandoverBadges row={largeView} />
             <time dateTime={largeView.handover_date}>{largeView.handover_date}</time>

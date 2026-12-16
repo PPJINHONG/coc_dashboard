@@ -5,6 +5,8 @@ export type HandoverPriority = "normal" | "high";
 export type HandoverStatus = "in_progress" | "completed";
 export type HandoverCategory = "issue" | "notice";
 
+export const HANDOVER_PRIORITY_LABELS = { high: "리포트", normal: "일반" } satisfies Record<HandoverPriority, string>;
+
 export interface HandoverImage {
   id: number;
   url: string;
@@ -56,8 +58,8 @@ export const listHandovers = (month?: string) =>
   request<HandoverListResponse>("GET", `${root}/${month ? `?month=${encodeURIComponent(month)}` : ""}`);
 export const createHandover = (values: RegionalHandoverInput) =>
   request<{ revision: number; row: RegionalHandover }>("POST", `${root}/`, values);
-export const updateHandover = (id: number, updatedAt: string, values: RegionalHandoverInput) =>
-  request<{ revision: number; row: RegionalHandover }>("PATCH", `${root}/${id}/`, { expected_updated_at: updatedAt, ...values });
+export const updateHandover = (id: number, values: RegionalHandoverInput) =>
+  request<{ revision: number; row: RegionalHandover }>("PATCH", `${root}/${id}/`, values);
 export const deleteHandover = (id: number, updatedAt: string) =>
   request<{ revision: number }>("DELETE", `${root}/${id}/`, { expected_updated_at: updatedAt });
 

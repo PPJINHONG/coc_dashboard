@@ -104,8 +104,6 @@ class PasswordChangeView(APIView):
         serializer.is_valid(raise_exception=True)
         user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
         was_required = must_change_password(user)
-        if not was_required and not user.check_password(serializer.validated_data.get("current_password", "")):
-            raise ValidationError({"current_password": "현재 비밀번호를 확인해 주세요."})
         user.set_password(serializer.validated_data["password"])
         user.save(update_fields=["password"])
         user.security_settings = set_password_change_required(user, False)

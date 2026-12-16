@@ -312,7 +312,9 @@
 }
 .topbar {
   --shell-control-height: 32px;
-  height: 49px;
+  --topbar-height: 49px;
+  --month-guide-space: 44px;
+  height: var(--topbar-height);
   padding: 0 32px;
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -331,6 +333,68 @@
 .topbar-actions {
   gap: 11px;
   flex-shrink: 0;
+}
+.topbar:has(.month-picker-slot[data-guide]) {
+  height: calc(var(--topbar-height) + var(--month-guide-space));
+  padding-block-end: var(--month-guide-space);
+}
+.month-picker-slot {
+  --month-guide-line: #a46417;
+  --month-guide-bg: #fff6e7;
+  display: flex;
+  position: relative;
+}
+.month-picker-slot[data-guide] {
+  outline: 1px solid var(--month-guide-line);
+  outline-offset: 1px;
+  animation: month-guide-pulse 2.4s ease-in-out infinite;
+}
+.month-guide {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  padding-inline-start: 10px;
+  border: 1px solid var(--month-guide-line);
+  background: var(--month-guide-bg);
+  color: #603809;
+  font-size: 13px;
+  font-weight: 600;
+}
+.month-guide::before {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: 20px;
+  width: 8px;
+  height: 8px;
+  border-block-start: 1px solid var(--month-guide-line);
+  border-inline-start: 1px solid var(--month-guide-line);
+  background: inherit;
+  transform: rotate(45deg);
+  content: "";
+  pointer-events: none;
+}
+.month-guide button {
+  display: grid;
+  width: 30px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.month-guide button:hover { background: #f8e7c9; }
+@keyframes month-guide-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgb(164 100 23 / 10%); }
+  50% { box-shadow: 0 0 0 4px rgb(164 100 23 / 35%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .month-picker-slot[data-guide] { animation: none; }
 }
 :is(.sidebar, .topbar) .icon-button,
 .topbar .region-clock-trigger {

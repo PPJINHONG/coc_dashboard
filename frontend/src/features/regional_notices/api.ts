@@ -15,6 +15,7 @@ export interface RegionalNotice {
   category: string;
   author: string;
   can_edit: boolean;
+  can_delete: boolean;
   updated_at: string;
 }
 
@@ -34,8 +35,8 @@ export const listNotices = (month: string) =>
 export const createNotice = (values: RegionalNoticeInput) =>
   request<{ revision: number; row: RegionalNotice }>("POST", `${root}/`, values);
 
-export const updateNotice = (id: number, updatedAt: string, values: RegionalNoticeInput) =>
-  request<{ revision: number; row: RegionalNotice }>("PATCH", `${root}/${id}/`, { expected_updated_at: updatedAt, ...values });
+export const updateNotice = (id: number, values: RegionalNoticeInput) =>
+  request<{ revision: number; row: RegionalNotice }>("PATCH", `${root}/${id}/`, values);
 
 export const deleteNotice = (id: number, updatedAt: string) =>
   request<{ revision: number }>("DELETE", `${root}/${id}/`, { expected_updated_at: updatedAt });

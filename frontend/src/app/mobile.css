@@ -19,7 +19,8 @@
   }
   .mobile-workspace > .main-wrap:has(.report-main) { background: var(--mobile-bg); }
   .mobile-workspace .topbar {
-    height: var(--mobile-header-height);
+    --topbar-height: var(--mobile-header-height);
+    --month-guide-space: 54px;
     padding: env(safe-area-inset-top) max(var(--mobile-gutter), env(safe-area-inset-right)) 0 max(var(--mobile-gutter), env(safe-area-inset-left));
     gap: 8px;
     border-color: var(--mobile-line);
@@ -73,6 +74,8 @@
     font-weight: 650;
     letter-spacing: -.035em;
   }
+  .mobile-workspace .month-picker-slot { border-radius: 12px; }
+  .mobile-workspace .month-guide button { width: 44px; height: 44px; }
   .mobile-workspace .report-main {
     padding: 20px max(var(--mobile-gutter), env(safe-area-inset-right)) calc(var(--mobile-footer-height) + 20px)
       max(var(--mobile-gutter), env(safe-area-inset-left));

@@ -3,6 +3,7 @@ import { ApiError } from "../../shared/api/client";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import Modal from "../../shared/components/Modal";
 import { regionalInput } from "../../shared/regionalTime";
+import { HANDOVER_PRIORITY_LABELS } from "./api";
 import type {
   HandoverCategory,
   HandoverPriority,
@@ -117,8 +118,8 @@ export default function HandoverForm({
           <label>
             <span>중요도</span>
             <select className="select-picker" value={values.priority} onChange={(event) => changePriority(event.target.value as HandoverPriority)}>
-              <option value="high">중요</option>
-              <option value="normal">일반</option>
+              <option value="high">{HANDOVER_PRIORITY_LABELS.high}</option>
+              <option value="normal">{HANDOVER_PRIORITY_LABELS.normal}</option>
             </select>
           </label>
           <label>
@@ -169,7 +170,7 @@ export default function HandoverForm({
     </form>
     {showReportNotice && (
       <Modal title="월간 리포트에 올라갑니다" className="handover-report-modal" onClose={closeReportNotice}>
-        <p>중요 핸드오버는 생성일이 속한 월의 리포트에 제목과 하이라이트가 표시됩니다. 핵심 내용을 하이라이트에 꼭 입력해 주세요.</p>
+        <p>‘리포트’를 선택하면 생성일이 속한 월의 리포트에 제목과 하이라이트가 표시됩니다. 핵심 내용을 하이라이트에 입력해 주세요.</p>
         <div className="actions">
           <button type="button" className="btn btn-primary" onClick={closeReportNotice}>하이라이트 작성</button>
         </div>

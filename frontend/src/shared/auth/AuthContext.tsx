@@ -21,7 +21,7 @@ interface AuthContextValue {
   notice: string | null;
   login: (name: string, password: string) => Promise<User>;
   register: (data: Registration) => Promise<void>;
-  changePassword: (password: string, confirmPassword: string, currentPassword?: string) => Promise<User>;
+  changePassword: (password: string, confirmPassword: string) => Promise<User>;
   updateProfile: (profile: Pick<User, "id" | "name" | "username" | "email">) => void;
   logout: () => Promise<void>;
 }
@@ -82,8 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotice(null);
   }, []);
 
-  const changePassword = useCallback(async (password: string, confirmPassword: string, currentPassword?: string) => {
-    const me = await authApi.changePassword(password, confirmPassword, currentPassword);
+  const changePassword = useCallback(async (password: string, confirmPassword: string) => {
+    const me = await authApi.changePassword(password, confirmPassword);
     setUser(me);
     setStatus("authed");
     setNotice(null);
