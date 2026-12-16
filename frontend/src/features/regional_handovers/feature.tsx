@@ -10,10 +10,10 @@ import { handoverReport } from "./report";
 const feature: FeatureDefinition = {
   id: "regional_handovers",
   report: handoverReport,
-  label: "권역별 핸드오버",
+  label: "운영 상황",
   icon: "layers",
   order: 60,
-  english: "REGIONAL HANDOVER",
+  english: "OPERATIONS STATUS",
   homeCard: { logo: homeLogo, tone: "ink" },
   description: "권역 간 중요 이슈와 작업 내용을 상세하게 공유하세요.",
   homeCount: (snapshot) => {
@@ -22,7 +22,7 @@ const feature: FeatureDefinition = {
     return `${active}개 미완료 · 전체 ${total}개`;
   },
   subpages: [
-    { id: "", label: "핸드오버 목록", Page: RegionalHandoversPage },
+    { id: "", label: "장애 현황", Page: RegionalHandoversPage },
     { id: "work-progress", label: workProgressTitle, Page: WorkProgressPage },
   ],
   Page: RegionalHandoversPage,

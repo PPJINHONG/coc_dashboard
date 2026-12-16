@@ -217,9 +217,9 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
 
   return (
     <div className="regional-request-page">
-      <span className="eyebrow">REGIONAL REQUESTS</span>
+      <span className="eyebrow">WORK REQUESTS</span>
       <header className="regional-request-heading">
-        <div><h1>권역별 요청작업</h1></div>
+        <div><h1>요청작업</h1></div>
         {canWrite && (
           <button className="btn btn-primary regional-request-create" onClick={() => { setMode("create"); setSelected(null); }}>
             <span aria-hidden="true">＋</span> 요청작업 생성

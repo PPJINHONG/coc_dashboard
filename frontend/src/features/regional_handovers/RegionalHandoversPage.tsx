@@ -132,7 +132,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
       if (id === requestId.current) setListing({ month, ...response });
     } catch (cause) {
       if (id === requestId.current) {
-        setError(cause instanceof Error ? cause.message : "핸드오버 목록을 불러오지 못했습니다.");
+        setError(cause instanceof Error ? cause.message : "장애 현황을 불러오지 못했습니다.");
       }
     } finally {
       if (id === requestId.current) setLoading(false);
@@ -242,9 +242,9 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
 
   return (
     <div className="handover-page">
-      <section className="handover-overview" aria-label="권역별 핸드오버 현황">
+      <section className="handover-overview" aria-label="운영 상황 요약">
         <article className="handover-intro-card">
-          <header className="handover-intro-heading"><h1>권역별 핸드오버</h1></header>
+          <header className="handover-intro-heading"><h1>운영 상황</h1></header>
           <div className="handover-intro-copy">
             <Icon name="layers" size={28} />
             <p>다음 권역이 바로 확인해야 할 이슈와 작업 내용을 공유합니다.</p>
@@ -320,7 +320,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
 
       <section className="handover-list-panel" aria-labelledby="handover-list-title">
         <header className="handover-list-heading">
-          <h2 id="handover-list-title">핸드오버 목록</h2>
+          <h2 id="handover-list-title">장애 현황</h2>
           <span>{monthLabel(month)} · {monthLoading ? "불러오는 중" : `${visibleHandovers.length}건`}</span>
         </header>
 
@@ -334,7 +334,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
           </div>
         ) : (
           <>
-            <div className="handover-sort-controls" role="group" aria-label="핸드오버 목록 정렬">
+            <div className="handover-sort-controls" role="group" aria-label="장애 현황 정렬">
               <span>정렬</span>
               {SORT_FIELDS.map(([column, label]) => {
                 const direction = sort?.column === column ? sort.direction : undefined;

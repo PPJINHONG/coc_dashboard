@@ -243,20 +243,38 @@ export default function AppShell() {
   const hiddenTabCount = preference.hidden_tabs.filter(id => id !== "report").length;
   const availableMobileTabs = visibleTabs.filter(item => canAccessTab(item.id, user));
   const menuTabs = mobile ? availableMobileTabs : visibleTabs;
+  const parentTab = (item: (typeof TABS)[number]) => "parentTab" in item
+    ? menuTabs.find(candidate => candidate.id === item.parentTab)
+    : undefined;
+  const primaryMenuTabs = menuTabs.filter(item => !parentTab(item));
+  const currentParent = parentTab(current);
+  const currentMenu = currentParent ?? current;
+  const currentChildLabel = currentParent ? current.label : subpage?.label;
+  const menuChildren = (item: (typeof TABS)[number]) => [
+    ...("subpages" in item ? item.subpages ?? [] : []).map(child => ({
+      tab: item.id, view: child.id, label: child.label, mobileLabel: child.mobileLabel,
+    })),
+    ...menuTabs.filter(child => parentTab(child)?.id === item.id).map(child => ({
+      tab: child.id, view: "", label: child.label, mobileLabel: undefined,
+    })),
+  ];
+  const isCurrentChild = (child: { tab: string; view: string }) =>
+    child.tab === tab && child.view === (subpage?.id ?? "");
+  const mobileChildren = mobile ? menuChildren(currentMenu) : [];
   const shortcuts = MOBILE_TABS.flatMap(item => {
     const target = availableMobileTabs.find(available => available.id === item.id);
     return target ? [{ ...item, icon: target.icon }] : [];
   });
   const navButton = (item: (typeof TABS)[number]) => {
-    const children = "subpages" in item ? item.subpages : undefined;
-    const selectedView = tab === item.id ? subpage?.id ?? "" : null;
+    const children = menuChildren(item);
+    const selected = currentMenu.id === item.id;
     const disabled = busy || !canAccessTab(item.id, user);
     return (
       <div className="sidebar-nav-entry" key={item.id}>
         <button
-          className={`nav-item${tab === item.id ? " active" : ""}`}
+          className={`nav-item${selected ? " active" : ""}`}
           aria-label={item.label}
-          aria-current={tab === item.id ? (subpage ? "location" : "page") : undefined}
+          aria-current={selected ? (currentChildLabel ? "location" : "page") : undefined}
           disabled={disabled}
           onClick={() => navigate(item.id)}
           title={sidebarCollapsed ? item.label : undefined}
@@ -265,17 +283,17 @@ export default function AppShell() {
           <span>{item.label}</span>
           {isManagementTab(item.id) && <Icon name="shield" size={12} />}
         </button>
-        {children?.length && !sidebarCollapsed && !mobile ? (
+        {children.length > 0 && !sidebarCollapsed && !mobile ? (
           <div className="sidebar-subnav" role="group" aria-label={`${item.label} 하위 메뉴`}>
             {children.map((child) => (
               <button
                 type="button"
-                key={child.id || "default"}
-                className={`sidebar-subitem${selectedView === child.id ? " active" : ""}`}
-                aria-current={selectedView === child.id ? "page" : undefined}
+                key={`${child.tab}:${child.view}`}
+                className={`sidebar-subitem${isCurrentChild(child) ? " active" : ""}`}
+                aria-current={isCurrentChild(child) ? "page" : undefined}
                 title={child.label}
-                disabled={disabled}
-                onClick={() => navigate(item.id, child.id)}
+                disabled={disabled || !canAccessTab(child.tab, user)}
+                onClick={() => navigate(child.tab, child.view)}
               >
                 <i aria-hidden="true" />
                 <span>{child.label}</span>
@@ -321,9 +339,9 @@ export default function AppShell() {
       </div>
       <div className="sidebar-scroll">
         <nav className="sidebar-nav" aria-label="기능 탭">
-          {menuTabs.filter((item) => !isManagementTab(item.id)).map(navButton)}
+          {primaryMenuTabs.filter((item) => !isManagementTab(item.id)).map(navButton)}
         </nav>
-        {menuTabs.some((item) => isManagementTab(item.id)) && (
+        {primaryMenuTabs.some((item) => isManagementTab(item.id)) && (
           <nav className="sidebar-admin-nav" aria-label="관리 메뉴">
             <button
               type="button"
@@ -339,7 +357,7 @@ export default function AppShell() {
               <Icon name="chevron" size={13} />
             </button>
             <div id="sidebar-management-items" className="sidebar-admin-items" hidden={!managementExpanded}>
-              {managementExpanded && menuTabs.filter((item) => isManagementTab(item.id)).map(navButton)}
+              {managementExpanded && primaryMenuTabs.filter((item) => isManagementTab(item.id)).map(navButton)}
             </div>
           </nav>
         )}
@@ -419,8 +437,8 @@ export default function AppShell() {
             <nav className="breadcrumbs" aria-label="현재 위치">
               <button disabled={reportOnly} onClick={() => navigate("home")}>워크스페이스</button>
               <Icon name="chevron" size={12} />
-              <strong aria-current={subpage ? undefined : "page"} title={current.label}>{current.label}</strong>
-              {subpage && <><Icon name="chevron" size={12} /><strong aria-current="page" title={subpage.label}>{subpage.label}</strong></>}
+              <strong aria-current={currentChildLabel ? undefined : "page"} title={currentMenu.label}>{currentMenu.label}</strong>
+              {currentChildLabel && <><Icon name="chevron" size={12} /><strong aria-current="page" title={currentChildLabel}>{currentChildLabel}</strong></>}
             </nav>
           )}
           <div className="topbar-actions">
@@ -454,11 +472,11 @@ export default function AppShell() {
             {!mobile && <RegionClocks />}
           </div>
         </header>
-        {mobile && feature?.subpages?.length && (
-          <nav className="mobile-page-tabs" aria-label={`${feature.label} 하위 메뉴`}>
-            {feature.subpages.map(child => (
-              <button key={child.id} type="button" aria-current={(subpage?.id ?? "") === child.id ? "page" : undefined}
-                disabled={busy} onClick={() => navigate(tab, child.id)}>
+        {mobileChildren.length > 0 && (
+          <nav className="mobile-page-tabs" aria-label={`${currentMenu.label} 하위 메뉴`}>
+            {mobileChildren.map(child => (
+              <button key={`${child.tab}:${child.view}`} type="button" aria-current={isCurrentChild(child) ? "page" : undefined}
+                disabled={busy || !canAccessTab(child.tab, user)} onClick={() => navigate(child.tab, child.view)}>
                 {child.mobileLabel ?? child.label}
               </button>
             ))}
