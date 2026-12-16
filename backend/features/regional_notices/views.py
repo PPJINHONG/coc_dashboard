@@ -17,11 +17,8 @@ from reporting.months import request_month
 from reporting.permissions import ReportingPermission
 from reporting.services import bump, check_record_version, lock_state, record_log
 
-from .models import RegionalNotice
+from .models import NOTICE_COUNTRIES, RegionalNotice
 from .serializers import RegionalNoticeSerializer
-
-
-COUNTRIES = ("KR", "NA", "EU")
 
 
 def notice_queryset(user):
@@ -47,6 +44,7 @@ def notice_snapshot(notice):
         "region_name": notice.region_name,
         "country_code": notice.country,
         "scheduled_at": notice.scheduled_at.isoformat(),
+        "scheduled_end_at": notice.scheduled_end_at.isoformat() if notice.scheduled_end_at else None,
         "title": notice.title,
         "content": notice.content,
         "category": notice.category,
@@ -79,8 +77,8 @@ class RegionalNoticeListCreateView(APIView):
         rows = notice_queryset(request.user).filter(period_month=month)
         country = request.query_params.get("country")
         if country:
-            if country not in COUNTRIES:
-                raise ValidationError({"country": "리전은 KR, NA, EU 중에서 선택하세요."})
+            if country not in NOTICE_COUNTRIES:
+                raise ValidationError({"country": "리전은 공통, KR, NA, EU 중에서 선택하세요."})
             rows = rows.filter(Q(country_code=country) | Q(region__country_code=country))
         return Response(RegionalNoticeSerializer(rows, many=True, context={"request": request}).data)
 
@@ -98,8 +96,8 @@ class RegionalNoticeListCreateView(APIView):
         notice = notice_queryset(request.user).get(pk=notice.pk)
         after = notice_snapshot(notice)
         bump(state)
-        record_log(request, "regional_notices", "create", f"작업공지 등록 · {notice.title}", after=after, month=notice.period_month)
-        record_activity(request, "create", f"권역별 작업공지 #{notice.pk} 등록: {notice.title}", "regional_notice", notice.pk, after=after)
+        record_log(request, "regional_notices", "create", f"작업 공지 등록 · {notice.title}", after=after, month=notice.period_month)
+        record_activity(request, "create", f"권역별 작업 공지 #{notice.pk} 등록: {notice.title}", "regional_notice", notice.pk, after=after)
         return Response({"revision": state.revision, "row": serialize(notice, request)}, status=status.HTTP_201_CREATED)
 
 
@@ -139,8 +137,8 @@ class RegionalNoticeDetailView(APIView):
         notice = notice_queryset(request.user).get(pk=notice.pk)
         after = notice_snapshot(notice)
         bump(state)
-        record_log(request, "regional_notices", "update", f"작업공지 수정 · {notice.title}", before=before, after=after, month=notice.period_month)
-        record_activity(request, "update", f"권역별 작업공지 #{notice.pk} 수정: {notice.title}", "regional_notice", notice.pk, before=before, after=after)
+        record_log(request, "regional_notices", "update", f"작업 공지 수정 · {notice.title}", before=before, after=after, month=notice.period_month)
+        record_activity(request, "update", f"권역별 작업 공지 #{notice.pk} 수정: {notice.title}", "regional_notice", notice.pk, before=before, after=after)
         return Response({"revision": state.revision, "row": serialize(notice, request)})
 
     @transaction.atomic
@@ -148,7 +146,7 @@ class RegionalNoticeDetailView(APIView):
         state = lock_state()
         notice = self.get_notice(pk, lock=True)
         if not notice.can_delete(request.user):
-            raise PermissionDenied("작성자 또는 관리자만 작업공지를 삭제할 수 있습니다.")
+            raise PermissionDenied("작성자 또는 관리자만 작업 공지를 삭제할 수 있습니다.")
         check_record_version(request, 'regional_notices', notice, legacy_state=state)
         before = notice_snapshot(notice)
         month = notice.period_month
@@ -156,6 +154,6 @@ class RegionalNoticeDetailView(APIView):
         capture_history(request, "regional_notices")
         notice.delete()
         bump(state)
-        record_log(request, "regional_notices", "delete", f"작업공지 삭제 · {title}", before=before, month=month)
-        record_activity(request, "delete", f"권역별 작업공지 #{pk} 삭제: {title}", "regional_notice", pk, before=before)
+        record_log(request, "regional_notices", "delete", f"작업 공지 삭제 · {title}", before=before, month=month)
+        record_activity(request, "delete", f"권역별 작업 공지 #{pk} 삭제: {title}", "regional_notice", pk, before=before)
         return Response({"revision": state.revision})

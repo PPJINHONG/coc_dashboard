@@ -63,7 +63,7 @@ def sanitize_content(value):
     inspector = _ContentInspector()
     inspector.feed(cleaned)
     if inspector.invalid_image:
-        raise serializers.ValidationError("업로드한 요청작업 이미지만 본문에 넣을 수 있습니다.")
+        raise serializers.ValidationError("업로드한 요청 작업 이미지만 본문에 넣을 수 있습니다.")
     if not "".join(inspector.text).strip() and not inspector.image_ids:
         raise serializers.ValidationError("내용을 입력하세요.")
     if len(cleaned) > 100_000:

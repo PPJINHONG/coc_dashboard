@@ -102,7 +102,7 @@ export default function RequestForm({
       onDirty(false);
     } catch (cause) {
       const fieldError = cause instanceof ApiError && Object.values(cause.fieldErrors).flat()[0];
-      setError(fieldError || (cause instanceof Error ? cause.message : "요청작업을 저장하지 못했습니다."));
+      setError(fieldError || (cause instanceof Error ? cause.message : "요청 작업을 저장하지 못했습니다."));
     } finally {
       setSaving(false);
     }
@@ -207,7 +207,7 @@ export default function RequestForm({
       {error && <ErrorMessage message={error} />}
       <div className="actions regional-request-form-actions">
         <button type="button" className="btn" disabled={saving} onClick={onCancel}>취소</button>
-        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "저장 중…" : mode === "create" ? "요청작업 생성" : "변경 저장"}</button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "저장 중…" : mode === "create" ? "요청 작업 생성" : "변경 저장"}</button>
       </div>
     </form>
   );
