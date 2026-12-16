@@ -43,6 +43,7 @@ def test_admin_creates_updates_and_deletes_notice_in_feature_api(admin_client, r
     assert created.status_code == 201, created.data
     assert created.data["row"]["author"] == "공지 관리자"
     assert created.data["row"]["country_code"] == "KR"
+    assert created.data["row"]["scheduled_end_at"] is None
     notice_id = created.data["row"]["id"]
 
     listed = admin_client.get("/api/operations/regional_notices/?month=2026-11")
@@ -156,3 +157,56 @@ def test_country_notice_without_master_region_uses_kst_month(admin_client, count
     assert row["month"] == expected[:7]
     assert not Region.objects.exists()
     assert admin_client.get(url, {"month": row["month"], "country": country}).data == [row]
+
+
+def test_notice_schedule_validates_both_ends_and_keeps_start_month(admin_client):
+    url = "/api/operations/regional_notices/"
+    payload = {
+        "country_code": "EU",
+        "scheduled_local": "2026-11-30T15:00",
+        "title": "점검",
+        "content": "작업",
+        "category": "점검",
+    }
+    invalid = admin_client.post(url, {**payload, "scheduled_end_local": "2026-11-30T14:00"}, format="json")
+    assert invalid.status_code == 400
+    assert "scheduled_end_local" in invalid.data
+
+    created = admin_client.post(url, {**payload, "scheduled_end_local": "2026-11-30T17:00"}, format="json")
+    assert created.status_code == 201, created.data
+    row = created.data["row"]
+    assert row["scheduled_at"] == "2026-11-30T23:00:00+09:00"
+    assert row["scheduled_end_at"] == "2026-12-01T01:00:00+09:00"
+    assert row["month"] == "2026-11"
+
+    detail = f"{url}{row['id']}/"
+    invalid = admin_client.patch(detail, {"scheduled_local": "2026-11-30T18:00"}, format="json")
+    assert invalid.status_code == 400
+    assert admin_client.get(detail).data == row
+
+    updated = admin_client.patch(detail, {"scheduled_end_local": "2026-11-30T18:00"}, format="json")
+    assert updated.status_code == 200, updated.data
+    assert updated.data["row"]["scheduled_end_at"] == "2026-12-01T02:00:00+09:00"
+
+
+def test_common_notice_uses_kst_and_has_its_own_filter(admin_client):
+    url = "/api/operations/regional_notices/"
+    values = {
+        "country_code": "COMMON",
+        "scheduled_local": "2026-11-13T14:00",
+        "scheduled_end_local": "2026-11-13T15:00",
+        "title": "전체 리전 점검",
+        "content": "공통 작업",
+        "category": "점검",
+    }
+    regional = admin_client.post(url, {**values, "country_code": "KR"}, format="json")
+    assert regional.status_code == 201, regional.data
+    created = admin_client.post(url, values, format="json")
+    assert created.status_code == 201, created.data
+    row = created.data["row"]
+    assert row["region"] is None
+    assert row["region_name"] == "공통 공지"
+    assert row["scheduled_at"] == "2026-11-13T14:00:00+09:00"
+    assert row["scheduled_end_at"] == "2026-11-13T15:00:00+09:00"
+    assert admin_client.get(url, {"month": "2026-11", "country": "COMMON"}).data == [row]
+    assert admin_client.get(url, {"month": "2026-11", "country": "KR"}).data == [regional.data["row"]]

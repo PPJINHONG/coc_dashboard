@@ -15,7 +15,7 @@ function RegionalToday(props: FeaturePageProps) {
 const feature: FeatureDefinition = {
   id: "regional_notices",
   report: noticeReport,
-  label: "작업공지",
+  label: "작업 공지",
   icon: "flag",
   order: 55,
   english: "WORK NOTICES",
@@ -24,7 +24,7 @@ const feature: FeatureDefinition = {
   homeCount: (snapshot) => `${Number(snapshot.totals.regional_notices ?? 0)}개 공지`,
   subpages: [
     { id: "", label: "리전별 전체", mobileLabel: "월간 일정", Page: RegionalTimeline },
-    { id: "today", label: "오늘 작업공지", mobileLabel: "오늘 공지", Page: RegionalToday },
+    { id: "today", label: "오늘 작업 공지", mobileLabel: "오늘 공지", Page: RegionalToday },
   ],
   Page: RegionalTimeline,
 };

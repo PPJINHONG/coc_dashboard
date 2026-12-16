@@ -5,6 +5,8 @@ import Modal from "../../shared/components/Modal";
 import type { FeaturePageProps } from "../../shared/feature";
 import useMediaQuery from "../../shared/useMediaQuery";
 import {
+  COUNTRY_LABELS,
+  NOTICE_COUNTRIES,
   createNotice,
   deleteNotice,
   listNotices,
@@ -17,10 +19,8 @@ import NoticeDetail from "./NoticeDetail";
 import NoticeForm from "./NoticeForm";
 import MonthlyNoticeBoard from "./MonthlyNoticeBoard";
 import {
-  COUNTRY_LABELS,
   isToday,
   MonthlyTimeline,
-  NOTICE_COUNTRIES,
   TodayNotices,
 } from "./NoticeTimeline";
 
@@ -58,7 +58,7 @@ export default function RegionalNoticesPage({
       setNotices(rows);
       setSelected((current) => current ? rows.find((row) => row.id === current.id) ?? null : null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "작업공지를 불러오지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "작업 공지를 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
@@ -108,7 +108,7 @@ export default function RegionalNoticesPage({
       await Promise.all([load(), refresh()]);
     } catch (cause) {
       const fieldError = cause instanceof ApiError && Object.values(cause.fieldErrors).flat()[0];
-      setError(fieldError || (cause instanceof Error ? cause.message : "작업공지를 저장하지 못했습니다."));
+      setError(fieldError || (cause instanceof Error ? cause.message : "작업 공지를 저장하지 못했습니다."));
     } finally {
       setBusy(false);
       setPageBusy(false);
@@ -126,7 +126,7 @@ export default function RegionalNoticesPage({
       setConfirmDelete(false);
       await Promise.all([load(), refresh()]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "작업공지를 삭제하지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "작업 공지를 삭제하지 못했습니다.");
     } finally {
       setBusy(false);
       setPageBusy(false);
@@ -146,7 +146,7 @@ export default function RegionalNoticesPage({
       <span className="eyebrow">WORK NOTICES</span>
       <header className="regional-notice-heading">
         <div>
-          <h1>작업공지</h1>
+          <h1>작업 공지</h1>
           <p>한 달의 작업 일정을 리전 타임라인으로 확인하고 오늘 작업을 빠르게 구분합니다.</p>
         </div>
         {user && (
@@ -155,17 +155,18 @@ export default function RegionalNoticesPage({
             className="btn btn-primary regional-notice-create"
             onClick={() => { setSelected(null); setFormMode("create"); setError(""); }}
           >
-            <span aria-hidden="true">＋</span> 작업공지 생성
+            <span aria-hidden="true">＋</span> 작업 공지 생성
           </button>
         )}
       </header>
 
       {view === "timeline" && (
-        <section className="regional-notice-controls" aria-label="작업공지 리전 필터">
+        <section className="regional-notice-controls" aria-label="작업 공지 리전 필터">
         <div className="regional-notice-region-filter" role="group" aria-label="리전 선택">
           <button
             type="button"
             className={region === "all" ? "is-active" : ""}
+            aria-pressed={region === "all"}
             onClick={() => setRegion("all")}
           >
             <span>전체 리전</span><b>{notices.length}</b>
@@ -176,11 +177,12 @@ export default function RegionalNoticesPage({
               <button
                 type="button"
                 className={`is-${country.toLowerCase()}${region === country ? " is-active" : ""}`}
+                aria-pressed={region === country}
                 onClick={() => setRegion(country)}
                 key={country}
               >
                 <i />
-                <span>{country}<small>{COUNTRY_LABELS[country]}</small></span>
+                <span>{country === "COMMON" ? "공통" : country}<small>{COUNTRY_LABELS[country]}</small></span>
                 <b>{count}</b>
               </button>
             );
@@ -191,7 +193,7 @@ export default function RegionalNoticesPage({
 
       {error && !formMode && <ErrorMessage message={error} />}
       {loading ? (
-        <div className="regional-notice-loading" role="status">작업공지를 불러오고 있습니다…</div>
+        <div className="regional-notice-loading" role="status">작업 공지를 불러오고 있습니다…</div>
       ) : view === "timeline" ? (
         <>
           <MonthlyTimeline rows={filtered} month={snapshot.month} onSelect={selectFromTimeline} />
@@ -217,7 +219,7 @@ export default function RegionalNoticesPage({
 
       {selected && (view === "today" || mobile) && !formMode && (
         <Modal
-          title="작업공지 상세"
+          title="작업 공지 상세"
           className="regional-notice-detail-modal"
           closeOnBackdrop
           onClose={() => { if (!busy) { setSelected(null); setConfirmDelete(false); } }}
@@ -236,13 +238,14 @@ export default function RegionalNoticesPage({
 
       {formMode && (
         <Modal
-          title={formMode === "create" ? "작업공지 생성" : "작업공지 수정"}
+          title={formMode === "create" ? "작업 공지 생성" : "작업 공지 수정"}
           className="regional-notice-form-modal"
           onClose={closeForm}
         >
           <NoticeForm
             notice={formMode === "edit" ? editing : null}
             month={snapshot.month}
+            initialCountry={region === "all" ? "KR" : region}
             busy={busy}
             error={error}
             onSubmit={save}

@@ -106,7 +106,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
       setTickets(rows);
       setSelected((current) => current ? rows.find((row) => row.id === current.id) ?? current : null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "요청작업 목록을 불러오지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "요청 작업 목록을 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
@@ -176,7 +176,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
       setConfirmDelete(false);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "요청작업을 삭제하지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "요청 작업을 삭제하지 못했습니다.");
     } finally {
       setDeleting(false);
     }
@@ -219,15 +219,15 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
     <div className="regional-request-page">
       <span className="eyebrow">WORK REQUESTS</span>
       <header className="regional-request-heading">
-        <div><h1>요청작업</h1></div>
+        <div><h1>요청 작업</h1></div>
         {canWrite && (
           <button className="btn btn-primary regional-request-create" onClick={() => { setMode("create"); setSelected(null); }}>
-            <span aria-hidden="true">＋</span> 요청작업 생성
+            <span aria-hidden="true">＋</span> 요청 작업 생성
           </button>
         )}
       </header>
 
-      <section className="regional-request-controls" aria-label="요청작업 필터">
+      <section className="regional-request-controls" aria-label="요청 작업 필터">
         <div className="regional-request-region-tabs" role="group" aria-label="담당권역 선택">
           {regionCard("all", "전체 리전")}
           {REGIONS.map((item) => regionCard(item, item))}
@@ -253,17 +253,17 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
 
       <section className="panel regional-request-list-panel">
         <header className="regional-request-list-head">
-          <h2>요청작업 목록</h2>
+          <h2>요청 작업 목록</h2>
           <span>{visibleTickets.length}건</span>
         </header>
 
         {error && <ErrorMessage message={error} />}
         {loading ? (
-          <div className="regional-request-empty" role="status">요청작업을 불러오고 있습니다…</div>
+          <div className="regional-request-empty" role="status">요청 작업을 불러오고 있습니다…</div>
         ) : visibleTickets.length === 0 ? (
           <div className="regional-request-empty">
             <Icon name="work" size={28} />
-            <strong>등록된 요청작업이 없습니다.</strong>
+            <strong>등록된 요청 작업이 없습니다.</strong>
           </div>
         ) : (
           <div className="regional-request-ticket-list">
@@ -290,7 +290,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
                       <span><small>상태</small><i className={`regional-request-status ${ticket.status}`}>{STATUS_LABELS[ticket.status]}</i></span>
                     </span>
                     <span className="regional-request-ticket-title">
-                      <small>요청작업</small>
+                      <small>요청 작업</small>
                       <strong>{ticket.title}</strong>
                     </span>
                     <span className="regional-request-ticket-schedule">
@@ -311,14 +311,14 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
       </section>
 
       {mode === "create" && (
-        <Modal title="요청작업 생성" className="regional-request-modal regional-request-form-modal" onClose={closeModal}>
+        <Modal title="요청 작업 생성" className="regional-request-modal regional-request-form-modal" onClose={closeModal}>
           <RequestForm mode="create" onSubmit={save} onCancel={closeModal} onDirty={dirty} />
         </Modal>
       )}
 
       {selected && (
         <Modal
-          title={`요청작업 #${selected.id}`}
+          title={`요청 작업 #${selected.id}`}
           className={`regional-request-modal ${mode === "assignment" ? "regional-request-assignment-modal" : mode === "content" ? "regional-request-form-modal" : "regional-request-detail-modal"}`}
           closeOnBackdrop={mode !== "content" && mode !== "assignment"}
           onClose={closeModal}
@@ -353,7 +353,7 @@ export default function RegionalRequestsPage({ snapshot, user, setDirty }: Featu
 
               {confirmDelete && (
                 <div className="regional-request-delete-confirm" role="alert">
-                  <div><strong>이 요청작업을 삭제할까요?</strong><span>본문 이미지, 담당 정보, 코멘트도 함께 삭제됩니다.</span></div>
+                  <div><strong>이 요청 작업을 삭제할까요?</strong><span>본문 이미지, 담당 정보, 코멘트도 함께 삭제됩니다.</span></div>
                   <div><button className="btn" onClick={() => setConfirmDelete(false)}>취소</button><button className="btn btn-danger" disabled={deleting} onClick={() => void remove()}>{deleting ? "삭제 중…" : "삭제"}</button></div>
                 </div>
               )}

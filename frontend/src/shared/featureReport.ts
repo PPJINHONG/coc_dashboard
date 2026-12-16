@@ -17,7 +17,7 @@ export interface ReportEntry {
   title: string;
   facts: [string, string][];
   content: string;
-  /** 요청작업·핸드오버 API에서 허용 태그와 첨부 이미지 주소를 검증한 본문. */
+  /** 요청 작업·핸드오버 API에서 허용 태그와 첨부 이미지 주소를 검증한 본문. */
   richText?: boolean;
 }
 

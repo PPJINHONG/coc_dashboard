@@ -1,15 +1,14 @@
-import type { CSSProperties } from "react";
 import Icon from "../../shared/components/Icon";
-import type { NoticeCountry, RegionalNotice } from "./api";
+import { COUNTRY_LABELS, NOTICE_COUNTRIES, type RegionalNotice } from "./api";
 
-
-export const NOTICE_COUNTRIES: NoticeCountry[] = ["KR", "NA", "EU"];
-export const COUNTRY_LABELS: Record<NoticeCountry, string> = {
-  KR: "KOREA",
-  NA: "NORTH AMERICA",
-  EU: "EUROPE",
-};
-
+const timelineCardWidth = 15;
+const timelineRowHeight = 55;
+const timelineDateFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 const dayFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Seoul",
   day: "2-digit",
@@ -57,16 +56,20 @@ function monthLabel(month: string) {
   return `${year}년 ${Number(value)}월`;
 }
 
-function positionRows(rows: RegionalNotice[]) {
+function timelinePosition(day: number, totalDays: number) {
+  return 1.5 + ((day - 1) / (totalDays - 1)) * (97.5 - timelineCardWidth);
+}
+
+function positionRows(rows: RegionalNotice[], totalDays: number) {
   const levelsUntil: number[] = [];
   const positioned = [...rows]
     .sort((left, right) => new Date(left.scheduled_at).getTime() - new Date(right.scheduled_at).getTime())
     .map((notice) => {
-      const day = dayOf(notice);
-      let level = levelsUntil.findIndex((until) => day - until >= 3);
+      const left = timelinePosition(dayOf(notice), totalDays);
+      let level = levelsUntil.findIndex((until) => left >= until);
       if (level < 0) level = levelsUntil.length;
-      levelsUntil[level] = day;
-      return { notice, day, level };
+      levelsUntil[level] = left + timelineCardWidth + 0.5;
+      return { notice, left, level };
     });
   return { positioned, levels: Math.max(1, levelsUntil.length) };
 }
@@ -94,7 +97,7 @@ export function MonthlyTimeline({
   );
   const currentMonth = `${currentParts.year}-${currentParts.month}`;
   const today = Number(dayFormatter.format(new Date()));
-  const todayLeft = ((today - 1) / Math.max(1, totalDays - 1)) * 90;
+  const todayLeft = timelinePosition(today, totalDays);
 
   return (
     <section className="regional-notice-timeline-panel">
@@ -102,7 +105,7 @@ export function MonthlyTimeline({
         <h2>{monthLabel(month)} 작업 타임라인</h2>
         <div className="regional-notice-legend" aria-label="리전 색상">
           {NOTICE_COUNTRIES.map((country) => (
-            <span key={country}><i className={`is-${country.toLowerCase()}`} />{country}</span>
+            <span key={country}><i className={`is-${country.toLowerCase()}`} />{country === "COMMON" ? "Common" : country}</span>
           ))}
         </div>
       </header>
@@ -114,7 +117,7 @@ export function MonthlyTimeline({
             {tickDays.map((day) => (
               <span
                 key={day}
-                style={{ left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%` }}
+                style={{ left: `${timelinePosition(day, totalDays)}%` }}
               >
                 {day}일
               </span>
@@ -123,21 +126,20 @@ export function MonthlyTimeline({
 
           {NOTICE_COUNTRIES.map((country) => {
             const countryRows = rows.filter((notice) => notice.country_code === country);
-            const { positioned, levels } = positionRows(countryRows);
-            const laneStyle = { height: `${Math.max(72, 20 + levels * 39)}px` } as CSSProperties;
+            const { positioned, levels } = positionRows(countryRows, totalDays);
             return (
               <div className="regional-notice-timeline-row" key={country}>
                 <div className={`regional-notice-lane-label is-${country.toLowerCase()}`}>
                   <i />
-                  <div><strong>{country}</strong><span>{COUNTRY_LABELS[country]}</span></div>
+                  <div><strong>{country === "COMMON" ? "공통" : country}</strong><span>{COUNTRY_LABELS[country]}</span></div>
                   <small>{countryRows.length}</small>
                 </div>
-                <div className="regional-notice-lane" style={laneStyle}>
+                <div className="regional-notice-lane" style={{ height: `${20 + levels * timelineRowHeight}px` }}>
                   {tickDays.map((day) => (
                     <i
                       className="regional-notice-gridline"
                       key={day}
-                      style={{ left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%` }}
+                      style={{ left: `${timelinePosition(day, totalDays)}%` }}
                     />
                   ))}
                   {currentMonth === month && (
@@ -146,21 +148,22 @@ export function MonthlyTimeline({
                     </i>
                   )}
                   {!countryRows.length && <EmptyLane />}
-                  {positioned.map(({ notice, day, level }) => (
+                  {positioned.map(({ notice, left, level }) => (
                     <button
                       type="button"
                       className={`regional-notice-timeline-card is-${country.toLowerCase()}`}
                       style={{
-                        left: `${((day - 1) / Math.max(1, totalDays - 1)) * 90}%`,
-                        top: `${10 + level * 39}px`,
+                        left: `${left}%`,
+                        top: `${18 + level * timelineRowHeight}px`,
+                        width: `${timelineCardWidth}%`,
                       }}
                       onClick={() => onSelect(notice)}
-                      title={`${notice.region_name} · ${notice.title}`}
+                      title={`${notice.region_name} · ${notice.title} · ${noticeSchedule(notice)}`}
                       key={notice.id}
                     >
                       <span>{notice.category}</span>
                       <strong>{notice.title}</strong>
-                      <small>{timeFormatter.format(new Date(notice.scheduled_at))}</small>
+                      <time>{timelineDateFormatter.format(new Date(notice.scheduled_at)).replaceAll("-", ".")}</time>
                     </button>
                   ))}
                 </div>
@@ -183,7 +186,7 @@ export function TodayNotices({
   return (
     <section className="regional-notice-today-panel">
       <header>
-        <h2>오늘 작업공지</h2>
+        <h2>오늘 작업 공지</h2>
         <strong>{rows.length}건</strong>
       </header>
       <div className="regional-notice-today-columns">
@@ -191,11 +194,11 @@ export function TodayNotices({
           const countryRows = rows.filter((notice) => notice.country_code === country);
           return (
             <section className={`regional-notice-today-country is-${country.toLowerCase()}`} key={country}>
-              <header><div><i /><strong>{country}</strong><span>{COUNTRY_LABELS[country]}</span></div><b>{countryRows.length}</b></header>
+              <header><div><i /><strong>{country === "COMMON" ? "공통" : country}</strong><span>{COUNTRY_LABELS[country]}</span></div><b>{countryRows.length}</b></header>
               <div>
                 {countryRows.length ? countryRows.map((notice) => (
                   <button type="button" onClick={() => onSelect(notice)} key={notice.id}>
-                    <time>{timeFormatter.format(new Date(notice.scheduled_at))} KST</time>
+                    <time>{noticeSchedule(notice, false)}</time>
                     <span>{notice.category}</span>
                     <strong>{notice.title}</strong>
                     <p>{notice.content}</p>
@@ -211,7 +214,19 @@ export function TodayNotices({
   );
 }
 
-export function noticeSchedule(notice: RegionalNotice) {
-  const date = new Date(notice.scheduled_at);
-  return `${dateFormatter.format(date)} ${timeFormatter.format(date)} KST`;
+export function scheduleDateTime(value: string) {
+  const date = new Date(value);
+  return `${dateFormatter.format(date)} ${timeFormatter.format(date)}`;
+}
+
+export function noticeSchedule(notice: RegionalNotice, showStartDate = true) {
+  const start = new Date(notice.scheduled_at);
+  const startLabel = showStartDate ? scheduleDateTime(notice.scheduled_at) : timeFormatter.format(start);
+  if (!notice.scheduled_end_at) return `${startLabel} KST`;
+
+  const end = new Date(notice.scheduled_end_at);
+  const sameDay = dateFormatter.format(start) === dateFormatter.format(end)
+    && monthFormatter.format(start) === monthFormatter.format(end);
+  const endLabel = sameDay ? timeFormatter.format(end) : scheduleDateTime(notice.scheduled_end_at);
+  return `${startLabel} ~ ${endLabel} KST`;
 }

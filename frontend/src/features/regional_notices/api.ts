@@ -1,7 +1,20 @@
 import type { ScheduleRegion } from "../../shared/regionalTime";
 import { request } from "../../shared/api/client";
 
-export type NoticeCountry = ScheduleRegion;
+export type NoticeCountry = ScheduleRegion | "COMMON";
+
+export const NOTICE_COUNTRIES: NoticeCountry[] = ["COMMON", "KR", "NA", "EU"];
+
+export const COUNTRY_LABELS: Record<NoticeCountry, string> = {
+  COMMON: "Common",
+  KR: "KOREA",
+  NA: "NORTH AMERICA",
+  EU: "EUROPE",
+};
+
+export function noticeTimeRegion(country: NoticeCountry): ScheduleRegion {
+  return country === "COMMON" ? "KR" : country;
+}
 
 export interface RegionalNotice {
   id: number;
@@ -10,6 +23,7 @@ export interface RegionalNotice {
   region_name: string;
   country_code: NoticeCountry;
   scheduled_at: string;
+  scheduled_end_at: string | null;
   title: string;
   content: string;
   category: string;
@@ -22,6 +36,7 @@ export interface RegionalNotice {
 export interface RegionalNoticeInput {
   country_code: NoticeCountry;
   scheduled_local: string;
+  scheduled_end_local: string;
   title: string;
   content: string;
   category: string;

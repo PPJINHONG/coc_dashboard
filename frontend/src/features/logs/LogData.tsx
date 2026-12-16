@@ -16,7 +16,7 @@ const LABELS: Record<string, string> = {
   avg_recovery_minutes: "평균 복구 시간(분)", title: "제목", handover_date: "생성일", report_headline: "리포트 하이라이트", description: "상세 내용", severity: "중요도", status: "상태",
   progress_percent: "진행률", owner: "담당자", owner_id: "담당자", owner_name: "담당자명", next_action: "다음 조치",
   author: "작성자", author_name: "작성자", content: "내용", comments: "댓글", post_title: "게시글 제목",
-  scheduled_at: "작업 일정", category: "구분", priority: "중요도", original_name: "파일명",
+  scheduled_at: "작업 시작", scheduled_end_at: "작업 종료", category: "구분", priority: "중요도", original_name: "파일명",
   name: "이름", username: "로그인 이름", email: "이메일", role: "권한", is_active: "계정 활성", is_staff: "관리자",
   must_change_password: "비밀번호 변경 필요", password_changed: "비밀번호 변경", password_reset: "비밀번호 초기화",
   expires_at: "만료 일시", max_uses: "최대 가입 인원", use_count: "가입 인원",
@@ -33,12 +33,12 @@ const MODELS: Record<string, string> = {
   "staff.staffassignment": "운영 인력", "reporting.staffmember": "인력 공통데이터", "staff.staffcalendarevent": "일정",
   "staff.staffresponsibility": "권역 책임자", "staff.staffchoice": "항목 값", "staff.staffcolumn": "추가 열",
   "reporting.region": "리전", "reporting.service": "서비스", "resources.infrastructureresource": "인프라 자원",
-  "regional_notices.regionalnotice": "작업공지", "regional_handovers.regionalhandover": "핸드오버",
-  "regional_handovers.regionalhandoverimage": "본문 이미지", "staff.stafftablelayout": "인력 표 구성", "regional_requests.regionalrequest": "요청작업", "regional_requests.regionalrequestimage": "본문 이미지",
+  "regional_notices.regionalnotice": "작업 공지", "regional_handovers.regionalhandover": "핸드오버",
+  "regional_handovers.regionalhandoverimage": "본문 이미지", "staff.stafftablelayout": "인력 표 구성", "regional_requests.regionalrequest": "요청 작업", "regional_requests.regionalrequestimage": "본문 이미지",
 };
 const HIDDEN = new Set(["id", "issue", "issue_id", "post", "handover_id", "request_id", "column_id", "author_id", "uploader_id", "region_code", "staff_code", "updated_at", "created_at", "can_edit", "author_username", "actor_username", "password"]);
 const VALUES: Record<string, string> = { critical: "긴급", major: "높음", minor: "보통", info: "안내", open: "진행중", blocked: "보류", resolved: "완료",
-  request: "요청작업", change: "변경작업", incident: "장애대응", infra: "인프라", automation: "자동화",
+  request: "요청 작업", change: "변경작업", incident: "장애대응", infra: "인프라", automation: "자동화",
   in_progress: "진행 중", completed: "완료", normal: "일반", high: "중요", issue: "이슈", notice: "공지",
   active: "사용 가능", revoked: "취소", expired: "만료", used_up: "사용 완료", admin: "관리자", user: "책임", leave: "연차", marriage_leave: "결혼휴가" };
 

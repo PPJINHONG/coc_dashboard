@@ -51,7 +51,7 @@ export default function NoticePages({ chapter, events }: { chapter: Chapter; eve
     {pages.map((columns, i) => <section className="notice-report-page" key={i} aria-label={`${chapter.label} ${i + 1}쪽`}>
       <header className="notice-report-header"><div><h2>{chapter.label}</h2><p>{chapter.scope} · 월간 {events.length}건{regionalCounts && " · " + regionalCounts}</p></div>
         <span>{i + 1} / {pages.length}</span></header>
-      <div className="notice-page-columns">{!events.length && <p>등록된 작업공지가 없습니다.</p>}
+      <div className="notice-page-columns">{!events.length && <p>등록된 작업 공지가 없습니다.</p>}
         {columns.map((parts, col) => <div key={col}>{parts.map(({ event, text, continued }) =>
           <Story key={event.id} meta={noticeMeta(event)} title={noticeTitle(event, continued)} text={text}/>)}</div>)}
       </div>
