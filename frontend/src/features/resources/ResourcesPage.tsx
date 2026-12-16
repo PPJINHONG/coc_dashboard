@@ -328,7 +328,24 @@ export default function ResourcesPage({
       setPageBusy(false);
     }
   }
-  const listed = visible.filter(row => editor === "new" || !editor || row.id !== editor.id);
+  const editorIndex = editor && editor !== "new" ? visible.findIndex(row => row.id === editor.id) : -1;
+  const editorForm = editor && (
+    <ResourceForm
+      key={editor === "new" ? "new-resource" : `edit-resource-${editor.id}`}
+      row={editor === "new" ? null : editor}
+      rowNumber={editorIndex === -1 ? undefined : currentPage * limit + editorIndex + 1}
+      regions={regions}
+      services={options?.service ?? []}
+      selection={selection}
+      month={month}
+      busy={saving}
+      loading={loading}
+      onSubmit={saveResource}
+      onCancel={closeEditor}
+      onDirty={onFormDirty}
+      mobileTarget={mobile ? editorTarget : null}
+    />
+  );
   const summary = (key: typeof QUANTITY_KEYS[number]) =>
     filtered.some(row => row[key] != null) ? number(sum(key)) : "—";
   const quantities = (value: (key: typeof QUANTITY_KEYS[number]) => string) => (
@@ -599,23 +616,9 @@ export default function ResourcesPage({
               </tr>
             </thead>
             <tbody>
-              {editor && (
-                <ResourceForm
-                  key={editor === "new" ? "new" : String(editor.id)}
-                  row={editor === "new" ? null : editor}
-                  regions={regions}
-                  services={options?.service ?? []}
-                  selection={selection}
-                  month={month}
-                  busy={saving}
-                  loading={loading}
-                  onSubmit={saveResource}
-                  onCancel={closeEditor}
-                  onDirty={onFormDirty}
-                  mobileTarget={mobile ? editorTarget : null}
-                />
-              )}
-              {listed.map((row, index) => (
+              {[
+                editorIndex === -1 ? editorForm : null,
+                ...visible.map((row, index) => index === editorIndex ? editorForm : (
                   <tr key={row.id}>
                     <th className="grid-gutter" scope="row">
                       {currentPage * limit + index + 1}
@@ -657,7 +660,8 @@ export default function ResourcesPage({
                       </td>
                     )}
                   </tr>
-                ))}
+                )),
+              ]}
               {!visible.length && !editor && (
                 <tr>
                   <td colSpan={editMode ? 10 : 9}>
@@ -711,7 +715,7 @@ export default function ResourcesPage({
                 <p>미입력 수량은 합계에서 제외</p>
               </details>
             )}
-            {listed.map(row => (
+            {visible.map(row => (
               <article className="resource-inventory-card" key={row.id}>
                 <header>
                   <span className={`country-tag country-${regionInfo(row.region)?.country_code.toLowerCase()}`}>

@@ -67,6 +67,15 @@ export default function HandoverForm({
     onDirty(true);
   }
 
+  function changeCategory(category: HandoverCategory) {
+    setValues((current) => ({
+      ...current,
+      category,
+      priority: category === "notice" ? "normal" : current.priority,
+    }));
+    onDirty(true);
+  }
+
   function changePriority(priority: HandoverPriority) {
     change("priority", priority);
     if (priority === "high") setShowReportNotice(true);
@@ -110,7 +119,7 @@ export default function HandoverForm({
           </label>
           <label>
             <span>구분</span>
-            <select className="select-picker" value={values.category} onChange={(event) => change("category", event.target.value as HandoverCategory)}>
+            <select className="select-picker" value={values.category} onChange={(event) => changeCategory(event.target.value as HandoverCategory)}>
               <option value="issue">장애</option>
               <option value="notice">공지</option>
             </select>
@@ -118,7 +127,7 @@ export default function HandoverForm({
           <label>
             <span>중요도</span>
             <select className="select-picker" value={values.priority} onChange={(event) => changePriority(event.target.value as HandoverPriority)}>
-              <option value="high">{HANDOVER_PRIORITY_LABELS.high}</option>
+              <option value="high" disabled={values.category === "notice"}>{HANDOVER_PRIORITY_LABELS.high}</option>
               <option value="normal">{HANDOVER_PRIORITY_LABELS.normal}</option>
             </select>
           </label>

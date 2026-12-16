@@ -21,7 +21,6 @@ import HandoverForm from "./HandoverForm";
 
 
 type RegionFilter = "all" | HandoverRegion;
-type PriorityFilter = "all" | HandoverPriority;
 type StatusFilter = "all" | HandoverStatus;
 type CategoryFilter = "all" | HandoverCategory;
 type FormMode = "create" | "edit" | null;
@@ -35,7 +34,7 @@ const SORT_FIELDS = [
 ] as const;
 type SortColumn = typeof SORT_FIELDS[number][0];
 const collator = new Intl.Collator("ko-KR", { numeric: true });
-const PRIORITIES: HandoverPriority[] = ["high", "normal"];
+const CATEGORY_FILTERS = [["all", "전체"], ["issue", "장애"], ["notice", "공지"]] as const;
 const PRIORITY_ORDER: Record<HandoverPriority, number> = { high: 0, normal: 1 };
 const STATUS_LABELS: Record<HandoverStatus, string> = {
   in_progress: "진행 중",
@@ -107,7 +106,6 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
   const [listing, setListing] = useState<{ month: string; rows: RegionalHandover[] } | null>(null);
   const requestId = useRef(0);
   const [region, setRegion] = useState<RegionFilter>("all");
-  const [priority, setPriority] = useState<PriorityFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [query, setQuery] = useState("");
@@ -157,7 +155,6 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
     const normalizedQuery = query.trim().toLocaleLowerCase("ko-KR");
     return handovers
       .filter((row) => region === "all" || row.region === region)
-      .filter((row) => priority === "all" || row.priority === priority)
       .filter((row) => statusFilter === "all" || row.status === statusFilter)
       .filter((row) => category === "all" || row.category === category)
       .filter((row) => !normalizedQuery || `${row.title} ${row.report_headline} ${row.author_name} ${textContent(row.content_html)}`.toLocaleLowerCase("ko-KR").includes(normalizedQuery))
@@ -172,7 +169,7 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
         if (priorityDifference) return priorityDifference;
         return new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime();
       });
-  }, [category, handovers, priority, query, region, sort, statusFilter]);
+  }, [category, handovers, query, region, sort, statusFilter]);
 
   function sortBy(column: SortColumn) {
     setSort((current) => ({
@@ -292,15 +289,16 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
       </section>
 
       <section className="handover-toolbar" aria-label="핸드오버 필터">
-        <div className="handover-priority-filters" role="group" aria-label="중요도 선택">
-          <button className={priority === "all" ? "is-active" : ""} onClick={() => setPriority("all")}>전체</button>
-          {PRIORITIES.map((item) => (
+        <div className="handover-category-filters" role="group" aria-label="구분 필터">
+          {CATEGORY_FILTERS.map(([item, label]) => (
             <button
               key={item}
-              className={`${item}${priority === item ? " is-active" : ""}`}
-              onClick={() => setPriority(item)}
+              type="button"
+              className={item}
+              aria-pressed={category === item}
+              onClick={() => setCategory(item)}
             >
-              <i aria-hidden="true" />{HANDOVER_PRIORITY_LABELS[item]}
+              {item !== "all" && <i aria-hidden="true" />}{label}
             </button>
           ))}
         </div>
@@ -309,11 +307,6 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
             <option value="all">전체 상태</option>
             <option value="in_progress">진행 중</option>
             <option value="completed">완료</option>
-          </select>
-          <select className="select-picker" aria-label="구분 필터" value={category} onChange={(event) => setCategory(event.target.value as CategoryFilter)}>
-            <option value="all">전체 구분</option>
-            <option value="issue">장애</option>
-            <option value="notice">공지</option>
           </select>
           <label className="handover-search">
             <Icon name="search" size={15} />
@@ -377,20 +370,20 @@ export default function RegionalHandoversPage({ snapshot, user, refresh, setDirt
                         type="button"
                         className="handover-card-toggle"
                         aria-labelledby={titleId}
-                        aria-describedby={`${markerId} ${metaId}${reportId ? ` ${reportId}` : ""}`}
+                        aria-describedby={`${markerId}${reportId ? ` ${reportId}` : ""} ${metaId}`}
                         aria-expanded={expanded}
                         aria-controls={bodyId}
                         onClick={() => { setExpandedId(expanded ? null : row.id); setConfirmDelete(null); }}
                       >
-                        <span className="handover-card-marker" id={markerId}>
-                          <Icon name={row.category === "issue" ? "flag" : "layers"} size={21} />
-                          {row.category === "issue" ? "장애" : row.category_label}
+                        <span className="handover-card-marker">
+                          <span className="handover-card-category" id={markerId}>
+                            <Icon name={row.category === "issue" ? "flag" : "layers"} size={21} />
+                            {row.category === "issue" ? "장애" : row.category_label}
+                          </span>
+                          {reportId && <span id={reportId} className="handover-card-report-label">{HANDOVER_PRIORITY_LABELS.high}</span>}
                         </span>
                         <span className="handover-card-summary">
-                          <span className="handover-card-title">
-                            <strong id={titleId}>{row.title}</strong>
-                            {reportId && <span id={reportId} className="handover-card-report-label">{HANDOVER_PRIORITY_LABELS.high}</span>}
-                          </span>
+                          <strong className="handover-card-title" id={titleId}>{row.title}</strong>
                           <span className="handover-card-meta" id={metaId}>
                             <span>{row.region}</span>
                             <span aria-hidden="true">·</span>

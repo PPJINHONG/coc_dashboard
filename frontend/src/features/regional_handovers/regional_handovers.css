@@ -195,13 +195,13 @@
   background: var(--panel);
   box-shadow: var(--panel-shadow);
 }
-.handover-priority-filters,
+.handover-category-filters,
 .handover-toolbar-fields {
   display: flex;
   align-items: center;
   gap: 7px;
 }
-.handover-priority-filters button {
+.handover-category-filters button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -214,16 +214,16 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.handover-priority-filters button i,
+.handover-category-filters button i,
 .handover-priority i {
   width: 7px;
   height: 7px;
   background: currentColor;
 }
-.handover-priority-filters button:hover { border-color: var(--accent); background: var(--teal-soft); }
-.handover-priority-filters button.high { color: var(--handover-high); }
-.handover-priority-filters button.is-active { border-color: var(--accent); background: var(--accent); color: #fff; }
-.handover-priority-filters button.is-active:focus-visible { outline-color: #fff; outline-offset: -3px; }
+.handover-category-filters button:hover { border-color: var(--accent); background: var(--teal-soft); }
+.handover-category-filters button.issue { color: var(--handover-high); }
+.handover-category-filters button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.handover-category-filters button[aria-pressed="true"]:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .handover-toolbar-fields select {
   width: 120px;
   min-height: 36px;
@@ -358,15 +358,27 @@
 }
 .handover-card-marker {
   display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 3px;
-  padding: 6px 15px 6px 4px;
+  grid-template-rows: 1fr auto;
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
   background: var(--handover-card-accent);
   color: var(--accent-ink);
   font-size: 12px;
   font-weight: 700;
+}
+.handover-card-category {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 15px 6px 4px;
+}
+.handover-card-category:has(+ .handover-card-report-label) { padding-block: 3px; }
+.handover-card-report-label {
+  padding: 2px 15px 2px 4px;
+  border-top: 1px solid rgb(255 255 255 / 50%);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
 }
 .handover-card-summary {
   display: grid;
@@ -376,13 +388,6 @@
   padding-block: 8px;
 }
 .handover-card-title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  min-width: 0;
-}
-.handover-card-title > strong {
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 16px;
@@ -400,16 +405,6 @@
   line-height: 1.4;
 }
 .handover-card-meta time { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.handover-card-report-label {
-  padding: 1px 6px;
-  border: 1px solid var(--handover-field-border);
-  background: var(--handover-field);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.4;
-  white-space: nowrap;
-}
 .handover-card-chevron {
   align-self: center;
   margin-inline: 2px 14px;
@@ -612,6 +607,13 @@
 }
 .handover-form :is(input, select):hover:not(:disabled) { border-color: var(--accent); }
 .handover-form :is(input, select):focus { border-color: var(--accent); box-shadow: none; }
+@supports (appearance: base-select) {
+  .handover-form .select-picker option:disabled {
+    background: var(--panel-2);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+}
 .handover-form-grid label { display: grid; gap: 5px; }
 .handover-form-grid label > span,
 .handover-content-field > span {
@@ -735,8 +737,8 @@
   .mobile-workspace .handover-region-card.is-active { border-color: #bad2d2; box-shadow: none; }
   .mobile-workspace .handover-toolbar { padding: 9px; gap: 7px; }
   .mobile-workspace .handover-search { border-radius: 10px; min-height: 44px; }
-  .mobile-workspace .handover-priority-filters { flex-wrap: wrap; }
-  .mobile-workspace .handover-priority-filters button { min-height: 38px; border-radius: 9px; }
+  .mobile-workspace .handover-category-filters { flex-wrap: wrap; }
+  .mobile-workspace .handover-category-filters button { min-height: 38px; border-radius: 9px; }
   .mobile-workspace .handover-list-cards { background: #f8faf9; }
   .mobile-workspace .handover-card-heading { overflow: hidden; border-radius: 11px 11px 0 0; }
 }
