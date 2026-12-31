@@ -10,7 +10,8 @@ function RegionalTimeline(props: FeaturePageProps) {
 }
 
 function RegionalList(props: FeaturePageProps) {
-  return <RegionalNoticesPage {...props} view="list" />;
+  const view = props.view === "new" ? "new" : "list";
+  return <RegionalNoticesPage key={view} {...props} view={view} />;
 }
 
 const feature: FeatureDefinition = {

@@ -48,7 +48,7 @@ export function noticePeriod(notice: RegionalNotice, now: number) {
 
 export const periodLabels = { ended: "완료", upcoming: "예정", ongoing: "진행 중" };
 
-const periodNames = { ongoing: "In Progress", upcoming: "Planned", ended: "Completed" };
+export const periodNames = { ongoing: "In Progress", upcoming: "Planned", ended: "Completed" };
 export const periodMarks = { ongoing: "in_progress", upcoming: "open", ended: "completed" } as const;
 
 function NoticePeriod({ notice, state }: { notice: RegionalNotice; state: ReturnType<typeof noticePeriod> }) {
@@ -70,6 +70,12 @@ function NoticeTags({ notice }: { notice: RegionalNotice }) {
   );
 }
 
+export function compareCreation(a: RegionalNotice, b: RegionalNotice, oldest = false) {
+  if (!a.created_at !== !b.created_at) return a.created_at ? -1 : 1;
+  const created = a.created_at && b.created_at ? Date.parse(a.created_at) - Date.parse(b.created_at) : 0;
+  return (created || a.id - b.id) * (oldest ? 1 : -1);
+}
+
 export default function NoticeFeed({ inline, notices, onRelated, rows, now, selected, onSelect, onRequestDelete, ...actions }: FeedProps & { inline: boolean }) {
   const [sort, setSort] = useState("newest");
   const sorted = [...rows].sort((a, b) => {
@@ -78,9 +84,7 @@ export default function NoticeFeed({ inline, notices, onRelated, rows, now, sele
     if (sort === "late") return -schedule;
     if (sort === "title") return a.title.localeCompare(b.title, "ko");
     if (sort === "updated") return Date.parse(b.updated_at) - Date.parse(a.updated_at) || b.id - a.id;
-    if (!a.created_at !== !b.created_at) return a.created_at ? -1 : 1;
-    const created = a.created_at && b.created_at ? Date.parse(a.created_at) - Date.parse(b.created_at) : 0;
-    return (created || a.id - b.id) * (sort === "oldest" ? 1 : -1);
+    return compareCreation(a, b, sort === "oldest");
   });
 
   const active = sorted.find(row => row.id === selected?.id) ?? (inline ? sorted[0] : undefined);
