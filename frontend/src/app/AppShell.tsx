@@ -3,10 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "./shell.css";
 import "./home.css";
 import "../shared/styles/sections.css";
-import "./preferences.css";
+import "./management.desktop.css";
 import "./mobile.css";
 import * as api from "../shared/api/operations";
-import type { Bootstrap, NavigationPreference, Snapshot } from "../shared/api/operations";
+import type { Bootstrap, Snapshot } from "../shared/api/operations";
 import type { User } from "../shared/api/auth";
 import AdminLogin from "../shared/auth/AdminLogin";
 import { useAuth } from "../shared/auth/AuthContext";
@@ -17,10 +17,12 @@ import { errorMessage } from "../shared/errors";
 import { currentMonth, monthAt } from "../shared/month";
 import useMediaQuery from "../shared/useMediaQuery";
 import { FEATURES } from "../features/registry";
+import Dashboard from "./dashboard/Dashboard";
 import HomePage from "./HomePage";
 import InviteDialog from "./InviteDialog";
+import useThemeToggle from "./useThemeToggle";
 import RegionClocks from "./RegionClocks";
-import TabPreferences from "./TabPreferences";
+import AccountMenu from "./AccountMenu";
 
 /** 사이드바 첫 칸인 홈. 기능 목록은 features/registry.ts가 자동으로 모읍니다. */
 const HOME = { id: "home", label: "홈", icon: "home" as IconName, adminOnly: false };
@@ -58,11 +60,6 @@ const monthLabel = (value: string) => {
   return `${year}년 ${Number(month)}월`;
 };
 
-const DEFAULT_PREFERENCE: NavigationPreference = {
-  hidden_tabs: [],
-  sidebar_collapsed: false,
-};
-
 function useMonthView() {
   const monthRef = useRef<string | undefined>(undefined);
   const requestRef = useRef(0);
@@ -80,7 +77,6 @@ export default function AppShell() {
   const [view, setView] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("view") ?? "");
   const [showMonthGuide, setShowMonthGuide] = useState(true);
   const [data, setData] = useState<Bootstrap | null>(null);
-  const [preference, setPreference] = useState(DEFAULT_PREFERENCE);
   const [busy, setBusy] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const mobile = useMediaQuery("screen and (max-width: 800px)");
@@ -92,13 +88,15 @@ export default function AppShell() {
     else if (menuOpen) menu.current?.showModal();
     else menu.current?.close();
   }, [mobile, menuOpen]);
-  const [managementExpanded, setManagementExpanded] = useState(true);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [mobileManagementOpen, setMobileManagementOpen] = useState(true);
+  const managementExpanded = !mobile || mobileManagementOpen;
   const [dirty, setDirty] = useState(false);
-  const [adminLogin, setAdminLogin] = useState(false),
-    [manageTabs, setManageTabs] = useState(false);
+  const [adminLogin, setAdminLogin] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [confirm, setConfirm] = useState<(() => void) | null>(null);
   const isReport = tab === "new_report";
+  const themeToggle = useThemeToggle();
   const workspaceMonth = useMonthView();
   const reportMonth = useMonthView();
   const { monthRef, requestRef, snapshot, setSnapshot, loading, setLoading, error, setError } = isReport ? reportMonth : workspaceMonth;
@@ -124,13 +122,15 @@ export default function AppShell() {
     let active = true;
     const isCurrent = () => active && request === requestRef.current;
     setLoading(true);
-    Promise.all([api.bootstrap(), api.snapshot(selectedMonth()), reportOnly ? DEFAULT_PREFERENCE : api.navigationPreference()])
-      .then(([bootstrap, current, preferences]) => {
+    Promise.all([api.bootstrap(), api.snapshot(selectedMonth())])
+      .then(([bootstrap, current]) => {
         if (isCurrent()) {
           if (!isReport) monthRef.current ??= current.month;
           setData(bootstrap);
-          setSnapshot(current);
-          setPreference(preferences);
+          // 같은 리포트를 다시 열 때 하위 조회와 A4 레이아웃 계산을 두 번 실행하지 않는다.
+          setSnapshot(previous => isReport && previous?.month === current.month
+            && previous.revision === current.revision && previous.updated_at === current.updated_at
+            ? previous : current);
           setError(null);
         }
       })
@@ -154,14 +154,13 @@ export default function AppShell() {
   useEffect(() => {
     if (
       !canAccessTab(tab, user) ||
-      preference.hidden_tabs.includes(tab) ||
       (reportOnly && window.location.hash !== "#tab=new_report")
     ) {
       setTab(reportOnly ? "new_report" : "home");
       setView("");
       window.history.replaceState(null, "", reportOnly ? "#tab=new_report" : "#tab=home");
     }
-  }, [tab, view, user, reportOnly, preference.hidden_tabs]);
+  }, [tab, view, user, reportOnly]);
   useEffect(() => {
     const back = () => {
       if (!dirty && !busy) {
@@ -199,6 +198,7 @@ export default function AppShell() {
         .then((current) => {
           if (request !== requestRef.current) return;
           monthRef.current = current.month;
+          setShowMonthGuide(false);
           setSnapshot(current);
           setError(null);
           if (dirty) setDirty(false);
@@ -211,7 +211,7 @@ export default function AppShell() {
         });
     });
   }
-  if (!data || !snapshot)
+  if (!data)
     return (
       <main className="report-start">
         <span className="app-brand-mark">
@@ -230,19 +230,23 @@ export default function AppShell() {
         )}
       </main>
     );
-  const current = TABS.find((item) => item.id === tab)!;
+  // Keep existing home bookmarks and the mobile landing page.
+  const tabs = mobile ? TABS : TABS.map(item => item.id === "home"
+    ? { ...HOME, label: "대시보드", icon: "grid" as const } : item);
+  const current = tabs.find((item) => item.id === tab)!;
   const feature = FEATURES.find((item) => item.id === tab);
-  const subpage = feature?.subpages?.find((item) => item.id === view);
+  const pagesFor = (item: (typeof TABS)[number]) =>
+    "subpages" in item ? item.subpages ?? [] : [];
+  const subpage = feature && (pagesFor(feature).find(item => item.id === view)
+    ?? pagesFor(feature).find(item => item.id === ""));
   const Page = subpage?.Page ?? feature?.Page;
-  const visibleTabs = TABS.filter(
-    (item) =>
-      item.id !== "report" &&
-      (!user?.is_staff && isManagementTab(item.id) && !canAccessTab(item.id, user) ||
-        !preference.hidden_tabs.includes(item.id) && (reportOnly || canAccessTab(item.id, user))),
+  const visibleTabs = tabs.filter(item =>
+    item.id !== "report" && item.id !== "profile" &&
+    (canAccessTab(item.id, user) || (!reportOnly && isManagementTab(item.id))),
   );
-  const hiddenTabCount = preference.hidden_tabs.filter(id => id !== "report").length;
+  const profileTab = TABS.find(item => item.id === "profile");
   const availableMobileTabs = visibleTabs.filter(item => canAccessTab(item.id, user));
-  const menuTabs = mobile ? availableMobileTabs : visibleTabs;
+  const menuTabs = visibleTabs;
   const parentTab = (item: (typeof TABS)[number]) => "parentTab" in item
     ? menuTabs.find(candidate => candidate.id === item.parentTab)
     : undefined;
@@ -251,7 +255,7 @@ export default function AppShell() {
   const currentMenu = currentParent ?? current;
   const currentChildLabel = currentParent ? current.label : subpage?.label;
   const menuChildren = (item: (typeof TABS)[number]) => [
-    ...("subpages" in item ? item.subpages ?? [] : []).map(child => ({
+    ...pagesFor(item).map(child => ({
       tab: item.id, view: child.id, label: child.label, mobileLabel: child.mobileLabel,
     })),
     ...menuTabs.filter(child => parentTab(child)?.id === item.id).map(child => ({
@@ -268,23 +272,35 @@ export default function AppShell() {
   const navButton = (item: (typeof TABS)[number]) => {
     const children = menuChildren(item);
     const selected = currentMenu.id === item.id;
+    const grouped = children.length > 0 && !sidebarCollapsed && !mobile;
+    const expanded = grouped && Boolean(openGroups[item.id]);
+    const groupId = `sidebar-children-${item.id}`;
     const disabled = busy || !canAccessTab(item.id, user);
     return (
       <div className="sidebar-nav-entry" key={item.id}>
         <button
           className={`nav-item${selected ? " active" : ""}`}
           aria-label={item.label}
+          aria-expanded={grouped ? expanded : undefined}
+          aria-controls={expanded ? groupId : undefined}
           aria-current={selected ? (currentChildLabel ? "location" : "page") : undefined}
           disabled={disabled}
-          onClick={() => navigate(item.id)}
+          onClick={() => {
+            if (grouped) {
+              setOpenGroups(groups => ({ ...groups, [item.id]: !groups[item.id] }));
+            } else {
+              navigate(item.id);
+            }
+          }}
           title={sidebarCollapsed ? item.label : undefined}
         >
-          <Icon name={item.icon} size={18} />
+          {(mobile || sidebarCollapsed || !isManagementTab(item.id)) && <Icon name={item.icon} size={18} />}
           <span>{item.label}</span>
-          {isManagementTab(item.id) && <Icon name="shield" size={12} />}
+          {grouped && <Icon name="chevron" size={16} />}
+          {mobile && disabled && isManagementTab(item.id) && <Icon name="shield" size={12} />}
         </button>
-        {children.length > 0 && !sidebarCollapsed && !mobile ? (
-          <div className="sidebar-subnav" role="group" aria-label={`${item.label} 하위 메뉴`}>
+        {expanded ? (
+          <div id={groupId} className="sidebar-subnav" role="group" aria-label={`${item.label} 하위 메뉴`}>
             {children.map((child) => (
               <button
                 type="button"
@@ -295,7 +311,6 @@ export default function AppShell() {
                 disabled={disabled || !canAccessTab(child.tab, user)}
                 onClick={() => navigate(child.tab, child.view)}
               >
-                <i aria-hidden="true" />
                 <span>{child.label}</span>
               </button>
             ))}
@@ -304,6 +319,31 @@ export default function AppShell() {
       </div>
     );
   };
+  function signOut() {
+    setMenuOpen(false);
+    guarded(() => {
+      setDirty(false);
+      void logout();
+    });
+  }
+
+  const managementActions = (
+    <>
+      {user?.is_staff && (
+        <button
+          className="nav-item"
+          disabled={busy}
+          onClick={() => { setMenuOpen(false); setInviteOpen(true); }}
+          aria-label="팀원 초대"
+          title={sidebarCollapsed ? "팀원 초대" : undefined}
+        >
+          {(mobile || sidebarCollapsed) && <Icon name="users" size={18} />}
+          <span>팀원 초대</span>
+        </button>
+      )}
+      {profileTab && canAccessTab(profileTab.id, user) && navButton(profileTab)}
+    </>
+  );
   const sidebarAction = sidebarCollapsed ? "사이드바 펼치기" : "사이드바 접기";
   const sidebar = (
     <aside className="sidebar" id="workspace-sidebar" aria-label="워크스페이스 탐색">
@@ -311,7 +351,7 @@ export default function AppShell() {
         {mobile && <strong className="mobile-menu-title">전체 메뉴</strong>}
         {!mobile && !sidebarCollapsed && (
           <button type="button" className="sidebar-brand" onClick={() => navigate("home")}
-            disabled={reportOnly} title="홈">
+            disabled={reportOnly} title="대시보드">
             <span className="app-brand-mark">
               <Icon name="cloud" size={24} />
             </span>
@@ -333,90 +373,60 @@ export default function AppShell() {
             aria-expanded={!sidebarCollapsed}
             onClick={() => setCollapsed(value => !value)}
           >
-            <Icon name="arrow" size={18} />
+            <Icon name="panel" size={16} />
           </button>
         )}
       </div>
       <div className="sidebar-scroll">
         <nav className="sidebar-nav" aria-label="기능 탭">
+          {!mobile && !sidebarCollapsed && <span className="sidebar-section-label">Workspace</span>}
           {primaryMenuTabs.filter((item) => !isManagementTab(item.id)).map(navButton)}
         </nav>
-        {primaryMenuTabs.some((item) => isManagementTab(item.id)) && (
+        {(!mobile || primaryMenuTabs.some((item) => isManagementTab(item.id))) && (
           <nav className="sidebar-admin-nav" aria-label="관리 메뉴">
-            <button
+            {!mobile && !sidebarCollapsed && <span className="sidebar-section-label">Administration</span>}
+            {mobile ? <button
               type="button"
               className="sidebar-admin-toggle"
               aria-expanded={managementExpanded}
               aria-controls="sidebar-management-items"
               aria-label="관리 메뉴"
               title={managementExpanded ? "관리 메뉴 접기" : "관리 메뉴 펼치기"}
-              onClick={() => setManagementExpanded(value => !value)}
+              onClick={() => setMobileManagementOpen(value => !value)}
             >
               <Icon name="shield" size={16} />
               <span>관리</span>
               <Icon name="chevron" size={13} />
-            </button>
+            </button> : !sidebarCollapsed && (
+              <div className="sidebar-admin-toggle sidebar-admin-heading">
+                <Icon name="shield" size={16} />
+                <span>관리</span>
+              </div>
+            )}
             <div id="sidebar-management-items" className="sidebar-admin-items" hidden={!managementExpanded}>
               {managementExpanded && primaryMenuTabs.filter((item) => isManagementTab(item.id)).map(navButton)}
+              {managementExpanded && managementActions}
             </div>
           </nav>
         )}
-        <div className="sidebar-utilities">
-          {mobile && <RegionClocks />}
-          {user?.is_staff && (
-            <button
-              className="nav-item"
-              disabled={busy}
-              onClick={() => { setMenuOpen(false); setInviteOpen(true); }}
-              title={sidebarCollapsed ? "팀원 초대" : undefined}
-            >
-              <Icon name="users" size={18} />
-              <span>팀원 초대</span>
-            </button>
-          )}
-          <button
-            className="nav-item"
-            disabled={busy || dirty || reportOnly}
-            onClick={() => { setMenuOpen(false); setManageTabs(true); }}
-            title={sidebarCollapsed ? "탭 관리" : undefined}
-          >
-            <Icon name="eye" size={18} />
-            <span>탭 관리</span>
-            {hiddenTabCount > 0 && (
-              <small>{hiddenTabCount}</small>
-            )}
-          </button>
-        </div>
+        {mobile && (
+          <div className="sidebar-utilities">
+            <RegionClocks />
+          </div>
+        )}
       </div>
       <div className="sidebar-foot">
-        <div className="sidebar-user">
-          <span className="user-avatar" title={user?.name || "Visitor"} aria-hidden="true">
-            {(user?.name || "V").slice(0, 1).toUpperCase()}
-          </span>
-          <div>
-            <strong>{user?.name || "Visitor"}</strong>
-            <small>
-              {user?.is_staff ? "관리자" : reportOnly ? "옵저버" : "사용자"}
-            </small>
-          </div>
-          <button
-            className="icon-button borderless"
-            aria-label={user ? "로그아웃" : "관리자 로그인"}
-            title={user ? "로그아웃" : "관리자 로그인"}
-            disabled={busy}
-            onClick={() => {
-              setMenuOpen(false);
-              user
-                ? guarded(() => {
-                    setDirty(false);
-                    void logout();
-                  })
-                : setAdminLogin(true);
-            }}
-          >
-            <Icon name={user ? "logout" : "shield"} size={16} />
+        {user ? (
+          <AccountMenu user={user} busy={busy} onLogout={signOut}
+            onProfile={canAccessTab("profile", user) ? () => navigate("profile") : undefined} />
+        ) : <div className="sidebar-user">
+          <span className="user-avatar" aria-hidden="true">V</span>
+          <strong>Visitor</strong>
+          <button className="icon-button borderless" aria-label="관리자 로그인" disabled={busy}
+            onClick={() => { setMenuOpen(false); setAdminLogin(true); }}>
+            <Icon name="shield" size={16} />
           </button>
-        </div>
+        </div>}
       </div>
     </aside>
   );
@@ -443,11 +453,12 @@ export default function AppShell() {
           )}
           <div className="topbar-actions">
             {feature?.monthSelection !== false && (
-              <div className="month-picker-slot" data-guide={showMonthGuide || undefined}>
-                <MonthPicker value={snapshot.month} disabled={loading || busy} onChange={changeMonth}
+              <div className="month-picker-slot">
+                <MonthPicker value={snapshot?.month ?? selectedMonth() ?? currentMonth()} disabled={!snapshot || loading || busy} onChange={changeMonth}
                   mobile={mobile} descriptionId={showMonthGuide ? "month-guide-message" : undefined} />
                 {showMonthGuide && (
-                  <div className="month-guide">
+                  <div className="month-guide" role="status">
+                    <Icon name="calendar" size={16} />
                     <span id="month-guide-message">기준 월을 먼저 선택해 주세요.</span>
                     <button type="button" onClick={() => setShowMonthGuide(false)} aria-label="기준 월 안내 닫기">
                       <Icon name="close" size={15} />
@@ -456,6 +467,7 @@ export default function AppShell() {
                 )}
               </div>
             )}
+            {themeToggle}
             <button
               className={`icon-button borderless${loading ? " is-loading" : ""}`}
               disabled={loading || busy}
@@ -483,28 +495,37 @@ export default function AppShell() {
           </nav>
         )}
         <main
+          data-management={isManagementTab(tab) || undefined}
           className={`content report-main${tab === "home" ? " home-main" : ""}`}
         >
           {error && (
             <div className="page-error">
               <ErrorMessage message={error} />
+              <button type="button" aria-label="오류 알림 닫기" onClick={() => setError(null)}><Icon name="close" size={16} /></button>
             </div>
           )}
-          {tab === "home" && !reportOnly && (
+          {!snapshot && !error && (
+            <p className="workspace-loading" role="status">{isReport ? "리포트" : "워크스페이스"} 불러오는 중…</p>
+          )}
+          {snapshot && tab === "home" && !reportOnly && !mobile && user && (
+            <Dashboard key={user.id} userId={user.id} data={data} snapshot={snapshot} navigate={navigate}
+              canViewLogs={canAccessTab("logs", user)} />
+          )}
+          {snapshot && tab === "home" && !reportOnly && mobile && (
             <HomePage
               snapshot={snapshot}
               features={FEATURES.filter((item) => canAccessTab(item.id, user))}
-              hiddenTabs={preference.hidden_tabs}
               isAdmin={Boolean(user?.is_staff)}
-              mobile={mobile}
               navigate={navigate}
             />
           )}
-          {Page && feature && canAccessTab(feature.id, user) && (
+          {snapshot && Page && feature && canAccessTab(feature.id, user) && (
             <Page
               data={data}
               snapshot={snapshot}
               loading={loading}
+              view={view}
+              changeMonth={changeMonth}
               user={user}
               features={FEATURES.filter((item) => canAccessTab(item.id, user))}
               navigate={navigate}
@@ -533,15 +554,6 @@ export default function AppShell() {
         </nav>
       )}
       {inviteOpen && <InviteDialog onClose={() => setInviteOpen(false)} />}
-      {manageTabs && (
-        <TabPreferences
-          preference={preference}
-          features={FEATURES.filter((item) => item.id !== "report" && canAccessTab(item.id, user))}
-          isAdmin={Boolean(user?.is_staff)}
-          onClose={() => setManageTabs(false)}
-          onSaved={setPreference}
-        />
-      )}
       {adminLogin && (
         <Modal title="관리자 로그인" onClose={() => setAdminLogin(false)}>
           <AdminLogin

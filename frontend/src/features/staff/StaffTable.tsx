@@ -76,7 +76,7 @@ export default function StaffTable({ rows, onEdit, columns = staffFields(), coun
                 {field.key === "staff_name" && onEdit && row.can_edit === true
                   ? <button type="button" className="btn btn-sm" aria-label={row.staff_name + " 정보 수정"} onClick={() => onEdit(row)}>{cell(row, field)} · 수정</button>
                   : field.key === "country_code"
-                    ? <span className="staff-country-badge"><i aria-hidden="true" />{country}</span>
+                    ? country
                     : cell(row, field)}
               </td>)}
             </tr>

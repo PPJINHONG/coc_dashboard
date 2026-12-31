@@ -11,10 +11,12 @@ export default function RichTextEditor({
   value,
   onChange,
   disabled = false,
+  required = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  required?: boolean;
 }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -23,6 +25,9 @@ export default function RichTextEditor({
   const editor = useEditor({
     immediatelyRender: false,
     editable: !disabled,
+    editorProps: required ? {
+      attributes: { role: "textbox", "aria-label": "상세 내용", "aria-multiline": "true", "aria-required": "true" },
+    } : {},
     extensions: [
       StarterKit,
       Image.configure({ allowBase64: false, inline: false }),

@@ -1,5 +1,6 @@
 import homeLogo from "./home-logo.svg";
 import "./resources.css";
+import "./resources.desktop.css";
 import { sectionRows, type Bootstrap, type DataRow } from "../../shared/api/operations";
 import DataTable from "../../shared/components/DataTable";
 import type { FeatureDefinition, FeaturePageProps } from "../../shared/feature";
@@ -91,6 +92,12 @@ function ResourceInventory({
   );
 }
 
+const resourcePages = [
+    { id: "", label: "권역별 자원 구성도", mobileLabel: "구성도", Page: ResourceOverview },
+    { id: "inventory", label: "자원 목록표", mobileLabel: "자원 목록", Page: ResourceInventory },
+    { id: "comparison", label: "자원 증감 추이", mobileLabel: "증감 추이", Page: ResourceComparison },
+ ];
+
 const feature: FeatureDefinition = {
   id: "resources",
   report: resourceReport,
@@ -102,11 +109,7 @@ const feature: FeatureDefinition = {
   homeCard: { logo: homeLogo, tone: "mist" },
   description: "리전·서비스별 Host, VM, Storage 현황을 확인하세요.",
   homeCount: (snapshot) => `${sectionRows(snapshot, "resources").length}개 자원`,
-  subpages: [
-    { id: "", label: "권역별 자원 구성도", mobileLabel: "구성도", Page: ResourceOverview },
-    { id: "inventory", label: "자원 목록표", mobileLabel: "자원 목록", Page: ResourceInventory },
-    { id: "comparison", label: "자원 증감 추이", mobileLabel: "증감 추이", Page: ResourceComparison },
-  ],
+  subpages: resourcePages,
   Page: ResourceOverview,
 };
 

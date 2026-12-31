@@ -1,12 +1,19 @@
 import { useState } from "react";
+import useMediaQuery from "../../shared/useMediaQuery";
 import type { FeaturePageProps } from "../../shared/feature";
-import Icon from "../../shared/components/Icon";
+import Icon, { type IconName } from "../../shared/components/Icon";
+import ResourceDelta from "./ResourceDelta";
 import ResourceTrendCharts from "./ResourceTrendCharts";
 import { amountText, areaOrder, locations, measure, trendMetrics, difference, signed, type Quantity } from "./resourceMetrics";
 import { monthAt } from "../../shared/month";
 import { useResourceHistory } from "./useResourceHistory";
 
+const icons: Record<Quantity, IconName> = {
+  host_count: "server", vm_count: "cloud", compute_rack_count: "grid", storage_count: "database", rack: "layers",
+};
+
 export default function ResourceComparison({ data, snapshot }: FeaturePageProps) {
+  const summary = useMediaQuery("screen and (width > 800px)");
   const [length, setLength] = useState(3);
   const [metric, setMetric] = useState<Quantity>("host_count");
   const offset = length === 2 ? 1 : length;
@@ -45,14 +52,23 @@ export default function ResourceComparison({ data, snapshot }: FeaturePageProps)
         </label>
         <div className="resource-compare-metrics" role="group" aria-label="비교 지표">{trendMetrics.map(({key, label, unit}) => {
           const current = measure(last.rows, key);
-          const change = difference(current, measure(baseline.rows, key));
+          const previous = measure(baseline.rows, key);
+          const change = difference(current, previous);
+          const delta = change === null ? "비교 자료 부족" : signed(change) + unit;
           return <button key={key} aria-pressed={key === metric} onClick={() => setMetric(key)}>
-            <span>{label}</span><strong>{amountText(current)} {current.value !== null && !current.incomplete && <small>{unit}</small>}</strong>
-            <b>{baseline.month} 대비 {change === null ? "비교 자료 부족" : signed(change) + unit}</b>
+            <span>{summary && <Icon name={icons[key]} size={15} />}{label}</span>
+            {summary && <span className="resource-baseline">{baseline.month} 기준 {amountText(previous, unit)}</span>}
+            <strong>{amountText(current)} {current.value !== null && !current.incomplete && <small>{unit}</small>}</strong>
+            {summary ? (
+              <span className="resource-delta">
+                <ResourceDelta change={change} unit={unit} />
+                {change !== null && `${baseline.month} 대비`}
+              </span>
+            ) : <b data-sign={Math.sign(change ?? 0)}>{baseline.month} 대비 {delta}</b>}
           </button>;
         })}</div>
         <div className="resource-trend-layout">
-          <ResourceTrendCharts periods={periods} baselines={baselines} intervalLabel={intervalLabel} metric={metric} areas={areas} label={selected.label} unit={unit} />
+          <ResourceTrendCharts summary={summary} periods={periods} baselines={baselines} intervalLabel={intervalLabel} metric={metric} areas={areas} label={selected.label} unit={unit} />
         </div>
       </>}
   </div>;

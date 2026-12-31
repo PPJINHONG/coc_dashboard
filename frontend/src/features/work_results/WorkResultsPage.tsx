@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError, request } from "../../shared/api/client";
 import { sectionRows } from "../../shared/api/operations";
 import ErrorMessage from "../../shared/components/ErrorMessage";
+import useMediaQuery from "../../shared/useMediaQuery";
 import Modal from "../../shared/components/Modal";
+import WorkResultsSection from "./WorkResultsSection";
 import WorkResultsTable from "./WorkResultsTable";
 import type { FeaturePageProps } from "../../shared/feature";
 import { categories, countFields, countLabels, countValue, formatCount, rate, regions, sumCounts, workResultCounts, type Category } from "./workResults";
@@ -23,7 +25,29 @@ function fitsReportNote(value: string) {
     lines + Math.max(1, Math.ceil([...line].length / noteLineLength)), 0) <= 2;
 }
 
+function handleFieldShortcut(event: KeyboardEvent<HTMLFormElement>) {
+  if (event.defaultPrevented || event.altKey || event.shiftKey || event.nativeEvent.isComposing) return;
+  const field = event.target;
+  if (!(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement)) return;
+
+  if ((event.ctrlKey || event.metaKey) && event.code === "KeyA") {
+    event.preventDefault();
+    field.select();
+  }
+  // macOS reserves the native copy command for ⌘C. Also accept Ctrl+C here.
+  if (event.ctrlKey && !event.metaKey && event.code === "KeyC" && /Mac/.test(navigator.platform)) {
+    const selected = field instanceof HTMLTextAreaElement
+      ? field.value.slice(field.selectionStart, field.selectionEnd)
+      : window.getSelection()?.toString();
+    if (selected && navigator.clipboard) {
+      event.preventDefault();
+      void navigator.clipboard.writeText(selected).catch(() => document.execCommand("copy"));
+    }
+  }
+}
+
 function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: FeaturePageProps) {
+  const desktop = useMediaQuery("screen and (width > 800px)");
   const [editing, setEditing] = useState<{ category: Category; baseline: typeof snapshot } | null>(null);
   const activeCategory = editing?.category;
   const baseline = editing?.baseline ?? snapshot;
@@ -108,8 +132,8 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
     const completed = sumCounts(rows.map(row => row.progress?.completed ?? null));
     const errors = sumCounts(rows.map(row => countValue(row.fields.human_error_count)));
     return (
-      <Modal title={`수행내역 편집 · ${baseline.month}`} className="work-results-modal" onClose={() => { if (!saving) close(); }}>
-        <form onSubmit={save}>
+      <Modal title={`수행내역 ${desktop ? "수정" : "편집"} · ${baseline.month}`} className="work-results-modal" onClose={() => { if (!saving) close(); }}>
+        <form onSubmit={save} onKeyDown={desktop ? handleFieldShortcut : undefined}>
           <div className="work-results-tabs" role="group" aria-label="수행내역 구분">
             {(Object.keys(editLabels) as Category[]).map(item => (
               <button key={item} type="button" aria-pressed={category === item} disabled={saving}
@@ -128,12 +152,12 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
               <span>완료율 <b>{total !== null && completed !== null ? rate(total, completed) : "—"}</b></span>
               {category === "incident" && <span>휴먼에러 <b>{formatCount(errors)}</b></span>}
             </div>
-            <div className="work-results-regions">
+            <div className="work-results-regions" data-category={category}>
               {rows.map(({ region, key, fields, progress }) => {
                 const filled = Object.values(fields).some(Boolean);
                 const title = categories[category] + " " + region;
                 return <fieldset key={key} disabled={saving} aria-label={title}>
-                  <div className="work-results-region">
+                  <div className="work-results-region" data-region={region}>
                     <strong>{region}</strong>
                     <span>미완료 {progress ? formatCount(progress.total - progress.completed) : "—"}</span>
                     <span>완료율 {progress ? rate(progress.total, progress.completed) : "—"}</span>
@@ -152,7 +176,7 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
                   {noteFields.map(field => {
                     const invalid = fields[field] !== original[key]?.[field] && !fitsReportNote(fields[field]);
                     return <label key={field}>{noteLabels[field]}
-                      <textarea aria-label={title + " " + noteLabels[field]} rows={3}
+                      <textarea aria-label={title + " " + noteLabels[field]} rows={desktop ? 4 : 3}
                         aria-invalid={invalid} aria-describedby="work-results-limit"
                         ref={element => { element?.setCustomValidity(invalid ? "비고를 PDF 기준 2줄 이내로 입력하세요." : ""); }}
                         value={fields[field]} onChange={e => change(key, { ...fields, [field]: e.target.value })} />
@@ -180,7 +204,7 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
     <header className="section-head">
       <h1>{workResultsTitle}</h1>
       <div className="work-results-tools">
-        {!editable && <span>관리자만 편집할 수 있습니다.</span>}
+        {!editable && <span>관리자만 {desktop ? "수정" : "편집"}할 수 있습니다.</span>}
         <button type="button" className="btn btn-primary" disabled={!editable || saving}
           onClick={() => {
             setError("");
@@ -190,6 +214,15 @@ function ResultsForm({ snapshot, data, user, setDirty, setBusy, refresh }: Featu
     </header>
     {!activeCategory && <ErrorMessage message={error} />}
     <WorkResultsTable rows={sectionRows(snapshot, "work_results")} label={workResultsTitle} />
+    <div className="results-desktop">
+      {(Object.keys(categories) as Category[]).map(category => (
+        <WorkResultsSection key={category} category={category} rows={sectionRows(snapshot, "work_results")}
+          editable={Boolean(editable && !saving)} onEdit={() => {
+            setError("");
+            setEditing({ category, baseline: snapshot });
+          }} />
+      ))}
+    </div>
     {activeCategory && editor(activeCategory)}
   </div>;
 }

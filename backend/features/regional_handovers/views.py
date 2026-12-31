@@ -13,6 +13,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.avatars import with_avatars
 from core.roles import CanWrite, can_modify_owned_record, display_name, is_report_reader, record_activity
 from reporting.history import capture_history
 from reporting.months import request_month
@@ -80,8 +81,13 @@ def handover_snapshot(handover):
     }
 
 
+def serialize_rows(rows, request):
+    data = RegionalHandoverSerializer(rows, many=True, context={"request": request}).data
+    return with_avatars(request, rows, data)
+
+
 def serialize(handover, request):
-    return RegionalHandoverSerializer(handover, context={"request": request}).data
+    return serialize_rows([handover], request)[0]
 
 
 def input_data(request):
@@ -114,7 +120,7 @@ class RegionalHandoverListCreateView(APIView):
             rows = rows.for_month(request_month(request))
         return Response({
             "revision": state.revision,
-            "rows": RegionalHandoverSerializer(rows, many=True, context={"request": request}).data,
+            "rows": serialize_rows(rows, request),
         })
 
     @transaction.atomic

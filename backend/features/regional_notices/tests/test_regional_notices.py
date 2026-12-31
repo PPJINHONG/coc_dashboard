@@ -44,11 +44,14 @@ def test_admin_creates_updates_and_deletes_notice_in_feature_api(admin_client, r
     assert created.data["row"]["author"] == "공지 관리자"
     assert created.data["row"]["country_code"] == "KR"
     assert created.data["row"]["scheduled_end_at"] is None
+    created_at = created.data["row"]["created_at"]
+    assert created_at
     notice_id = created.data["row"]["id"]
 
     listed = admin_client.get("/api/operations/regional_notices/?month=2026-11")
     assert listed.status_code == 200
     assert [row["id"] for row in listed.data] == [notice_id]
+    assert listed.data[0]["created_at"] == created_at
 
     updated = admin_client.patch(
         f"/api/operations/regional_notices/{notice_id}/",
@@ -57,6 +60,7 @@ def test_admin_creates_updates_and_deletes_notice_in_feature_api(admin_client, r
     )
     assert updated.status_code == 200, updated.data
     assert updated.data["row"]["title"] == "수정된 작업공지"
+    assert updated.data["row"]["created_at"] == created_at
 
     deleted = admin_client.delete(
         f"/api/operations/regional_notices/{notice_id}/",
@@ -210,3 +214,49 @@ def test_common_notice_uses_kst_and_has_its_own_filter(admin_client):
     assert row["scheduled_end_at"] == "2026-11-13T15:00:00+09:00"
     assert admin_client.get(url, {"month": "2026-11", "country": "COMMON"}).data == [row]
     assert admin_client.get(url, {"month": "2026-11", "country": "KR"}).data == [regional.data["row"]]
+
+
+def test_notice_resources(admin_client, settings, tmp_path):
+    import json
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    settings.MEDIA_ROOT = tmp_path
+    url = "/api/operations/regional_notices/"
+    payload = {
+        "country_code": "KR", "scheduled_at": "2026-11-13T14:00:00+09:00",
+        "category": "점검", "title": "관련 공지", "content": "점검 안내",
+    }
+    first = admin_client.post(url, payload, format="json").data["row"]
+    assert first["attachments"] == [] and first["related_ids"] == []
+    values = {**payload, "related_ids": [first["id"]], "related_url": "https://example.org/"}
+    response = admin_client.post(url, {
+        "payload": json.dumps(values),
+        "files": [SimpleUploadedFile("test.txt", b"hello"), SimpleUploadedFile("a.txt", b"a")],
+    }, format="multipart")
+    assert response.status_code == 201, response.data
+    row = response.data["row"]
+    detail = f'{url}{row["id"]}/'
+    key = row["attachments"][0]["id"]
+    download = f'{detail}files/{key}/'
+    assert b"".join(admin_client.get(download).streaming_content) == b"hello"
+    assert admin_client.get(f'{url}{first["id"]}/files/{key}/').status_code == 404
+    assert admin_client.patch(detail, {"title": "updated"}, format="json").data["row"]["attachments"] == row["attachments"]
+    changed = admin_client.patch(detail, {"payload": '{"related_ids":[]}', "remove_files": key}, format="multipart")
+    assert changed.data["row"]["attachments"] == row["attachments"][1:]
+    assert changed.data["row"]["related_ids"] == []
+    assert admin_client.get(download).status_code == 404
+    assert admin_client.patch(detail, {"related_url": "javascript:alert(1)"}, format="json").status_code == 400
+
+
+def test_calendar_includes_overlapping_notices(admin_client):
+    url = "/api/operations/regional_notices/"
+    for start, end in [("09-01", "11-03"), ("10-31", "11-01"), ("12-02", "12-03"), ("12-15", "12-16")]:
+        result = admin_client.post(url, {
+            "country_code": "KR", "title": start, "content": "설명", "category": "점검",
+            "scheduled_at": f"2026-{start}T12:00:00+09:00",
+            "scheduled_end_at": f"2026-{end}T13:00:00+09:00",
+        }, format="json")
+        assert result.status_code == 201
+    assert not admin_client.get(url + "?month=2026-11").data
+    rows = admin_client.get(url + "?month=2026-11&calendar=1").data
+    assert [row["title"] for row in rows] == ["09-01", "10-31", "12-02"]

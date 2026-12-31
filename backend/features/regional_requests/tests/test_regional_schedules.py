@@ -1,12 +1,18 @@
+from datetime import datetime, timezone as utc_timezone
+
 import pytest
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from rest_framework.test import APIClient
+
+from features.regional_requests.tests.factories import register_staff
 
 
 @pytest.mark.django_db
 def test_request_schedule_uses_source_and_assigned_regions():
     client = APIClient()
     client.force_login(get_user_model().objects.create_user(username="schedule@example.com"))
+    register_staff("운영팀")
     url = "/api/operations/regional_requests/"
     payload = {
         "region": "EU", "assignee_regions": ["KR", "NA"], "requester": "운영팀",
@@ -43,6 +49,7 @@ def test_requested_date_controls_month_on_create_and_edit():
     client = APIClient()
     users = get_user_model().objects
     client.force_authenticate(users.create_user(username="request-owner@example.com"))
+    register_staff("운영팀")
     url = "/api/operations/regional_requests/"
     created = client.post(url, {
         "region": "NA", "requester": "운영팀", "title": "점검", "content_html": "<p>점검</p>",
@@ -65,6 +72,7 @@ def test_requested_date_controls_month_on_create_and_edit():
     updated = client.patch(detail, {"requested_date": "2026-12-01"}, format="json")
     assert updated.status_code == 200, updated.data
     assert updated.data["row"]["month"] == "2026-12"
+    assert updated.data["row"]["ticket_number"] == row["ticket_number"]
     assert updated.data["row"]["requested_at"] == "2026-12-01" + row["requested_at"][10:]
     assert updated.data["row"]["schedule_start"] == row["schedule_start"]
     assert client.get(url, {"month": "2026-11"}).data == []
@@ -72,9 +80,43 @@ def test_requested_date_controls_month_on_create_and_edit():
 
 
 @pytest.mark.django_db
+def test_ticket_numbers_follow_kst_registration_month_without_reusing_deleted_numbers(monkeypatch, settings):
+    settings.SLACK_REQUEST_NOTIFICATIONS_ENABLED = False
+    now = datetime(2041, 12, 31, 14, 59, tzinfo=utc_timezone.utc)
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    client = APIClient()
+    client.force_authenticate(get_user_model().objects.create_user(username="numbering-author"))
+    register_staff("운영팀")
+    url = "/api/operations/regional_requests/"
+    payload = {
+        "region": "KR",
+        "requester": "운영팀",
+        "title": "월 경계 확인",
+        "content_html": "<p>확인</p>",
+        "schedule_start_local": "2042-01-02T20:00",
+        "schedule_end_local": "2042-01-02T21:00",
+        "requested_date": "2041-11-05",
+    }
+
+    first = client.post(url, payload, format="json").data["row"]
+    assert first["month"] == "2041-11"
+    assert first["ticket_number"] == "204112-01"
+    assert client.delete(f"{url}{first['id']}/").status_code == 200
+    second = client.post(url, payload, format="json").data["row"]
+    assert second["ticket_number"] == "204112-02"
+
+    now = datetime(2041, 12, 31, 15, 0, tzinfo=utc_timezone.utc)
+    third = client.post(url, payload, format="json").data["row"]
+    assert third["ticket_number"] == "204201-01"
+    listing = client.get(url, {"month": "2041-11"}).data
+    assert {row["ticket_number"] for row in listing} == {"204112-02", "204201-01"}
+
+
+@pytest.mark.django_db
 def test_request_comments_and_count():
     client = APIClient()
     client.force_login(get_user_model().objects.create_user(username="author@example.com", first_name="작성자"))
+    register_staff("운영팀")
     url = "/api/operations/regional_requests/"
     created = client.post(url, {
         "region": "KR", "assignee_regions": ["NA"], "requester": "운영팀",

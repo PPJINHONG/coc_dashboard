@@ -1,3 +1,4 @@
+import RegionalDateTime from "../../shared/components/RegionalDateTime";
 import { useEffect, useState } from "react";
 import type { DataRow } from "../../shared/api/operations";
 import Modal from "../../shared/components/Modal";
@@ -65,8 +66,14 @@ export default function StaffResponsibilities({ rows, options, countries, revisi
       </fieldset>
       <fieldset disabled={saving} className="staff-person-fields">
         <legend>근무 시간 (한국 시간 KST)</legend>
-        <label>출근 시간<input type="time" aria-label="출근 시간" value={draft.work_start ?? ""} onChange={(event) => setDraft({ ...draft, work_start: event.target.value || null })} /></label>
-        <label>퇴근 시간<input type="time" aria-label="퇴근 시간" value={draft.work_end ?? ""} onChange={(event) => setDraft({ ...draft, work_end: event.target.value || null })} /></label>
+        {(["work_start", "work_end"] as const).map(key => {
+          const start = key === "work_start";
+          const label = start ? "출근 시간" : "퇴근 시간";
+          const value = draft[key] ?? "";
+          const update = (next: string) => setDraft({ ...draft, [key]: next || null });
+          return <RegionalDateTime key={key} timeOnly clearable region="KR" label={label} value={value}
+                fallback={start ? "09:00" : "18:00"} onChange={update} />;
+        })}
         <p className="staff-notice staff-field-wide">다음 권역의 출근 시간을 이 권역의 퇴근 시간으로 입력하세요(예: KR 08:00~17:00, EU 17:00~00:00, NA 00:00~08:00). 퇴근 시간이 출근 시간보다 이르면 자정을 넘기는 근무로 보고, 두 칸을 비우면 09:00~18:00입니다.</p>
       </fieldset>
       <div className="actions"><button type="button" className="btn" disabled={saving} onClick={() => setDraft(null)}>취소</button><button className="btn btn-primary" disabled={saving}>책임자·근무 시간 저장</button></div>

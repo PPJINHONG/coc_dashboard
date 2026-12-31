@@ -3,7 +3,7 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
 MIGRATE_FROM = [("staff", "0009_staff_headcount_records"), ("reporting", "0021_delete_service")]
-MIGRATE_TO = [("staff", "0016_remove_obsolete_staff_fields"), ("reporting", "0021_delete_service"), ("core", "0005_accountsecurity")]
+MIGRATE_TO = [("staff", "0016_remove_obsolete_staff_fields"), ("reporting", "0021_delete_service"), ("core", "0006_profileavatar")]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -54,7 +54,7 @@ def test_dynamic_staff_migration_removes_fixed_items_and_clears_old_catalog():
 
 @pytest.mark.django_db(transaction=True)
 def test_obsolete_profile_fields_and_dynamic_grade_are_deleted():
-    before_target = [("staff", "0015_remove_staff_calendar"), ("reporting", "0021_delete_service"), ("core", "0005_accountsecurity")]
+    before_target = [("staff", "0015_remove_staff_calendar"), ("reporting", "0021_delete_service"), ("core", "0006_profileavatar")]
     executor = MigrationExecutor(connection)
     executor.migrate(before_target)
     old = executor.loader.project_state(before_target).apps

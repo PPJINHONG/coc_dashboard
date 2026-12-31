@@ -90,3 +90,30 @@ class RegionalRequestComment(models.Model):
         db_table = "ops_regional_request_comments"
         db_table_comment = "권역 요청작업 코멘트"
         ordering = ["created_at", "id"]
+
+
+class RegionalRequestSlackNotification(models.Model):
+    request_id = models.PositiveBigIntegerField(unique=True)
+    payload = models.JSONField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(default=timezone.now, null=True, db_index=True)
+    sent_at = models.DateTimeField(null=True)
+    last_error = models.CharField(max_length=80, blank=True)
+
+
+class RegionalRequestTicketNumber(models.Model):
+    # Keep the assignment when a ticket is deleted so it can be restored without renumbering.
+    request = models.OneToOneField(
+        RegionalRequest, primary_key=True, on_delete=models.DO_NOTHING,
+        db_constraint=False, related_name="numbering",
+    )
+    month = models.DateField()
+    sequence = models.PositiveBigIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["month", "sequence"], name="regional_request_unique_ticket_number"),
+        ]
+
+    def __str__(self):
+        return f"{self.month:%Y%m}-{self.sequence:02d}"

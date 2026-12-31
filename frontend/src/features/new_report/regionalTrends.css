@@ -47,9 +47,9 @@
   height: 0.8em;
 }
 
-.new-report-trends-dark { background: var(--new-report-chart-dark); color: #fff; }
-.new-report-trends-mid { background: var(--new-report-chart-mid); color: #fff; }
-.new-report-trends-light { background: var(--new-report-chart-light); color: #162134; }
+.new-report-trends-dark { background: var(--report-area, #181818); }
+.new-report-trends-mid { background: color-mix(in srgb, var(--report-area, #181818) 72%, white); }
+.new-report-trends-light { background: color-mix(in srgb, var(--report-area, #181818) 43%, white); }
 
 .new-report-trends-work,
 .new-report-trends-work-chart,
@@ -128,6 +128,8 @@
 }
 
 .new-report-trends-bar {
+  border-radius: 3px 3px 0 0;
+  background-image: linear-gradient(to bottom, #ffffff33, transparent);
   position: relative;
   width: 100%;
 }
@@ -189,6 +191,7 @@
 
 .new-report-trends-gauge {
   display: flex;
+  gap: 2px;
   height: 75%;
   min-height: 16px;
   max-width: 100%;

@@ -5,6 +5,8 @@ import pytest
 from django.db import connection
 from rest_framework.test import APIClient
 
+from features.regional_requests.tests.factories import register_staff
+
 from features.board.models import Post
 from features.regional_handovers.models import RegionalHandover
 from features.regional_notices.models import RegionalNotice
@@ -43,6 +45,7 @@ def test_independent_records_save_and_same_record_follows_section_policy(section
         values = {'region': 'KR', 'priority': 'high', 'status': 'in_progress', 'category': 'issue',
                   'report_headline': '상황 요약', 'content_html': '<p>확인 사항</p>'}
     elif section == 'regional_requests':
+        register_staff('운영팀')
         values = {'region': 'KR', 'requester': '운영팀', 'content_html': '<p>작업 요청</p>',
                   'schedule_start_local': '2026-11-13T14:00', 'schedule_end_local': '2026-11-13T15:00'}
     else:

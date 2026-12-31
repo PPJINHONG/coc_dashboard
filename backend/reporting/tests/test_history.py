@@ -8,6 +8,8 @@ from django.contrib.auth import get_user_model
 from django.core import signing
 from rest_framework.test import APIClient
 
+from features.regional_requests.tests.factories import register_staff
+
 from core.models import UserActivity
 from core.roles import apply_role
 from features.regional_requests.models import RegionalRequest, RegionalRequestImage
@@ -63,6 +65,7 @@ def restore(user, log, token):
 
 
 def create_request(user, **values):
+    register_staff('운영팀', '담당자', '다른 담당자')
     body = {'region': 'KR', 'title': '원래 요청', 'content_html': '<p>요청 내용</p>', 'requester': '운영팀',
             'schedule_timezone': 'KST', 'schedule_start_local': '2026-11-20T10:00',
             'schedule_end_local': '2026-11-20T11:00', 'assignee_regions': ['KR'], 'assignee_name': '담당자', **values}

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1248 534" width="1248" height="534" role="img" aria-labelledby="title">
+<title id="title">빠른 시작과 최근 요청 예시</title>
+<rect width="1248" height="534" fill="white"/>
+<g font-family="Pretendard Variable, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<text x="24" y="45" font-size="20" font-weight="600" fill="#1f2328" text-anchor="start">요청 작업</text>
+<rect x="993" y="23" width="96" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="1041" y="44" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">작성 가이드</text>
+<rect x="1097" y="23" width="127" height="32" rx="6" fill="#0969da" stroke="#1f2328" stroke-opacity=".15"/><text x="1160.5" y="44" font-size="14" font-weight="600" fill="white" text-anchor="middle">요청 작업 생성</text>
+<rect x="24" y="87" width="1200" height="292" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="41" y="124" font-size="16" font-weight="600" fill="#1f2328" text-anchor="start">빠른 시작</text>
+<text x="1196" y="124" font-size="14" font-weight="600" fill="#1f2328" text-anchor="end">전체 보기</text>
+<g transform="translate(41 151)">
+<rect x="0" y="0" width="278" height="211" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="16" y="38" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">직접 작성</text>
+<text x="16" y="61" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">기본 양식</text>
+<circle cx="234" cy="46" r="28" fill="#e4e8ed" stroke="none"/>
+<circle cx="234" cy="44" r="28" fill="white" stroke="#eff2f5"/>
+<path transform="translate(218 28)" fill="none" stroke="#1f2328" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 2h14l8 8v20H5z M19 2v8h8 M11 19h10 M16 14v10"/>
+<text x="16" y="105" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">요청할 작업의 내용과 일정을</text>
+<text x="16" y="126" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">직접 입력합니다.</text>
+<rect x="16" y="163" width="110" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="71" y="184" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">이 양식 사용</text>
+</g>
+<g transform="translate(337 151)">
+<rect x="0" y="0" width="278" height="211" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="16" y="38" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">서버 점검</text>
+<text x="16" y="61" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">인프라 운영</text>
+<circle cx="234" cy="46" r="28" fill="#e4e8ed" stroke="none"/>
+<circle cx="234" cy="44" r="28" fill="white" stroke="#eff2f5"/>
+<path transform="translate(218 28)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 3h26v10H3z M3 19h26v10H3z M8 8h3 M8 24h3 M21 8h3 M21 24h3"/>
+<text x="16" y="105" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">점검 대상과 확인 항목을 정리해</text>
+<text x="16" y="126" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">담당 권역에 전달합니다.</text>
+<rect x="16" y="163" width="110" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="71" y="184" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">이 양식 사용</text>
+</g>
+<g transform="translate(633 151)">
+<rect x="0" y="0" width="278" height="211" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="16" y="38" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">네트워크 변경</text>
+<text x="16" y="61" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">네트워크 운영</text>
+<circle cx="234" cy="46" r="28" fill="#e4e8ed" stroke="none"/>
+<circle cx="234" cy="44" r="28" fill="white" stroke="#eff2f5"/>
+<path transform="translate(218 28)" fill="none" stroke="#8250df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 2h8v8h-8z M2 22h9v8H2z M21 22h9v8h-9z M16 10v6 M6 22v-6h20v6"/>
+<text x="16" y="105" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">변경할 구간과 서비스 영향 범위를</text>
+<text x="16" y="126" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">기록합니다.</text>
+<rect x="16" y="163" width="110" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="71" y="184" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">이 양식 사용</text>
+</g>
+<g transform="translate(929 151)">
+<rect x="0" y="0" width="278" height="211" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="16" y="38" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">접근 권한</text>
+<text x="16" y="61" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">계정 관리</text>
+<circle cx="234" cy="46" r="28" fill="#e4e8ed" stroke="none"/>
+<circle cx="234" cy="44" r="28" fill="white" stroke="#eff2f5"/>
+<path transform="translate(218 28)" fill="none" stroke="#1a7f37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16 2L28 7v8q0 10-12 15Q4 25 4 15V7Z M10 16l4 4 8-9"/>
+<text x="16" y="105" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">대상 시스템과 필요한 권한,</text>
+<text x="16" y="126" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">사용 기간을 지정합니다.</text>
+<rect x="16" y="163" width="110" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="71" y="184" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">이 양식 사용</text>
+</g>
+<rect x="24" y="403" width="1200" height="112" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<rect x="25" y="454" width="1198" height="60" rx="5" fill="white" stroke="none"/>
+<path d="M24 453H1224" stroke="#d8dee4"/>
+<text x="41" y="433" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">최근 요청</text>
+<text x="41" y="476" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">인프라 운영  /  서버 점검</text>
+<text x="41" y="498" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">정기 점검 결과 확인</text>
+<text x="164" y="498" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">#202612-01</text>
+<text x="886" y="489" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">KR → NA　 ·　 운영팀　 ·　 12월 17일  22:00 KST</text>
+<circle cx="1183" cy="484" r="1.7" fill="#59636e" stroke="none"/>
+<circle cx="1189" cy="484" r="1.7" fill="#59636e" stroke="none"/>
+<circle cx="1195" cy="484" r="1.7" fill="#59636e" stroke="none"/>
+</g>
+</svg>

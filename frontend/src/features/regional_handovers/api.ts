@@ -29,6 +29,7 @@ export interface RegionalHandover {
   report_headline: string;
   content_html: string;
   author_name: string;
+  author_avatar?: string;
   images: HandoverImage[];
   can_edit: boolean;
   can_delete: boolean;

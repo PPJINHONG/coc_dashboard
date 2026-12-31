@@ -12,7 +12,7 @@ export default function ResourceCountryTabs({ groups, total, country, onChange }
       전체 자원 <span>{total}</span>
     </button>
     {areaOrder([...groups.keys()]).map(code => (
-      <button type="button" key={code} aria-pressed={country === code} onClick={() => onChange(code)}>
+      <button type="button" key={code} data-region={code} aria-pressed={country === code} onClick={() => onChange(code)}>
         {code} <span>{groups.get(code)?.length ?? 0}</span>
       </button>
     ))}

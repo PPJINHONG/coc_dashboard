@@ -28,6 +28,9 @@ class RegionalNotice(CurrentRow):
     title = models.CharField(max_length=200)
     content = models.TextField()
     category = models.CharField(max_length=80)
+    attachments = models.JSONField(default=list, blank=True)
+    related_ids = models.JSONField(default=list, blank=True)
+    related_url = models.URLField(blank=True, max_length=2048)
     author = models.CharField(max_length=100)
     author_user = models.ForeignKey(
         settings.AUTH_USER_MODEL,

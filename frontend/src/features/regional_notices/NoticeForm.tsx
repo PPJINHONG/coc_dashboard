@@ -1,10 +1,13 @@
+import RegionalDateTime from "../../shared/components/RegionalDateTime";
 import { useEffect, useState, type FormEvent } from "react";
-import { changeScheduleRegion, nextHour, regionalInput, scheduleZoneLabel } from "../../shared/regionalTime";
+import { changeScheduleRegion, nextHour, regionalInput } from "../../shared/regionalTime";
 import { NOTICE_COUNTRIES, noticeTimeRegion, type NoticeCountry, type RegionalNotice, type RegionalNoticeInput } from "./api";
 
 
 export default function NoticeForm({
+  notices,
   notice,
+  template,
   month,
   initialCountry,
   busy,
@@ -13,7 +16,9 @@ export default function NoticeForm({
   onCancel,
   onDirty,
 }: {
+  notices: RegionalNotice[];
   notice: RegionalNotice | null;
+  template?: RegionalNotice | null;
   month: string;
   initialCountry: NoticeCountry;
   busy: boolean;
@@ -23,21 +28,26 @@ export default function NoticeForm({
   onDirty: (dirty: boolean) => void;
 }) {
   const [initial] = useState<RegionalNoticeInput>(() => {
-    const country = notice?.country_code ?? initialCountry;
+    const source = notice ?? template;
+    const country = source?.country_code ?? initialCountry;
     const timeRegion = noticeTimeRegion(country);
     const next = regionalInput(nextHour(), timeRegion);
     return {
       country_code: country,
-      scheduled_local: notice ? regionalInput(notice.scheduled_at, timeRegion)
+      scheduled_local: source ? regionalInput(source.scheduled_at, timeRegion)
         : next.startsWith(month) ? next : `${month}-01T09:00`,
-      scheduled_end_local: notice?.scheduled_end_at ? regionalInput(notice.scheduled_end_at, timeRegion) : "",
-      title: notice?.title ?? "",
-      content: notice?.content ?? "",
-      category: notice?.category ?? "",
+      scheduled_end_local: source?.scheduled_end_at ? regionalInput(source.scheduled_end_at, timeRegion) : "",
+      title: source?.title ?? "",
+      content: source?.content ?? "",
+      category: source?.category ?? "",
+      ...({ related_ids: source?.related_ids ?? [], files: [], remove_files: [] }),
     };
   });
   const [values, setValues] = useState(initial);
   const timeRegion = noticeTimeRegion(values.country_code);
+  const { files = [], remove_files: removed = [], related_ids: related = [] } = values;
+  const kept = notice?.attachments?.filter(file => !removed.includes(file.id)) ?? [];
+  const fileError = files.length + kept.length > 10 || files.reduce((sum, file) => sum + file.size, 0) > 20 * 1024 * 1024;
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   useEffect(() => {
     onDirty(dirty);
@@ -61,6 +71,7 @@ export default function NoticeForm({
         {!notice && <p>작성자는 로그인한 계정의 이름으로 기록됩니다.</p>}
       </div>
 
+      {template && <p className="notice-copy-info">공지 #{template.id}의 내용을 복사했습니다. 일정을 확인하고 첨부파일은 새로 선택해 주세요.</p>}
       {error && <p className="error">{error}</p>}
 
       <fieldset disabled={busy}>
@@ -90,24 +101,15 @@ export default function NoticeForm({
               ))}
             </select>
           </label>
-          <label>
-            <span>작업 시작 · {scheduleZoneLabel(values.scheduled_local, timeRegion, notice?.scheduled_at)}</span>
-            <input
-              required
-              type="datetime-local"
-              value={values.scheduled_local}
-              onChange={(event) => update("scheduled_local", event.target.value)}
-            />
-          </label>
-          <label>
-            <span>작업 종료 · {scheduleZoneLabel(values.scheduled_end_local, timeRegion, notice?.scheduled_end_at ?? undefined)}</span>
-            <input
-              required
-              type="datetime-local"
-              value={values.scheduled_end_local}
-              onChange={(event) => update("scheduled_end_local", event.target.value)}
-            />
-          </label>
+          {(["scheduled_local", "scheduled_end_local"] as const).map(key => {
+            const start = key === "scheduled_local";
+            const label = start ? "작업 시작" : "작업 종료";
+            const original = (start ? notice?.scheduled_at : notice?.scheduled_end_at) ?? undefined;
+            return (
+              <RegionalDateTime key={key} label={label} region={timeRegion} original={original}
+                value={values[key]} fallback={values.scheduled_local} onChange={value => update(key, value)} />
+            );
+          })}
           <label className="regional-notice-form-wide">
             <span>작업 카테고리</span>
             <input
@@ -138,12 +140,35 @@ export default function NoticeForm({
               placeholder="영향 범위와 작업 내용을 입력하세요"
             />
           </label>
+          <div className="notice-optional">
+            <strong>ATTACHMENTS <small>선택 · 최대 10개, 한 번에 20MB</small></strong>
+            <input aria-label="첨부파일 추가" type="file" multiple onChange={event => {
+              update("files", [...files, ...Array.from(event.target.files ?? [])]);
+              event.target.value = "";
+            }} />
+            {fileError && <p role="alert">파일 개수 또는 용량을 줄여 주세요.</p>}
+            {kept.map(file => <div key={file.id}>{file.name}
+              <button type="button" className="btn" onClick={() => update("remove_files", [...removed, file.id])}>제외</button>
+            </div>)}
+            {files.map((file, index) => <div key={index}>{file.name}
+              <button type="button" className="btn" onClick={() => update("files", files.filter((_, i) => i !== index))}>제외</button>
+            </div>)}
+            <strong>RELATED <small>선택</small></strong>
+            <select aria-label="관련 공지 추가" value="" onChange={event => update("related_ids", [...related, Number(event.target.value)])}>
+              <option value="" disabled>같은 달의 작업 공지 연결</option>
+              {notices.filter(row => row.id !== notice?.id && !related.includes(row.id)).map(row =>
+                <option key={row.id} value={row.id}>#{row.id} {row.title}</option>)}
+            </select>
+            {related.map(id => <div key={id}>#{id} {notices.find(row => row.id === id)?.title}
+              <button type="button" className="btn" onClick={() => update("related_ids", related.filter(key => key !== id))}>연결 해제</button>
+            </div>)}
+          </div>
         </div>
       </fieldset>
 
       <div className="regional-notice-form-actions">
         <button type="button" className="btn" disabled={busy} onClick={onCancel}>취소</button>
-        <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>
+        <button type="submit" className="btn btn-primary" disabled={busy || fileError || (!dirty && !template) || !values.scheduled_local || !values.scheduled_end_local}>
           {busy ? "저장 중…" : notice ? "수정사항 저장" : "작업 공지 등록"}
         </button>
       </div>

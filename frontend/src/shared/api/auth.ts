@@ -4,6 +4,7 @@ export type AccountRole = 'admin' | 'user' | 'readonly';
 
 export interface User {
   id: number;
+  avatar?: string | null;
   name: string;
   /** 로그인 이름. name과 같은 값으로 서버에서 관리합니다. */
   username: string;

@@ -1,5 +1,6 @@
 import homeLogo from "./home-logo.svg";
 import "./regional_notices.css";
+import "./regional_notices.desktop.css";
 import type { FeatureDefinition, FeaturePageProps } from "../../shared/feature";
 import RegionalNoticesPage from "./RegionalNoticesPage";
 import { noticeReport } from "./report";
@@ -8,8 +9,8 @@ function RegionalTimeline(props: FeaturePageProps) {
   return <RegionalNoticesPage {...props} view="timeline" />;
 }
 
-function RegionalToday(props: FeaturePageProps) {
-  return <RegionalNoticesPage {...props} view="today" />;
+function RegionalList(props: FeaturePageProps) {
+  return <RegionalNoticesPage {...props} view="list" />;
 }
 
 const feature: FeatureDefinition = {
@@ -20,13 +21,13 @@ const feature: FeatureDefinition = {
   order: 55,
   english: "WORK NOTICES",
   homeCard: { logo: homeLogo, tone: "sage" },
-  description: "월간 타임라인에서 리전별 예정 작업과 오늘 공지를 확인하세요.",
+  description: "공지 목록과 캘린더에서 리전별 작업 일정을 확인하세요.",
   homeCount: (snapshot) => `${Number(snapshot.totals.regional_notices ?? 0)}개 공지`,
   subpages: [
-    { id: "", label: "리전별 전체", mobileLabel: "월간 일정", Page: RegionalTimeline },
-    { id: "today", label: "오늘 작업 공지", mobileLabel: "오늘 공지", Page: RegionalToday },
+    { id: "", label: "공지 목록", Page: RegionalList },
+    { id: "calendar", label: "캘린더", Page: RegionalTimeline },
   ],
-  Page: RegionalTimeline,
+  Page: RegionalList,
 };
 
 export default feature;

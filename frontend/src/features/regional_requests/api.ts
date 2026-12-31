@@ -14,18 +14,23 @@ export interface RequestImage {
 export interface RequestComment {
   id: number;
   author_name: string;
+  author_avatar?: string;
   content: string;
   created_at: string;
 }
 
 export interface RegionalRequest {
   id: number;
+  ticket_number: string | null;
   month: string;
   region: AssigneeRegion;
   region_name: string;
   title: string;
   content_html: string;
   requester: string;
+  requester_avatar?: string;
+  assignee_avatar?: string;
+  created_at: string | null;
   requested_at: string;
   schedule_timezone: ScheduleTimezone;
   timezone_label: string;
@@ -45,6 +50,7 @@ export interface RegionalRequest {
   assignee_regions: AssigneeRegion[];
   assignee_name: string;
   author_name: string;
+  author_avatar?: string;
   images: RequestImage[];
   comment_count: number;
   can_edit_content: boolean;

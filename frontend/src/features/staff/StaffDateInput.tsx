@@ -1,3 +1,4 @@
+import RegionalDateTime from "../../shared/components/RegionalDateTime";
 import { useId } from "react";
 
 export const ONGOING = "재직중";
@@ -15,8 +16,8 @@ export default function StaffDateInput({ fieldKey, label, value, onChange, requi
         onChange={(event) => onChange(event.target.value === "ongoing" ? ONGOING : "")}>
         <option value="ongoing">{ONGOING}</option><option value="date">날짜 선택</option>
       </select>}
-      {value !== ONGOING && <input id={ongoing ? undefined : id} type="date" aria-label={label} required={required || ongoing}
-        value={value} onChange={(event) => onChange(event.target.value)} />}
+      {value !== ONGOING && (<RegionalDateTime dateOnly region="KR" label={label} triggerId={ongoing ? id + "-date" : id}
+            value={value} clearable={!required && !ongoing} onChange={onChange} />)}
     </div>
   </div>;
 }

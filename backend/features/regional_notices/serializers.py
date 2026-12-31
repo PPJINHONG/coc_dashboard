@@ -9,6 +9,21 @@ from .models import NOTICE_COUNTRIES, RegionalNotice
 
 class RegionalNoticeSerializer(serializers.ModelSerializer):
     month = month_field()
+    related_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), required=False, max_length=50)
+
+    def validate_related_ids(self, ids):
+        if self.instance and self.instance.pk in ids:
+            raise serializers.ValidationError("현재 공지는 연결할 수 없습니다.")
+        if RegionalNotice.objects.filter(pk__in=ids).count() != len(ids):
+            raise serializers.ValidationError("연결할 공지를 확인하세요.")
+        return ids
+
+    def validate_related_url(self, url):
+        if url and not url.lower().startswith(("https://", "http://")):
+            raise serializers.ValidationError("HTTP 또는 HTTPS 주소를 입력하세요.")
+        return url
+
+    created_at = serializers.DateTimeField(read_only=True, allow_null=True)
     region_name = serializers.CharField(read_only=True)
     country_code = serializers.ChoiceField(choices=NOTICE_COUNTRIES, required=False)
     scheduled_local = serializers.CharField(write_only=True, required=False)
@@ -21,9 +36,10 @@ class RegionalNoticeSerializer(serializers.ModelSerializer):
         fields = [
             "id", "month", "region", "region_name", "country_code", "scheduled_at", "scheduled_local",
             "scheduled_end_at", "scheduled_end_local",
-            "title", "content", "category", "author", "can_edit", "can_delete", "updated_at",
+            "attachments", "related_ids", "related_url",
+            "title", "content", "category", "author", "can_edit", "can_delete", "created_at", "updated_at",
         ]
-        read_only_fields = ["id", "month", "region_name", "author", "can_edit", "can_delete", "updated_at"]
+        read_only_fields = ["attachments", "id", "month", "region_name", "author", "can_edit", "can_delete", "updated_at"]
         extra_kwargs = {
             "region": {"allow_null": False},
             "scheduled_at": {"required": False},

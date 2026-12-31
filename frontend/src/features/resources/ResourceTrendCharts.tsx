@@ -1,3 +1,4 @@
+import ResourceDelta from "./ResourceDelta";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DataRow } from "../../shared/api/operations";
 import { amountText, difference, formatCount, mainAreas, measure, signed, type Amount, type Quantity, type locations } from "./resourceMetrics";
@@ -5,7 +6,8 @@ import { amountText, difference, formatCount, mainAreas, measure, signed, type A
 type Period = { month: string; rows: DataRow[]; sites: ReturnType<typeof locations> };
 const colors = ["#636ba6", "#327dac", "#2a856f", "#92673b", "#596e84"];
 
-function AreaRanking({ rows, before, after, label, unit }: {
+function AreaRanking({ summary, rows, before, after, label, unit }: {
+  summary: boolean;
   rows: { area: string; baseline: Amount; current: Amount }[];
   before?: string; after: string; label: string; unit: string;
 }) {
@@ -16,10 +18,12 @@ function AreaRanking({ rows, before, after, label, unit }: {
     <ol>{ranked.map(({ area, baseline, current, change }, i) => {
       let result = before ? "비교 자료 부족" : "비교 기준 월 없음";
       if (change !== null) result = change === 0 ? "변동 없음" : `${formatCount(Math.abs(change))}${unit} ${change > 0 ? "증가" : "감소"}`;
-      return <li key={area}>
+      return <li key={area} data-region={area}>
         <div className="resource-rank-row">
           <strong>{change !== null && <span className="resource-rank-number">{i + 1}</span>}{area}</strong>
-          <b className="resource-rank-change" data-direction={Math.sign(change ?? 0)}>{result}</b>
+          {summary
+            ? <ResourceDelta change={change} unit={unit} fallback={result} />
+            : <b className="resource-rank-change" data-direction={Math.sign(change ?? 0)}>{result}</b>}
         </div>
         <div className="resource-rank-months">
           <div>{before && <time dateTime={before}>{before}</time>}<b>{before ? amountText(baseline, unit) : "—"}</b></div>
@@ -31,8 +35,8 @@ function AreaRanking({ rows, before, after, label, unit }: {
   </section>;
 }
 
-export default function ResourceTrendCharts({ periods, baselines, intervalLabel, metric, areas, label, unit }: {
-  periods: Period[]; baselines: (Period | null)[]; intervalLabel?: string; metric: Quantity; areas: string[]; label: string; unit: string;
+export default function ResourceTrendCharts({ summary, periods, baselines, intervalLabel, metric, areas, label, unit }: {
+  summary: boolean; periods: Period[]; baselines: (Period | null)[]; intervalLabel?: string; metric: Quantity; areas: string[]; label: string; unit: string;
 }) {
   const [month, setMonth] = useState("");
   const found = periods.findIndex((period) => period.month === month);
@@ -45,7 +49,7 @@ export default function ResourceTrendCharts({ periods, baselines, intervalLabel,
   const areaTotal = (period: Period, area: string) =>
     measure(period.sites.filter((site) => site.area === area).flatMap((site) => site.rows), metric);
   const series = areas.map((area, i) => ({
-    area, color: colors[i % colors.length],
+    area, color: `var(--resource-series-${["KR", "NA", "EU"].includes(area) ? area : "other"}, ${colors[i % colors.length]})`,
     values: periods.map((period) => areaTotal(period, area)),
     baseline: baselinePeriod ? areaTotal(baselinePeriod, area) : { value: null, incomplete: false },
   }));
@@ -75,7 +79,7 @@ export default function ResourceTrendCharts({ periods, baselines, intervalLabel,
               return <span className="resource-area-bar" key={area} title={`${month} · ${area} · ${amountText(amount)}${value === null ? "" : unit}`}>
                 <span className="resource-bar-column">
                   <span className="resource-trend-bar-value">{value === null ? (amount.incomplete ? "미입력" : "미등록") : formatCount(value)}</span>
-                  {value !== null && <i style={{height: value / maximum * 136, background: color}} />}
+                  {value !== null && <i style={{height: value / maximum * 136, color, backgroundColor: color}} />}
                 </span>
                 <span className="resource-bar-name">{area}</span>
               </span>;
@@ -97,7 +101,7 @@ export default function ResourceTrendCharts({ periods, baselines, intervalLabel,
         })}</dl>
       </div>
     </section>
-    <AreaRanking before={baselinePeriod?.month} after={selectedMonth} label={label} unit={unit}
+    <AreaRanking summary={summary} before={baselinePeriod?.month} after={selectedMonth} label={label} unit={unit}
       rows={series.filter(({ area }) => mainAreas.includes(area)).map(({ area, baseline, values }) =>
         ({ area, baseline, current: values[index] }))} />
   </>;

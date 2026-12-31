@@ -49,3 +49,14 @@ class UserActivity(models.Model):
         db_table_comment = "사용자 행동 이력: 로그인·등록·수정(이전값/새값)·삭제(원본)"
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["user", "-created_at"], name="user_activity_user_time")]
+
+
+class ProfileAvatar(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="avatar")
+    preset = models.CharField(max_length=2, blank=True)
+    photo = models.BinaryField(default=bytes)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def value(self):
+        return self.preset or f"/api/members/{self.user_id}/avatar/?v={int(self.updated_at.timestamp() * 1000000)}"

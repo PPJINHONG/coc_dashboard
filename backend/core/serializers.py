@@ -122,7 +122,10 @@ class RegisterSerializer(AccountSerializer):
 
 
 class MeSerializer(AccountSerializer):
-    pass
+    avatar = serializers.CharField(source="avatar.value", read_only=True, allow_null=True)
+
+    class Meta(AccountSerializer.Meta):
+        fields = AccountSerializer.Meta.fields + ("avatar",)
 
 
 class PasswordChangeSerializer(serializers.Serializer):

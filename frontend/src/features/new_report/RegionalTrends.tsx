@@ -5,7 +5,6 @@ import "./regionalTrends.css";
 
 const chartTitles = { ticket: "티켓 처리", change: "변경요청 처리", incident: "장애 발생" };
 const monthTones = ["light", "mid", "dark"];
-const regionTones = { KR: "dark", NA: "mid", EU: "light" } as const;
 
 type ReportMonth = { month: string; work: DataRow[] };
 
@@ -20,8 +19,8 @@ function chartTicks(max: number) {
   return [0, step, 2 * step, 3 * step, 4 * step];
 }
 
-function LegendItem({ tone, children }: { tone: string; children: string }) {
-  return <span className="new-report-trends-legend-item"><i className={`new-report-trends-swatch new-report-trends-${tone}`} aria-hidden="true" />{children}</span>;
+function LegendItem({ tone, area, children }: { tone?: string; area?: string; children: string }) {
+  return <span className="new-report-trends-legend-item"><i data-area={area} className={`new-report-trends-swatch new-report-trends-${tone ?? "dark"}`} aria-hidden="true" />{children}</span>;
 }
 
 function WorkChart({ category, months }: { category: Category; months: ReportMonth[] }) {
@@ -42,7 +41,7 @@ function WorkChart({ category, months }: { category: Category; months: ReportMon
           {ticks.map(tick => <div key={tick} style={{ bottom: `${100 * tick / scale}%` }}><span>{formatCount(tick)}</span></div>)}
         </div>
         {groups.map(({ region, points }) => (
-          <div className="new-report-trends-bars" key={region} aria-label={region}>
+          <div className="new-report-trends-bars" key={region} data-area={region} aria-label={region}>
             {points.map(({ month, total, tone }) => (
               <div className="new-report-trends-bar-slot" key={month}
                 aria-label={total !== null ? `${monthLabel(month)} 전체 ${total}건` : `${monthLabel(month)} 미등록`}>
@@ -90,7 +89,7 @@ function StaffGauges({ months, people }: { months: ReportMonth[]; people: DataRo
               <time dateTime={month}>{monthLabel(month)}</time>
               <div className="new-report-trends-gauge" style={{ width: `${width}%` }}>
                 {hasStarted && segments.map(({ region, periodHeadcount, label }) => (
-                  <div className={`new-report-trends-gauge-segment new-report-trends-${regionTones[region]}`} key={region}
+                  <div className="new-report-trends-gauge-segment" data-area={region} key={region}
                     style={{ flexGrow: periodHeadcount }} title={label}>
                     <span>{label}</span>
                   </div>
@@ -98,7 +97,7 @@ function StaffGauges({ months, people }: { months: ReportMonth[]; people: DataRo
               </div>
               {hasStarted && segments.length > 0 && (
                 <div className="new-report-trends-gauge-labels">
-                  {segments.map(({ region, label }) => <LegendItem key={region} tone={regionTones[region]}>{label}</LegendItem>)}
+                  {segments.map(({ region, label }) => <LegendItem key={region} area={region}>{label}</LegendItem>)}
                 </div>
               )}
               <div className="new-report-trends-gauge-total">

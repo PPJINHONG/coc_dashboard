@@ -26,6 +26,7 @@ export default function TabPreferences({
     [error, setError] = useState<string | null>(null);
   return (
     <Modal
+      className="management-dialog"
       title="내 탭 관리"
       onClose={() => {
         if (!busy) onClose();

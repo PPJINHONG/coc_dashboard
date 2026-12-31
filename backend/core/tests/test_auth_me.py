@@ -21,7 +21,7 @@ ME_URL = "/api/me/"
 INVITE = "test-invite-token-for-registration"
 PUBLIC_FIELDS = {
     "id", "name", "username", "email", "date_joined", "is_staff", "role",
-    "managed_countries", "staff_edit_countries", "must_change_password",
+    "managed_countries", "staff_edit_countries", "must_change_password", "avatar",
 }
 
 

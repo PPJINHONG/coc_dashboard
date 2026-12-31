@@ -86,6 +86,9 @@ LANGUAGE_CODE = "ko-kr"
 TIME_ZONE = "Asia/Seoul"
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+SLACK_REQUEST_NOTIFICATIONS_ENABLED = os.environ.get("SLACK_REQUEST_NOTIFICATIONS_ENABLED") == "true"
+SLACK_REQUEST_WEBHOOK_URL = os.environ.get("SLACK_REQUEST_WEBHOOK_URL", "").strip()
+SLACK_REQUEST_DASHBOARD_URL = os.environ.get("SLACK_REQUEST_DASHBOARD_URL", "").rstrip("/")
 
 # true면 로그인 없이 운영 현황을 조회합니다(개발용). 데이터 저장은 항상 실제 관리자만 가능합니다.
 DEVELOPMENT_AUTH_BYPASS = os.environ.get("DEVELOPMENT_AUTH_BYPASS", "false").lower() == "true"

@@ -4,6 +4,7 @@ import type { FeatureDefinition } from "../../shared/feature";
 import RegionalHandoversPage from "./RegionalHandoversPage";
 import { workProgressTitle } from "./WorkProgressDocument";
 import WorkProgressPage from "./WorkProgressPage";
+import "./operations.desktop.css";
 import { handoverReport } from "./report";
 
 

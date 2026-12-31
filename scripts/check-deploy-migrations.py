@@ -25,6 +25,8 @@ SAFE_OPERATIONS = (
 
 # Any change to a reviewed file requires another review.
 REVIEWED_MIGRATIONS = {
+    # Reads existing requests and change logs. Inserts only into the new ticket-number table.
+    "regional_requests.0007_number_existing_requests": "5cd4101207e3f603a9f7dc2767fdd07c0c0fb35b163f141d81e32da29cbaf121",
     # Only changes the display label of the existing priority choice. No SQL is generated.
     "regional_handovers.0009_regionalhandover_priority_label": "b0ac53dabeaccecc0900e72f7ed90bfccf770f6f1c2c4882c4e3c9b07ade4e97",
     # Widens varchar(2) to varchar(6) and extends the existing check constraint.

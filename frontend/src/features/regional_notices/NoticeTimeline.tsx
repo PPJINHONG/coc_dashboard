@@ -1,5 +1,5 @@
 import Icon from "../../shared/components/Icon";
-import { COUNTRY_LABELS, NOTICE_COUNTRIES, type RegionalNotice } from "./api";
+import { COUNTRY_LABELS, NOTICE_COUNTRIES, type RegionalNotice, type NoticeCountry } from "./api";
 
 const timelineCardWidth = 15;
 const timelineRowHeight = 55;
@@ -31,15 +31,13 @@ const monthFormatter = new Intl.DateTimeFormat("en-US", {
   month: "2-digit",
 });
 
-export function isToday(notice: RegionalNotice) {
-  const today = Object.fromEntries(
-    monthFormatter
-      .formatToParts(new Date())
-      .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, part.value]),
-  );
-  return notice.month === `${today.year}-${today.month}`
-    && Number(dayFormatter.format(new Date(notice.scheduled_at))) === Number(dayFormatter.format(new Date()));
+export function isToday(notice: RegionalNotice, now: number) {
+  const today = timelineDateFormatter.format(now);
+  const start = timelineDateFormatter.format(Date.parse(notice.scheduled_at));
+  const end = notice.scheduled_end_at
+    ? timelineDateFormatter.format(Date.parse(notice.scheduled_end_at))
+    : start;
+  return start <= today && today <= end;
 }
 
 function dayOf(notice: RegionalNotice) {
@@ -82,7 +80,11 @@ export function MonthlyTimeline({
   rows,
   month,
   onSelect,
+  countries = NOTICE_COUNTRIES,
+  title = "작업 타임라인",
 }: {
+  countries?: NoticeCountry[];
+  title?: string;
   rows: RegionalNotice[];
   month: string;
   onSelect: (notice: RegionalNotice) => void;
@@ -102,15 +104,15 @@ export function MonthlyTimeline({
   return (
     <section className="regional-notice-timeline-panel">
       <header>
-        <h2>{monthLabel(month)} 작업 타임라인</h2>
+        <h2>{monthLabel(month)} {title}</h2>
         <div className="regional-notice-legend" aria-label="리전 색상">
-          {NOTICE_COUNTRIES.map((country) => (
+          {countries.map((country) => (
             <span key={country}><i className={`is-${country.toLowerCase()}`} />{country === "COMMON" ? "Common" : country}</span>
           ))}
         </div>
       </header>
 
-      <div className="regional-notice-timeline-scroll" role="region" aria-label="월간 작업 타임라인" tabIndex={0}>
+      <div className="regional-notice-timeline-scroll" role="region" aria-label={`월간 ${title}`} tabIndex={0}>
         <div className="regional-notice-timeline">
           <div className="regional-notice-axis-label">REGION / CLUSTER</div>
           <div className="regional-notice-axis">
@@ -124,7 +126,7 @@ export function MonthlyTimeline({
             ))}
           </div>
 
-          {NOTICE_COUNTRIES.map((country) => {
+          {countries.map((country) => {
             const countryRows = rows.filter((notice) => notice.country_code === country);
             const { positioned, levels } = positionRows(countryRows, totalDays);
             return (
