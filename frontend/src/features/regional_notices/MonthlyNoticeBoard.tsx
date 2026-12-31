@@ -46,12 +46,12 @@ export default function MonthlyNoticeBoard({
       <div className="regional-notice-month-list-pane">
         <header className="regional-notice-month-list-head">
           <div>
-            <strong>월 작업공지 목록</strong>
+            <strong>월 작업 공지 목록</strong>
             <span>{monthLabel(month)} · 총 {sorted.length}건</span>
           </div>
           <p>일정 빠른순 · KST</p>
         </header>
-        <div className="regional-notice-month-list regional-notice-scroll" role="region" aria-label="월 작업공지 목록" tabIndex={0}>
+        <div className="regional-notice-month-list regional-notice-scroll" role="region" aria-label="월 작업 공지 목록" tabIndex={0}>
           {sorted.length ? sorted.map((notice) => {
             const isActive = notice.id === active?.id;
             return (
@@ -73,7 +73,7 @@ export default function MonthlyNoticeBoard({
                     <span className="regional-notice-month-region">{notice.region_name}</span>
                     <span className="regional-notice-month-category">{notice.category}</span>
                   </div>
-                  <time dateTime={notice.scheduled_at}>{noticeSchedule(notice)}</time>
+                  <span className="regional-notice-month-schedule">{noticeSchedule(notice)}</span>
                 </div>
                 <h3>{notice.title}</h3>
                 <p>{notice.content}</p>
@@ -86,7 +86,7 @@ export default function MonthlyNoticeBoard({
           }) : (
             <div className="regional-notice-month-empty">
               <Icon name="flag" size={24} />
-              <strong>이 달에 등록된 작업공지가 없습니다.</strong>
+              <strong>이 달에 등록된 작업 공지가 없습니다.</strong>
             </div>
           )}
         </div>
@@ -109,7 +109,7 @@ export default function MonthlyNoticeBoard({
             />
           </div>
         ) : (
-          <div className="regional-notice-preview-empty">목록에서 작업공지를 선택하세요.</div>
+          <div className="regional-notice-preview-empty">목록에서 작업 공지를 선택하세요.</div>
         )}
       </aside>}
     </section>

@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 
 export type IconName =
+  | "moon"
+  | "sun"
   | "home"
   | "grid"
   | "cloud"
@@ -28,6 +30,8 @@ export type IconName =
   | "calendar"
   | "shield";
 const paths: Record<IconName, string[]> = {
+  moon: ["M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"],
+  sun: ["M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0", "M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"],
   person: ["M20 21v-2a7 7 0 0 0-14 0v2", "M17 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0"],
   home: ["m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"],
   grid: ["M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],

@@ -1,0 +1,27 @@
+@media screen and (width > 800px) {
+  .app-shell:not(.mobile-workspace) .report-main[data-management] {
+    .logs-filters { padding: 12px 16px; gap: 0; margin-bottom: 16px; }
+    .logs-chip-row { grid-template-columns: 48px minmax(0, 1fr); }
+    .logs-chip-row > span { color: var(--muted); }
+    .logs-chip-row + .logs-chip-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-soft); }
+    .logs-chips button {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      border-color: transparent;
+      &:enabled:hover { background: var(--dark-hover, var(--panel-2)); border-color: var(--dark-border, var(--accent)); }
+      &[aria-pressed=true] { background: var(--teal-soft); color: var(--dark-link, #0550ae); }
+      b { padding: 0 6px; font-size: 12px; line-height: 18px; border-radius: 999px; background: #818b981f; }
+    }
+    .logs-kind { color: var(--logs-tone); border-color: transparent; border-radius: 999px; font-size: 12px; padding: 1px 7px; }
+    .logs-row { padding: 12px 16px; }
+    .logs-row-summary { font-size: 14px; font-weight: 600; }
+    .logs-row :is(small, .logs-row-preview) { font-size: 12px; color: var(--muted); }
+    .logs-row:is(:hover, :focus-within) { background: var(--dark-selected, #ddf4ff); box-shadow: inset 3px 0 var(--dark-border, var(--accent)); }
+    .logs-more { padding: 12px; border-top: 1px solid var(--border-soft); }
+    .logs-detail-meta dt { font-size: 12px; color: var(--muted); }
+    .logs-data-table td { font-size: 13px; }
+    .logs-data-table tr td.logs-before { background: var(--dark-danger-soft, #ffebe9); }
+    .logs-data-table tr td.logs-after { background: var(--dark-selected-soft, #dafbe1); }
+  }
+}

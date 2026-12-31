@@ -36,7 +36,7 @@ export function StaffHeadcountChart({ headcounts }: { headcounts: Record<StaffRe
             )}
           </g>
           {slices.filter(({ share }) => share > 0 && share < 100).map(({ region, start }) =>
-            <line key={region} x1="100" x2="100" y1="2" y2="22" stroke="white"
+            <line key={region} x1="100" x2="100" y1="2" y2="31" strokeDasharray="20 11" stroke="white"
               strokeWidth="1.5" transform={`rotate(${start * 3.6} 100 100)`} />
           )}
         </svg>
@@ -51,7 +51,7 @@ export function StaffHeadcountChart({ headcounts }: { headcounts: Record<StaffRe
           <tr key={region} className={`staff-country-${region.toLowerCase()}`}>
             <th scope="row"><RegionLabel region={region} /></th>
             <td>{number.format(count)}명</td>
-            <td>{total ? `${Number(share.toFixed(1))}%` : "—"}</td>
+            <td><span className="staff-share-track" aria-hidden="true"><i style={{ width: `${share}%` }} /></span>{total ? `${Number(share.toFixed(1))}%` : "—"}</td>
           </tr>
         )}</tbody>
       </table>
@@ -97,9 +97,9 @@ function StaffMovementCell({ row, region }: { row: TrendMonth; region: StaffRegi
       title={`${monthLabel} · ${description}`}
       popoverTarget={id}
     >
-      {movement.gains > 0 && <b>+{number.format(movement.gains)}</b>}
+      {movement.gains > 0 && <b className="staff-gain">+{number.format(movement.gains)}</b>}
       {movement.gains > 0 && movement.losses > 0 && " / "}
-      {movement.losses > 0 && <b>−{number.format(movement.losses)}</b>}
+      {movement.losses > 0 && <b className="staff-loss">−{number.format(movement.losses)}</b>}
     </button>
     <div id={id} className="staff-movement-popover" popover="auto" role="region" aria-labelledby={`${id}-month`}>
       <strong id={`${id}-month`}>{monthLabel}</strong>

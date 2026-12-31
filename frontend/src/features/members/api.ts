@@ -3,6 +3,7 @@ import { request } from "../../shared/api/client";
 
 export interface Member {
   id: number;
+  avatar?: string | null;
   name: string;
   username: string;
   email: string;

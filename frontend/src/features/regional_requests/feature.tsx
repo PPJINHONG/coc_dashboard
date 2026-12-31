@@ -8,7 +8,7 @@ import { requestReport } from "./report";
 const feature: FeatureDefinition = {
   id: "regional_requests",
   report: requestReport,
-  label: "요청작업",
+  label: "요청 작업",
   icon: "work",
   order: 50,
   english: "WORK REQUESTS",

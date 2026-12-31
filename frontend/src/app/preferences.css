@@ -20,7 +20,7 @@
   cursor: pointer;
 }
 .preference-option:hover {
-  background: #fafcfd;
+  background: var(--dark-surface, #fafcfd);
   border-color: var(--border);
 }
 .preference-icon {

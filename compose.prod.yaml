@@ -47,6 +47,7 @@ services:
       DEVELOPMENT_AUTH_BYPASS: ${DEVELOPMENT_AUTH_BYPASS:-false}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      SLACK_REQUEST_NOTIFICATIONS_ENABLED: ${SLACK_REQUEST_WEBHOOK_URL:+true}
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -66,6 +67,36 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+
+  slack-worker:
+    image: ${COMPOSE_PROJECT_NAME}-backend
+    pull_policy: never
+    restart: unless-stopped
+    entrypoint: ["python", "manage.py", "deliver_request_slack_notifications"]
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SLACK_REQUEST_WEBHOOK_URL: ${SLACK_REQUEST_WEBHOOK_URL:-}
+      SLACK_REQUEST_DASHBOARD_URL: ${SLACK_REQUEST_DASHBOARD_URL:-https://coc-portal.solomontech-cloud.kr}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  resource-month-worker:
+    image: ${COMPOSE_PROJECT_NAME}-backend
+    pull_policy: never
+    restart: unless-stopped
+    entrypoint: ["python", "manage.py", "start_resource_month"]
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      backend:
+        condition: service_healthy
 
   frontend:
     restart: unless-stopped

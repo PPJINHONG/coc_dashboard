@@ -1,0 +1,150 @@
+@media screen {
+  .app-shell.report-shell {
+    .main-wrap:has(.report-main[data-management]) { background: var(--dark-canvas, white); }
+
+    :is(.report-main[data-management], dialog.management-dialog) {
+      --text: var(--dark-fg, #1f2328);
+      --text-strong: var(--text);
+      --muted: var(--dark-muted, #59636e);
+      --accent: var(--dark-link, #0969da);
+      --accent-ink: white;
+      --panel: var(--dark-canvas, white);
+      --panel-2: var(--dark-surface, #f6f8fa);
+      --border: var(--dark-border, #d1d9e0);
+      --border-soft: var(--dark-border, #d8dee4);
+      --panel-shadow: none;
+      --teal-soft: var(--dark-selected, #ddf4ff);
+      --grid-border: var(--border-soft);
+      --grid-text: var(--text);
+      --grid-head: var(--panel-2);
+      --grid-label: var(--muted);
+      color: var(--text);
+      font: 400 14px/1.5 "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: normal;
+
+      :is(.section-head, .page-heading, .db-page-head) {
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        h1 { color: var(--text); margin: 0; font-size: 20px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; }
+        :is(.eyebrow, p) { display: none; }
+      }
+      .page-heading { margin-bottom: 16px; }
+      .panel { border: 1px solid var(--border); border-radius: 6px; background: var(--dark-canvas, white); box-shadow: none; }
+      :is(.report-panel-head, .logs-list-heading) {
+        background: var(--panel-2);
+        color: var(--muted);
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        border-radius: 6px 6px 0 0;
+        h2 { color: var(--text); font: 600 16px/24px "Pretendard Variable", sans-serif; }
+      }
+      :is(.btn, .icon-button) {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        min-height: 32px;
+        background: var(--panel-2);
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+        box-shadow: 0 1px 0 #1f23280a;
+        &:enabled:hover { background: var(--dark-hover, #eff2f5); border-color: var(--dark-border, #b7c0cb); }
+      }
+      .btn { padding: 5px 12px; }
+      .btn.btn-sm { min-height: 28px; padding: 3px 10px; font-size: 12px; }
+      .btn-primary:enabled { color: white; background: var(--primary-action-bg); border-color: #1f232826; font-weight: 600; }
+      .btn-primary:enabled:hover { background: var(--primary-action-bg); }
+      .btn-danger:enabled { color: var(--dark-danger, #cf222e); }
+      .btn-danger:enabled:hover { background: var(--dark-danger-strong, #cf222e); color: white; }
+      :is(input:not([type=checkbox],[type=radio]), select) {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background-color: var(--panel-2);
+        color: var(--text);
+        min-height: 32px;
+        padding-block: 5px;
+        padding-left: 10px;
+        font-size: 14px;
+        line-height: 20px;
+        &:enabled:hover { border-color: var(--dark-border, #818b98); }
+        &:focus { background-color: var(--dark-canvas, white); border-color: var(--dark-border, var(--accent)); box-shadow: none; }
+      }
+      input[type=search] { background: var(--dark-canvas, white); }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      :is(button, input, select):disabled { cursor: not-allowed; opacity: .6; box-shadow: none; }
+      .report-badge, .invite-status {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted);
+        padding: 1px 7px;
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 500;
+      }
+      .report-badge[data-active=true], .invite-active .invite-status {
+        color: var(--dark-success, #116329);
+        background: var(--dark-selected-soft, #dafbe1);
+        border-color: #aceebb;
+      }
+      .report-table {
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        :is(td, th) { height: 40px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--border-soft); }
+        thead th { height: 36px; color: var(--muted); font-size: 12px; font-weight: 600; background: var(--panel-2); }
+        tbody tr { background: var(--dark-canvas, white); }
+        tbody tr:hover td { background: var(--dark-hover, var(--panel-2)); }
+      }
+      .actions { gap: 8px; }
+    }
+
+  }
+}
+
+@media screen and (width > 800px) {
+  .app-shell:not(.mobile-workspace) {
+    :is(dialog.management-dialog, .report-main[data-management] dialog.report-modal) {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--dark-canvas, white);
+      box-shadow: 0 8px 32px #1f232829;
+      &::backdrop { background: #25292e66; }
+      > header {
+        margin: -16px -16px 16px;
+        padding: 10px 16px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--border);
+        h2 { color: var(--text); font-size: 16px; font-weight: 600; }
+        .icon-button { background: transparent; border-color: transparent; color: var(--muted); box-shadow: none; }
+      }
+      > p { font-size: 14px; color: var(--muted); }
+    }
+
+    dialog.management-dialog {
+      width: min(560px, 94vw);
+      .invite-list-title { font-size: 16px; }
+      .invite-fixed { min-height: 32px; }
+      .invite-create label { font-size: 14px; font-weight: 600; }
+      .invite-empty { padding: 24px; text-align: center; border: 1px dashed var(--border); border-radius: 6px; }
+      :is(.invite-list, .preference-options) { gap: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+      :is(.invite-item, .preference-option) {
+        border: 0;
+        border-radius: 0;
+        padding: 10px 12px;
+        &:not(:last-child) { border-bottom: 1px solid var(--border-soft); }
+        &:hover { background: var(--dark-hover, var(--panel-2)); }
+      }
+      .preference-option:focus-within { background: var(--teal-soft); }
+      .preference-icon { border: none; color: var(--muted); width: 20px; }
+      .preference-option strong { font-size: 14px; color: var(--text); font-weight: 600; }
+      .preference-option small { font-size: 11px; letter-spacing: normal; }
+      .preference-option small:empty { display: none; }
+      .preference-option input { width: 16px; height: 16px; accent-color: var(--accent); }
+      .preference-hint { font-size: 12px; }
+      .preferences-actions { padding-top: 12px; border-top: 1px solid var(--border); }
+    }
+  }
+}

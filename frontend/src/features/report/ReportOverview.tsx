@@ -66,14 +66,14 @@ export default function ReportOverview({ chapters, period }: { chapters: Chapter
 
     <section className="summary-metric-card summary-notice-card">
       <span>NOTICE</span>
-      <h3>월간 작업공지</h3>
+      <h3>월간 작업 공지</h3>
       <strong>{format(notices.length)}<small>건</small></strong>
       <p>선택한 기준 월의 전체 공지</p>
     </section>
 
     <section className="summary-metric-card summary-request-card">
       <span>REQUEST</span>
-      <h3>월간 요청작업</h3>
+      <h3>월간 요청 작업</h3>
       <strong>{format(requestNow)}<small>건</small></strong>
       <p>전월 {format(requestPrior)}건 · 전월 대비 {requestDelta > 0 ? "+" : ""}{format(requestDelta)}건</p>
     </section>

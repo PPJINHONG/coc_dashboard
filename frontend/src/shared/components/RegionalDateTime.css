@@ -1,0 +1,65 @@
+@media screen {
+  .regional-request-form .regional-picker-field { display: grid; gap: 6px; min-width: 0; max-width: 440px; }
+  .regional-request-form .regional-picker-field > span { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .regional-request-form .regional-picker-field > span::after { content: " *"; }
+  form .btn.regional-picker-date-trigger {
+    width: 100%;
+    max-width: 440px;
+    min-height: 34px;
+    justify-content: flex-start;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .regional-picker-date-dialog {
+    width: 340px;
+    margin: auto;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--dark-canvas, white);
+    color: var(--text);
+    box-shadow: 0 12px 36px #1f23282b;
+    font-size: 14px;
+  }
+  .regional-picker-date-dialog::backdrop { background: #1f232840; }
+  .regional-picker-month, .regional-picker-clock, .regional-picker-date-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .regional-picker-month { justify-content: space-between; }
+  .regional-picker-month .btn { font-size: 20px; width: 32px; }
+  .regional-picker-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-top: 8px;
+    text-align: center;
+    gap: 2px;
+  }
+  .regional-picker-days span { color: var(--muted); font-size: 12px; line-height: 28px; }
+  .regional-picker-days button {
+    background: var(--dark-canvas, white);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    height: 32px;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .regional-picker-days button:hover { background: var(--dark-hover, #eff1f3); }
+  .regional-picker-days button[aria-current] { border-color: var(--dark-border, #0969da); }
+  .regional-picker-days button[aria-pressed=true] { color: white; background: var(--dark-action, #0969da); }
+  .regional-picker-clock, .regional-picker-date-actions { border-top: 1px solid var(--border-soft); padding-top: 12px; }
+  .regional-picker-clock select {
+    width: 68px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--dark-surface, #f6f8fa);
+    color: var(--text);
+  }
+  .regional-picker-clock select:first-child, .regional-picker-date-actions button:nth-child(2) { margin-left: auto; }
+  .regional-picker-date-dialog :focus-visible { outline: 2px solid var(--dark-link, #0969da); outline-offset: 1px; }
+}

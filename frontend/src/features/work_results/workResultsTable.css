@@ -29,7 +29,7 @@
 }
 
 .new-report-operations-label::before {
-  background: #717171;
+  background: var(--dark-muted, #717171);
   print-color-adjust: exact;
 }
 

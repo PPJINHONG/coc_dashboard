@@ -74,10 +74,10 @@
   color: var(--muted);
 }
 .db-table-button:hover {
-  background: #f8fafb;
+  background: var(--dark-surface, #f8fafb);
 }
 .db-table-button.selected {
-  background: #f1f3f7;
+  background: var(--dark-surface, #f1f3f7);
   border-color: var(--border);
   color: var(--muted);
 }

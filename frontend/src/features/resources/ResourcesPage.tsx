@@ -566,29 +566,8 @@ export default function ResourcesPage({
               {editMode && <col className="resource-action-col" />}
             </colgroup>
             <thead>
-              <tr className="grid-groups">
-                <th rowSpan={2} scope="col" className="grid-gutter">
-                  #
-                </th>
-                <th colSpan={2} scope="colgroup">
-                  리소스 위치
-                </th>
-                <th colSpan={2} scope="colgroup">
-                  컴퓨팅
-                </th>
-                <th colSpan={2} scope="colgroup">
-                  Rack
-                </th>
-                <th colSpan={2} scope="colgroup">
-                  운영 정보
-                </th>
-                {editMode && (
-                  <th rowSpan={2} scope="col" className="resource-action-head">
-                    관리
-                  </th>
-                )}
-              </tr>
               <tr>
+                <th scope="col" className="grid-gutter">#</th>
                 {COLUMNS.map((column) => (
                   <th
                     key={column.key}
@@ -613,6 +592,7 @@ export default function ResourcesPage({
                     </button>
                   </th>
                 ))}
+                {editMode && <th scope="col" className="resource-action-head">관리</th>}
               </tr>
             </thead>
             <tbody>

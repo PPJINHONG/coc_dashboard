@@ -1,18 +1,19 @@
-import { useState, type FormEvent } from "react";
-import { ApiError } from "../../shared/api/client";
+import { useEffect, useState, type FormEvent } from "react";
+import { ApiError, request } from "../../shared/api/client";
 import type { User } from "../../shared/api/auth";
 import { useAuth } from "../../shared/auth/AuthContext";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import Modal from "../../shared/components/Modal";
 import { errorMessage } from "../../shared/errors";
-import { saveMember } from "./api";
+import AvatarPicker from "../../shared/components/AvatarPicker";
 
 type Action = "email" | "password";
 
-export default function MemberProfileEdit({ user, onClose, onEmailSaved, setBusy }: {
+export default function MemberProfileEdit({ user, onClose, onEmailSaved, setBusy, setDirty }: {
   user: User;
-  onClose: () => void;
-  onEmailSaved: (email: string) => void;
+  setDirty?: (value: boolean) => void;
+  onClose?: () => void;
+  onEmailSaved?: (email: string) => void;
   setBusy: (value: boolean) => void;
 }) {
   const { changePassword, updateProfile } = useAuth();
@@ -21,6 +22,11 @@ export default function MemberProfileEdit({ user, onClose, onEmailSaved, setBusy
   const [confirm, setConfirm] = useState("");
   const [saving, setSaving] = useState<Action | null>(null);
   const [feedback, setFeedback] = useState<{ action: Action; message: string; error: boolean } | null>(null);
+
+  useEffect(() => {
+    setDirty?.(email !== user.email || Boolean(password || confirm));
+    return () => setDirty?.(false);
+  }, [email, user.email, password, confirm, setDirty]);
 
   async function save(action: Action, change: () => Promise<string>) {
     setSaving(action);
@@ -41,10 +47,10 @@ export default function MemberProfileEdit({ user, onClose, onEmailSaved, setBusy
     event.preventDefault();
     if (saving || email.trim() === user.email) return;
     void save("email", async () => {
-      const updated = await saveMember(user.id, { email: email.trim() });
+      const updated = await request<User>("PATCH", "/api/profile/email/", { email: email.trim() });
       updateProfile(updated);
       setEmail(updated.email);
-      onEmailSaved(updated.email);
+      onEmailSaved?.(updated.email);
       return "이메일을 변경했습니다.";
     });
   }
@@ -70,7 +76,7 @@ export default function MemberProfileEdit({ user, onClose, onEmailSaved, setBusy
       : <p className="members-notice" role="status">{feedback.message}</p>;
   }
 
-  return <Modal title="내 정보 수정" className="members-modal" onClose={() => { if (!saving) onClose(); }}>
+  const forms = (
     <div className="members-profile-editor">
       <form onSubmit={submitEmail} aria-label="이메일 변경">
         <fieldset className="members-fields" disabled={Boolean(saving)}>
@@ -97,5 +103,17 @@ export default function MemberProfileEdit({ user, onClose, onEmailSaved, setBusy
         </fieldset>
       </form>
     </div>
+  );
+  if (onClose) return <Modal title="내 정보 수정" className="members-modal" onClose={() => { if (!saving) onClose(); }}>
+    {forms}
   </Modal>;
+  return <div className="members-page profile-page">
+    <header className="section-head"><h1>Profile</h1></header>
+    <section className="profile-identity">
+      <AvatarPicker account={user} disabled={Boolean(saving)} setBusy={setBusy}
+        onSaved={avatar => updateProfile({ ...user, avatar })} />
+      <div><strong>{user.name}</strong><span>{user.is_staff ? "관리자" : "사용자"}</span></div>
+    </section>
+    {forms}
+  </div>;
 }

@@ -1,6 +1,8 @@
+import RegionalDateTime from "../../shared/components/RegionalDateTime";
 import { useState, type FormEvent } from "react";
 import { changeScheduleRegion, nextHour, regionalInput, scheduleZoneLabel } from "../../shared/regionalTime";
 import { ApiError } from "../../shared/api/client";
+import Icon from "../../shared/components/Icon";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import type {
   AssigneeRegion,
@@ -10,6 +12,8 @@ import type {
 } from "./api";
 import RichTextEditor from "./RichTextEditor";
 
+
+const REGIONS: AssigneeRegion[] = ["KR", "NA", "EU"];
 
 type Mode = "create" | "content" | "assignment";
 
@@ -45,13 +49,34 @@ function fromTicket(ticket: RegionalRequest): RegionalRequestInput {
   };
 }
 
+function StaffSelect({ id, names, value, onChange, disabled = false }: {
+  id: string;
+  names: string[];
+  value: string;
+  onChange: (name: string) => void;
+  disabled?: boolean;
+}) {
+  const listed = names.includes(value);
+  const placeholder = disabled ? "담당자 미지정" : !names.length ? "등록된 인력 없음"
+    : value && !listed ? "인력 현황에서 다시 선택" : "인원 선택";
+  return (
+    <select id={id} className="select-picker" value={listed ? value : ""} required disabled={disabled}
+      onChange={event => onChange(event.target.value)}>
+      <option value="" disabled>{placeholder}</option>
+      {names.map(name => <option key={name} value={name}>{name}</option>)}
+    </select>
+  );
+}
+
 export default function RequestForm({
+  names,
   mode,
   ticket,
   onSubmit,
   onCancel,
   onDirty,
 }: {
+  names: string[];
   mode: Mode;
   ticket?: RegionalRequest;
   onSubmit: (values: RegionalRequestInput) => Promise<void>;
@@ -63,6 +88,7 @@ export default function RequestForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const assignmentOnly = mode === "assignment";
+
 
   function change<K extends keyof RegionalRequestInput>(key: K, value: RegionalRequestInput[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -102,112 +128,106 @@ export default function RequestForm({
       onDirty(false);
     } catch (cause) {
       const fieldError = cause instanceof ApiError && Object.values(cause.fieldErrors).flat()[0];
-      setError(fieldError || (cause instanceof Error ? cause.message : "요청작업을 저장하지 못했습니다."));
+      setError(fieldError || (cause instanceof Error ? cause.message : "요청 작업을 저장하지 못했습니다."));
     } finally {
       setSaving(false);
     }
   }
 
+  const ticketNumber = ticket && <span className="regional-request-ticket-number">#{ticket.ticket_number ?? ticket.id}</span>;
   const startZone = scheduleZoneLabel(values.schedule_start_local, values.region, ticket?.schedule_start);
   const endZone = scheduleZoneLabel(values.schedule_end_local, values.region, ticket?.schedule_end);
   return (
     <form className={`regional-request-form${assignmentOnly ? " is-assignment-only" : ""}`} onSubmit={submit}>
-      <fieldset disabled={saving}>
+      <fieldset className="request-layout" disabled={saving}>
         {!assignmentOnly && (
-          <div className="regional-request-form-grid regional-request-basic-grid">
-            <label>
-              <span>요청권역</span>
-              <select className="select-picker" value={values.region} onChange={(event) => changeRequestRegion(event.target.value as AssigneeRegion)} required>
-                <option value="KR">KR</option>
-                <option value="NA">NA</option>
-                <option value="EU">EU</option>
-              </select>
-            </label>
-            <label>
-              <span>요청자</span>
-              <input value={values.requester} maxLength={200} onChange={(event) => change("requester", event.target.value)} required />
-            </label>
-            <label>
-              <span>요청일</span>
-              <input type="date" value={values.requested_date} onChange={(event) => change("requested_date", event.target.value)} required />
-            </label>
-            <label className="regional-request-form-wide">
-              <span>제목</span>
-              <input value={values.title} maxLength={200} onChange={(event) => change("title", event.target.value)} required />
-            </label>
+          <div className="request-form-main">
+            <section className="request-info">
+              <h3><Icon name="work" size={17} />요청 정보 {ticketNumber}</h3>
+              <label className="request-field">
+                <span>제목 *</span>
+                <input value={values.title} placeholder="요청할 작업의 제목을 입력하세요" maxLength={200}
+                  onChange={(event) => change("title", event.target.value)} required />
+              </label>
+              <div className="request-origin-fields">
+                <label className="request-field">
+                  <span>요청권역 *</span>
+                  <select className="select-picker" value={values.region} onChange={(event) => changeRequestRegion(event.target.value as AssigneeRegion)} required>
+                    {REGIONS.map((region) => <option key={region}>{region}</option>)}
+                  </select>
+                </label>
+                <label className="request-field">
+                  <span>요청자 *</span>
+                  <StaffSelect id="request-requester" names={names} value={values.requester}
+                    onChange={name => change("requester", name)} />
+                </label>
+                <RegionalDateTime dateOnly label="요청일" region="KR" value={values.requested_date}
+                  onChange={value => change("requested_date", value)} />
+              </div>
+            </section>
+            <div className="request-field">
+              <span>작업 내용 *</span>
+              <RichTextEditor value={values.content_html} disabled={saving} onChange={(value) => change("content_html", value)} />
+            </div>
           </div>
         )}
-        <div className="regional-request-assignment-box">
-          <div className="regional-request-section-title"><strong>상태 및 담당</strong></div>
-          <div className="regional-request-form-grid regional-request-assignment-grid">
-            <label>
-              <span>상태</span>
+        <div className="request-properties">
+          {!assignmentOnly && (
+            <section>
+              <h3>
+                <Icon name="calendar" size={17} />작업 일정
+                <span aria-live="polite">{values.region} · {startZone === endZone ? startZone : `${startZone} → ${endZone}`}</span>
+              </h3>
+              {(["schedule_start_local", "schedule_end_local"] as const).map(key => {
+                const start = key === "schedule_start_local";
+                const label = start ? "시작 시간" : "종료 시간";
+                return (
+                  <RegionalDateTime key={key} label={label} region={values.region} value={values[key]}
+                    original={start ? ticket?.schedule_start : ticket?.schedule_end}
+                    onChange={value => change(key, value)} />
+                );
+              })}
+            </section>
+          )}
+          <section>
+            {!assignmentOnly && <h3><Icon name="users" size={17} />상태 및 담당</h3>}
+            <label className="request-field">
+              <span>상태 {assignmentOnly && ticketNumber}</span>
               <select className="select-picker" value={values.status} onChange={(event) => change("status", event.target.value as RequestStatus)}>
                 <option value="open">Open</option>
                 <option value="in_progress">In Progress</option>
                 <option value="completed">Completed</option>
               </select>
             </label>
-            <div>
-              <span className="regional-request-field-label">담당권역</span>
+            <fieldset className="request-assignee-regions">
+              <legend>담당권역</legend>
               <div className="regional-request-choice-row">
-                {(["KR", "NA", "EU"] as AssigneeRegion[]).map((region) => (
-                  <label className="regional-request-check-chip" key={region}>
+                {REGIONS.map((region) => (
+                  <label key={region}>
                     <input type="checkbox" checked={values.assignee_regions.includes(region)} onChange={() => toggleRegion(region)} />
-                    <span>{region}</span>
+                    {region}
                   </label>
                 ))}
               </div>
-            </div>
-            <div className="regional-request-assignee-input">
+            </fieldset>
+            <div className="request-field">
               <div className="regional-request-assignee-label">
-                <span className="regional-request-field-label">담당자</span>
+                <label htmlFor="request-assignee">담당자</label>
                 <label className="regional-request-unassigned">
                   <input type="checkbox" checked={unassigned} onChange={(event) => setNoAssignee(event.target.checked)} />
                   미지정
                 </label>
               </div>
-              <input
-                value={values.assignee_name}
-                maxLength={200}
-                disabled={unassigned || saving}
-                placeholder={unassigned ? "담당자 미지정" : "담당자 이름 또는 팀 입력"}
-                onChange={(event) => change("assignee_name", event.target.value)}
-              />
+              <StaffSelect id="request-assignee" names={names} value={values.assignee_name}
+                disabled={unassigned} onChange={name => change("assignee_name", name)} />
             </div>
-          </div>
+          </section>
         </div>
-        {!assignmentOnly && (
-          <>
-            <div className="regional-request-schedule-box">
-              <div className="regional-request-section-title"><strong>작업 일정</strong></div>
-              <div className="regional-request-form-grid regional-request-schedule-grid">
-                <label>
-                  <span>시간대</span>
-                  <input value={startZone === endZone ? startZone : `${startZone} → ${endZone}`} readOnly />
-                </label>
-                <label>
-                  <span>시작 시간</span>
-                  <input type="datetime-local" value={values.schedule_start_local} onChange={(event) => change("schedule_start_local", event.target.value)} required />
-                </label>
-                <label>
-                  <span>종료 시간</span>
-                  <input type="datetime-local" value={values.schedule_end_local} onChange={(event) => change("schedule_end_local", event.target.value)} required />
-                </label>
-              </div>
-            </div>
-            <div className="regional-request-content-field">
-              <span>내용</span>
-              <RichTextEditor value={values.content_html} onChange={(value) => change("content_html", value)} />
-            </div>
-          </>
-        )}
-
       </fieldset>
       {error && <ErrorMessage message={error} />}
       <div className="actions regional-request-form-actions">
         <button type="button" className="btn" disabled={saving} onClick={onCancel}>취소</button>
-        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "저장 중…" : mode === "create" ? "요청작업 생성" : "변경 저장"}</button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "저장 중…" : mode === "create" ? "요청 작업 생성" : "변경 저장"}</button>
       </div>
     </form>
   );

@@ -9,6 +9,7 @@ from rest_framework import serializers
 
 from core.regional_time import REGION_ZONES, regional_instant
 from core.roles import can_modify_owned_record, can_write
+from features.staff.models import StaffAssignment
 
 from .models import RegionalRequest, RegionalRequestComment, RegionalRequestImage
 
@@ -63,7 +64,7 @@ def sanitize_content(value):
     inspector = _ContentInspector()
     inspector.feed(cleaned)
     if inspector.invalid_image:
-        raise serializers.ValidationError("업로드한 요청작업 이미지만 본문에 넣을 수 있습니다.")
+        raise serializers.ValidationError("업로드한 요청 작업 이미지만 본문에 넣을 수 있습니다.")
     if not "".join(inspector.text).strip() and not inspector.image_ids:
         raise serializers.ValidationError("내용을 입력하세요.")
     if len(cleaned) > 100_000:
@@ -98,6 +99,12 @@ class RegionalRequestCommentSerializer(serializers.ModelSerializer):
         }
 
 
+def registered_staff_name(value):
+    if not StaffAssignment.objects.filter(staff__staff_name=value).exists():
+        raise serializers.ValidationError("인력 현황에 등록된 인원을 선택하세요.")
+    return value
+
+
 class RegionalRequestSerializer(serializers.ModelSerializer):
     month = serializers.SerializerMethodField()
     region_name = serializers.CharField(source="get_region_display", read_only=True)
@@ -111,6 +118,7 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
     timezone_label = serializers.CharField(source="get_schedule_timezone_display", read_only=True)
     images = RegionalRequestImageSerializer(many=True, read_only=True)
     comment_count = serializers.IntegerField(read_only=True)
+    ticket_number = serializers.SerializerMethodField()
     can_edit_content = serializers.SerializerMethodField()
     can_update_assignment = serializers.SerializerMethodField()
     can_delete = serializers.SerializerMethodField()
@@ -118,7 +126,7 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = RegionalRequest
         fields = [
-            "id", "month", "region", "region_name", "title", "content_html", "requester",
+            "id", "ticket_number", "month", "region", "region_name", "title", "content_html", "requester",
             "requested_at", "requested_date", "schedule_timezone", "timezone_label", "schedule_start", "schedule_end",
             "schedule_start_local", "schedule_end_local", "schedule_start_display", "schedule_end_display",
             "status", "status_label", "assignee_schedules", "assignee_regions", "assignee_name", "author_name",
@@ -134,6 +142,10 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
 
     def get_month(self, obj):
         return obj.period_month.strftime("%Y-%m")
+
+    def get_ticket_number(self, obj) -> str | None:
+        numbering = getattr(obj, "numbering", None)
+        return str(numbering) if numbering else None
 
     def get_schedule_start_display(self, obj):
         return local_value(obj.schedule_start, obj.schedule_timezone)
@@ -171,10 +183,7 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
         return value
 
     def validate_requester(self, value):
-        value = value.strip()
-        if not value:
-            raise serializers.ValidationError("요청자를 입력하세요.")
-        return value
+        return registered_staff_name(value)
 
     def validate_content_html(self, value):
         cleaned, image_ids = sanitize_content(value)
@@ -191,7 +200,7 @@ class RegionalRequestSerializer(serializers.ModelSerializer):
         return unique
 
     def validate_assignee_name(self, value):
-        return value.strip()
+        return registered_staff_name(value) if value else ""
 
     def validate(self, attrs):
         start_local = attrs.pop("schedule_start_local", None)

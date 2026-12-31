@@ -1,4 +1,5 @@
 import "./database.css";
+import "./database.desktop.css";
 import type { FeatureDefinition } from "../../shared/feature";
 import DatabaseAdmin from "./DatabaseAdmin";
 

@@ -6,16 +6,16 @@
   color: var(--text);
 }
 .access-panel {
-  --border: #d6d6d6;
-  --border-soft: #e1e1e1;
-  --text: #202528;
+  --border: var(--dark-border, #d6d6d6);
+  --border-soft: var(--dark-border, #e1e1e1);
+  --text: var(--dark-fg, #202528);
   --text-strong: var(--text);
-  --muted: #535a5c;
-  --access-field: #f7f7f7;
-  --access-field-border: #c9c9c9;
-  --access-inactive: #f0f0f0;
-  --access-error: #830e29;
-  --access-error-bg: #f6e8ec;
+  --muted: var(--dark-muted, #535a5c);
+  --access-field: var(--dark-surface, #f7f7f7);
+  --access-field-border: var(--dark-border, #c9c9c9);
+  --access-inactive: var(--dark-hover, #f0f0f0);
+  --access-error: var(--dark-danger, #830e29);
+  --access-error-bg: var(--dark-danger-soft, #f6e8ec);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -73,9 +73,9 @@
 }
 .access-panel .account-field input::placeholder { color: var(--muted); }
 .access-panel .account-input.has-toggle input { padding-right: 64px; }
-.access-panel .account-field :is(input, select):hover:not(:disabled, [aria-invalid="true"]) { border-color: var(--accent); }
+.access-panel .account-field :is(input, select):hover:not(:disabled, [aria-invalid="true"]) { border-color: var(--dark-border, var(--accent)); }
 .access-panel .account-field :is(input, select):focus {
-  border-color: var(--accent);
+  border-color: var(--dark-border, var(--accent));
   background: var(--panel);
   box-shadow: none;
 }
@@ -143,7 +143,7 @@
   display: grid;
   place-items: center;
   padding: 60px 32px;
-  background: #f4f8fb;
+  background: var(--dark-surface, #f4f8fb);
   overflow: hidden;
 }
 .access-identity-content {
@@ -165,7 +165,7 @@
   font-weight: 630;
   line-height: 1.12;
   letter-spacing: -0.055em;
-  color: #132d43;
+  color: var(--dark-fg, #132d43);
 }
 .access-team {
   margin: 16px 0 0;
@@ -182,7 +182,7 @@
   width: 58%;
   height: auto;
   stroke-width: 0.8;
-  color: #dce9f2;
+  color: var(--dark-hover, #dce9f2);
   pointer-events: none;
 }
 @media (min-width: 1800px) {
@@ -236,17 +236,17 @@
 }
 
 @media screen and (max-width: 760px) {
-  .access-panel { background: #f3f6f6; }
+  .access-panel { background: var(--dark-canvas, #f6f8fa); }
   .access-brand {
     min-height: 58px;
     padding: env(safe-area-inset-top) 16px 0;
-    background: #fff;
-    color: #162e33;
+    background: var(--dark-canvas, #fff);
+    color: var(--text);
   }
   .access-brand .app-brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #fff; }
   .access-form-area { align-items: start; padding: 26px 14px max(26px, env(safe-area-inset-bottom)); }
-  .access-form-content { padding: 22px 17px; border: 1px solid #dce5e5; border-radius: 17px; background: #fff; }
-  .access-panel .account-heading h1 { color: #162e33; font-size: 26px; }
+  .access-form-content { padding: 22px 17px; border: 1px solid var(--border); border-radius: 12px; background: var(--dark-canvas, #fff); }
+  .access-panel .account-heading h1 { color: var(--text); font-size: 26px; }
   .access-panel form :is(input, select) { font-size: 16px; }
   .access-panel form :is(input:not([type="checkbox"], [type="radio"]), select, .btn) { min-height: 46px; border-radius: 10px; }
   .access-panel .password-toggle { border-radius: 0 9px 9px 0; }

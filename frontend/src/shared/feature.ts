@@ -8,8 +8,10 @@ import type { ReportSource } from "./featureReport";
 export interface FeaturePageProps {
   data: Bootstrap;
   snapshot: Snapshot;
+  changeMonth?: (next: string) => void;
   /** 공통 기준 월 또는 최신 데이터를 불러오는 중입니다. */
   loading?: boolean;
+  view?: string;
   user: User | null;
   /** 등록된 전체 기능. 변경 이력처럼 기능 목록을 모아 보여 줄 때 씁니다. 다른 기능 폴더를 직접 import하지 않습니다. */
   features: FeatureDefinition[];
@@ -57,6 +59,7 @@ export interface FeatureDefinition {
   homeCard?: { logo: string; tone: "teal" | "mist" | "forest" | "wine" | "sage" | "ink" | "paper" };
   /** 활성 기능 아래 사이드 탭. 기본 화면은 id를 빈 문자열로 등록합니다. */
   subpages?: { id: string; label: string; mobileLabel?: string; Page: ComponentType<FeaturePageProps> }[];
+  /** 데스크톱에서만 기본 하위 메뉴를 대체합니다. */
   /** 이 기능의 주소와 탭 설정을 유지하며 지정된 탭의 하위 메뉴에 표시합니다. */
   parentTab?: string;
   Page: ComponentType<FeaturePageProps>;

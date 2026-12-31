@@ -2,6 +2,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
+from features.regional_requests.tests.factories import register_staff
+
 from core.models import UserActivity
 from core.roles import user_role
 from core.security import must_change_password
@@ -27,16 +29,12 @@ def client_for(user):
 
 
 @pytest.mark.django_db
-def test_members_lists_directory_and_only_different_accounts_are_read_only():
+def test_member_directory_is_admin_only():
     member = person("Member")
     other = person("Other", admin=True)
     client = client_for(member)
-    listed = client.get(URL)
-    assert listed.status_code == 200
-    accounts = {account["id"]: account for account in listed.data["accounts"]}
-    assert accounts[member.pk]["can_edit"] and not accounts[other.pk]["can_edit"]
-    assert not listed.data["assignable_roles"]
-    assert set(accounts[other.pk]) == {"id", "name", "username", "email", "role", "is_active", "can_edit"}
+    assert client.get(URL).status_code == 403
+    assert client.patch(f"{URL}{member.pk}/", {"email": "new@example.com"}, format="json").status_code == 403
     assert client.post(URL, {}, format="json").status_code == 403
     assert client.patch(f"{URL}{other.pk}/", {"name": "Changed"}, format="json").status_code == 403
     assert client.delete(f"{URL}{member.pk}/").status_code == 403
@@ -45,21 +43,50 @@ def test_members_lists_directory_and_only_different_accounts_are_read_only():
 
 
 @pytest.mark.django_db
-def test_member_updates_own_name_and_email_without_account_permissions():
+def test_member_updates_only_own_email():
     member = person("Member")
+    other = person("Other")
     client = client_for(member)
-    url = f"{URL}{member.pk}/"
-    for data in ({"role": "admin"}, {"is_active": False}, {"password": "new-password"}):
-        assert client.patch(url, data, format="json").status_code == 403
-    response = client.patch(url, {"name": "Updated Member", "email": "updated@example.com"}, format="json")
+    url = "/api/profile/email/"
+    for data in ({"role": "admin"}, {"name": "Other"}, {"email": other.email}):
+        assert client.patch(url, data, format="json").status_code == 400
+    response = client.patch(url, {"email": "updated@example.com"}, format="json")
     assert response.status_code == 200, response.data
-    assert response.data["can_edit"]
     member.refresh_from_db()
-    assert member.username == member.first_name == "Updated Member"
     assert member.email == "updated@example.com"
     assert user_role(member) == "user" and member.is_active and member.check_password("1234")
-    assert client.get(URL).status_code == 200
     assert UserActivity.objects.filter(user=member, action="update", target_type="account").exists()
+
+
+@pytest.mark.django_db
+def test_avatar_permissions_and_upload():
+    from io import BytesIO
+    from PIL import Image
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    member = person("Member")
+    own = client_for(member)
+    admin = client_for(person("Admin", admin=True))
+    other = client_for(person("Other"))
+    url = f"{URL}{member.pk}/avatar/"
+    assert own.get("/api/me/").data["avatar"] is None
+    assert APIClient().put(url, {"preset": "01"}).status_code == 403
+    assert other.put(url, {"preset": "01"}).status_code == 403
+    assert own.put(url, {"preset": "13"}).status_code == 400
+    assert own.put(url, {"preset": "07"}, format="json").data["avatar"] == "07"
+    assert own.get("/api/me/").data["avatar"] == "07"
+    assert own.put(url, {"photo": SimpleUploadedFile("bad.png", b"invalid")}).status_code == 400
+    image = BytesIO()
+    Image.new("RGB", (24, 36), "red").save(image, "PNG")
+    result = admin.put(url, {"photo": SimpleUploadedFile("photo.png", image.getvalue())})
+    assert result.status_code == 200, result.data
+    path = result.data["avatar"]
+    assert next(row for row in admin.get(URL).data["accounts"] if row["id"] == member.id)["avatar"] == path
+    assert other.get(path).status_code == 403
+    assert own.get("/api/me/").data["avatar"] == path
+    assert Image.open(BytesIO(own.get(path).content)).size == (384, 384)
+    assert admin.put(url, {"preset": "12"}).status_code == 200
+    assert own.get(path).status_code == 404
 
 
 @pytest.mark.django_db
@@ -243,3 +270,36 @@ def test_only_admin_can_delete_other_member_after_name_confirmation():
     assert not get_user_model().objects.filter(pk=member.pk).exists()
     assert member_client.get("/api/me/").status_code == 403
     assert UserActivity.objects.filter(action="delete", target_type="account", target_id=str(member.pk)).exists()
+
+
+@pytest.mark.django_db
+def test_workspace_avatar_is_a_viewer_specific_thumbnail():
+    from io import BytesIO
+    from PIL import Image
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    owner = person("PhotoOwner")
+    viewer = person("Viewer")
+    client = client_for(viewer)
+    image = BytesIO()
+    Image.new("RGB", (60, 60), "blue").save(image, "PNG")
+    photo_url = f"{URL}{owner.pk}/avatar/"
+    client_for(owner).put(photo_url, {"photo": SimpleUploadedFile("test.png", image.getvalue())})
+    client.put(f"{URL}{viewer.pk}/avatar/", {"preset": "06"})
+    register_staff(owner.first_name, viewer.first_name)
+    url = "/api/operations/regional_requests/"
+    created = client.post(url, {
+        "region": "KR", "assignee_regions": ["NA"], "requester": owner.first_name, "assignee_name": viewer.first_name,
+        "title": "점검", "content_html": "<p>점검</p>",
+        "schedule_start_local": "2026-12-01T20:00", "schedule_end_local": "2026-12-01T21:00",
+    }, format="json")
+    assert created.status_code == 201, created.data
+    row = created.data["row"]
+    assert row["author_avatar"] == row["assignee_avatar"] == "06"
+    icon = row["requester_avatar"]
+    assert client.get(photo_url).status_code == 403
+    assert client_for(person("Other")).get(icon).status_code == 403
+    assert Image.open(BytesIO(client.get(icon).content)).size == (48, 48)
+    comments = f"{url}{row['id']}/comments/"
+    assert client.post(comments, {"content": "확인"}, format="json").data["comment"]["author_avatar"] == "06"
+    assert client.get(comments).data[0]["author_avatar"] == "06"

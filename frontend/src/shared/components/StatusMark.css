@@ -1,0 +1,15 @@
+.request-state-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.request-state-mark.open::before { content: ""; width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
+.request-state-mark.in_progress::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.request-state-mark.completed svg { stroke-width: 2.7; }
+.request-state-mark.open { color: var(--dark-danger, #197638); }
+.request-state-mark.in_progress { color: var(--dark-link, #0969da); }
+.request-state-mark.completed { color: var(--dark-done, #8250df); }

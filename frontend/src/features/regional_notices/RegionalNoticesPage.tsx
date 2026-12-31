@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import "../../shared/components/RegionalPageHeading.css";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import ErrorMessage from "../../shared/components/ErrorMessage";
+import Icon from "../../shared/components/Icon";
+import StatusMark from "../../shared/components/StatusMark";
 import Modal from "../../shared/components/Modal";
 import type { FeaturePageProps } from "../../shared/feature";
 import useMediaQuery from "../../shared/useMediaQuery";
 import {
+  COUNTRY_LABELS,
+  NOTICE_COUNTRIES,
   createNotice,
   deleteNotice,
   listNotices,
@@ -13,31 +18,28 @@ import {
   type RegionalNotice,
   type RegionalNoticeInput,
 } from "./api";
-import NoticeDetail from "./NoticeDetail";
+import type { ScheduleRegion } from "../../shared/regionalTime";
+import NoticeWeek from "./NoticeWeek";
+import NoticeFeed, { NoticePreview, noticePeriod, periodLabels, periodMarks } from "./NoticeFeed";
 import NoticeForm from "./NoticeForm";
-import MonthlyNoticeBoard from "./MonthlyNoticeBoard";
-import {
-  COUNTRY_LABELS,
-  isToday,
-  MonthlyTimeline,
-  NOTICE_COUNTRIES,
-  TodayNotices,
-} from "./NoticeTimeline";
 
-
-export type ViewMode = "timeline" | "today";
+export type ViewMode = "timeline" | "list";
+const PERIODS = ["all", "ongoing", "upcoming", "ended"] as const;
 type RegionFilter = "all" | NoticeCountry;
-type FormMode = "create" | "edit" | null;
+type FormMode = "create" | "copy" | "edit" | null;
 
 export default function RegionalNoticesPage({
   user,
   snapshot,
+  changeMonth,
   refresh,
   setDirty,
   setBusy: setPageBusy,
   view,
 }: FeaturePageProps & { view: ViewMode }) {
   const [notices, setNotices] = useState<RegionalNotice[]>([]);
+  const [zone, setZone] = useState<ScheduleRegion>("KR");
+  const [period, setPeriod] = useState<typeof PERIODS[number]>("all");
   const [region, setRegion] = useState<RegionFilter>("all");
   const [selected, setSelected] = useState<RegionalNotice | null>(null);
   const [formMode, setFormMode] = useState<FormMode>(null);
@@ -47,35 +49,50 @@ export default function RegionalNoticesPage({
   const [formDirty, setFormDirty] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
-  const boardRef = useRef<HTMLDivElement>(null);
-  const mobile = useMediaQuery("screen and (max-width: 680px)");
+  const mobile = useMediaQuery("screen and (max-width: 800px)");
 
+  const calendar = view === "timeline";
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const rows = await listNotices(snapshot.month);
+      const rows = await listNotices(snapshot.month, calendar);
       setNotices(rows);
       setSelected((current) => current ? rows.find((row) => row.id === current.id) ?? null : null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "작업공지를 불러오지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "작업 공지를 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
-  }, [snapshot.month]);
+  }, [snapshot.month, calendar]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => () => setDirty(false), [setDirty]);
 
+  const [now, setNow] = useState(Date.now);
+  const periodCounts = useMemo(() => {
+    const counts = { all: 0, ongoing: 0, upcoming: 0, ended: 0 };
+    for (const notice of notices) {
+      if (region !== "all" && notice.country_code !== region) continue;
+      counts.all++;
+      counts[noticePeriod(notice, now)]++;
+    }
+    return counts;
+  }, [notices, region, now]);
+  const periodRows = useMemo(
+    () => view === "list" && period !== "all"
+      ? notices.filter(notice => noticePeriod(notice, now) === period)
+      : notices,
+    [view, period, notices, now],
+  );
   const filtered = useMemo(
-    () => region === "all" ? notices : notices.filter((notice) => notice.country_code === region),
-    [notices, region],
+    () => region === "all" ? periodRows : periodRows.filter((notice) => notice.country_code === region),
+    [periodRows, region],
   );
-  const todayRows = useMemo(
-    () => notices.filter(isToday),
-    [notices],
-  );
-
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const onFormDirty = useCallback((value: boolean) => {
     setFormDirty(value);
     setDirty(value);
@@ -94,6 +111,13 @@ export default function RegionalNoticesPage({
     setError("");
   }
 
+  function openCopy(notice: RegionalNotice) {
+    setEditing(notice);
+    setConfirmDelete(false);
+    setFormMode("copy");
+    setError("");
+  }
+
   async function save(values: RegionalNoticeInput) {
     setBusy(true);
     setPageBusy(true);
@@ -108,7 +132,7 @@ export default function RegionalNoticesPage({
       await Promise.all([load(), refresh()]);
     } catch (cause) {
       const fieldError = cause instanceof ApiError && Object.values(cause.fieldErrors).flat()[0];
-      setError(fieldError || (cause instanceof Error ? cause.message : "작업공지를 저장하지 못했습니다."));
+      setError(fieldError || (cause instanceof Error ? cause.message : "작업 공지를 저장하지 못했습니다."));
     } finally {
       setBusy(false);
       setPageBusy(false);
@@ -126,7 +150,7 @@ export default function RegionalNoticesPage({
       setConfirmDelete(false);
       await Promise.all([load(), refresh()]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "작업공지를 삭제하지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "작업 공지를 삭제하지 못했습니다.");
     } finally {
       setBusy(false);
       setPageBusy(false);
@@ -136,51 +160,62 @@ export default function RegionalNoticesPage({
   function selectFromTimeline(notice: RegionalNotice) {
     setSelected(notice);
     setConfirmDelete(false);
-    if (!mobile) window.requestAnimationFrame(() => {
-      boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
   }
+
+  const createButton = user && (
+    <button
+      type="button"
+      className="btn btn-primary regional-notice-create"
+      onClick={() => { setSelected(null); setConfirmDelete(false); setFormMode("create"); setError(""); }}
+    >
+      <span aria-hidden="true">＋</span> 작업 공지 생성
+    </button>
+  );
 
   return (
     <div className="regional-notice-page">
       <span className="eyebrow">WORK NOTICES</span>
-      <header className="regional-notice-heading">
-        <div>
-          <h1>작업공지</h1>
-          <p>한 달의 작업 일정을 리전 타임라인으로 확인하고 오늘 작업을 빠르게 구분합니다.</p>
-        </div>
-        {user && (
-          <button
-            type="button"
-            className="btn btn-primary regional-notice-create"
-            onClick={() => { setSelected(null); setFormMode("create"); setError(""); }}
-          >
-            <span aria-hidden="true">＋</span> 작업공지 생성
-          </button>
-        )}
-      </header>
+      {!calendar && <header className="regional-notice-heading regional-page-heading">
+        {mobile && <h1>공지 목록</h1>}
+        {createButton}
+      </header>}
 
-      {view === "timeline" && (
-        <section className="regional-notice-controls" aria-label="작업공지 리전 필터">
+      {!calendar && (
+        <section className="regional-notice-controls" aria-label="작업 공지 필터">
+          <div className="notice-period-filter" role="group" aria-label="상태 선택">
+            <span lang="en">STATUS</span>
+            {PERIODS.map(value => (
+              <button key={value} type="button" className={`is-${value}`} aria-pressed={period === value}
+                onClick={() => { setPeriod(value); setConfirmDelete(false); }}>
+                {!mobile && (value === "all" ? <Icon name="layers" size={15} /> : <StatusMark status={periodMarks[value]} />)}
+                {value === "all" ? "전체" : periodLabels[value]}
+                {!mobile && <b>{periodCounts[value]}</b>}
+              </button>
+            ))}
+          </div>
         <div className="regional-notice-region-filter" role="group" aria-label="리전 선택">
+          <span lang="en">REGION</span>
           <button
             type="button"
             className={region === "all" ? "is-active" : ""}
+            aria-pressed={region === "all"}
             onClick={() => setRegion("all")}
           >
-            <span>전체 리전</span><b>{notices.length}</b>
+            {!mobile && <Icon name="globe" size={15} />}
+            <span>전체 리전</span><b>{periodRows.length}</b>
           </button>
           {NOTICE_COUNTRIES.map((country) => {
-            const count = notices.filter((notice) => notice.country_code === country).length;
+            const count = periodRows.filter((notice) => notice.country_code === country).length;
             return (
               <button
                 type="button"
                 className={`is-${country.toLowerCase()}${region === country ? " is-active" : ""}`}
+                aria-pressed={region === country}
                 onClick={() => setRegion(country)}
                 key={country}
               >
                 <i />
-                <span>{country}<small>{COUNTRY_LABELS[country]}</small></span>
+                <span>{country === "COMMON" ? "공통" : country}<small>{COUNTRY_LABELS[country]}</small></span>
                 <b>{count}</b>
               </button>
             );
@@ -190,59 +225,63 @@ export default function RegionalNoticesPage({
       )}
 
       {error && !formMode && <ErrorMessage message={error} />}
-      {loading ? (
-        <div className="regional-notice-loading" role="status">작업공지를 불러오고 있습니다…</div>
-      ) : view === "timeline" ? (
-        <>
-          <MonthlyTimeline rows={filtered} month={snapshot.month} onSelect={selectFromTimeline} />
-          <div ref={boardRef} className="regional-notice-month-board-anchor">
-            <MonthlyNoticeBoard
-              rows={filtered}
-              month={snapshot.month}
-              selected={selected}
-              previewInline={!mobile}
-              busy={busy}
-              confirmDelete={confirmDelete}
-              onSelect={setSelected}
-              onEdit={openEdit}
-              onRequestDelete={(notice) => { setSelected(notice); setConfirmDelete(true); }}
-              onCancelDelete={() => setConfirmDelete(false)}
-              onDelete={() => void remove()}
-            />
-          </div>
-        </>
-      ) : (
-        <TodayNotices rows={todayRows} onSelect={setSelected} />
+      {calendar && changeMonth && (
+        <NoticeWeek month={snapshot.month} changeMonth={changeMonth} rows={filtered} now={now}
+          zone={zone} onZone={setZone} region={region} onRegion={setRegion} onSelect={selectFromTimeline} loading={loading} />
       )}
-
-      {selected && (view === "today" || mobile) && !formMode && (
+      {loading && !calendar && (
+        <div className="regional-notice-loading" role="status">작업 공지를 불러오고 있습니다…</div>
+      )}
+      {!loading && view === "list" && (
+        <NoticeFeed
+          inline={!mobile}
+          onCopy={user ? openCopy : undefined}
+          notices={notices}
+          onRelated={notice => {
+            setRegion("all");
+            setPeriod("all");
+            setSelected(notice);
+            setConfirmDelete(false);
+            requestAnimationFrame(() => document.querySelector('.notice-feed-row[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }));
+          }}
+          now={now}
+          rows={filtered}
+          selected={selected}
+          busy={busy}
+          confirmDelete={confirmDelete}
+          onSelect={notice => { setSelected(notice); setConfirmDelete(false); }}
+          onEdit={openEdit}
+          onRequestDelete={notice => { setSelected(notice); setConfirmDelete(true); }}
+          onCancelDelete={() => setConfirmDelete(false)}
+          onDelete={() => void remove()}
+        />
+      )}
+      {selected && (mobile || calendar) && !formMode && (
         <Modal
-          title="작업공지 상세"
+          title="작업 공지 상세"
           className="regional-notice-detail-modal"
           closeOnBackdrop
           onClose={() => { if (!busy) { setSelected(null); setConfirmDelete(false); } }}
         >
-          <NoticeDetail
-            notice={selected}
-            busy={busy}
-            confirmDelete={confirmDelete}
-            onEdit={openEdit}
-            onRequestDelete={() => setConfirmDelete(true)}
-            onCancelDelete={() => setConfirmDelete(false)}
-            onDelete={() => void remove()}
-          />
+            <NoticePreview onCopy={user ? openCopy : undefined} active={selected} notices={notices} now={now} zone={calendar ? zone : "KR"}
+              onRelated={selectFromTimeline} busy={busy} confirmDelete={confirmDelete}
+              onEdit={openEdit} onRequestDelete={() => setConfirmDelete(true)}
+              onCancelDelete={() => setConfirmDelete(false)} onDelete={() => void remove()} />
         </Modal>
       )}
 
       {formMode && (
         <Modal
-          title={formMode === "create" ? "작업공지 생성" : "작업공지 수정"}
+          title={formMode === "edit" ? "작업 공지 수정" : "작업 공지 생성"}
           className="regional-notice-form-modal"
           onClose={closeForm}
         >
           <NoticeForm
+            notices={calendar ? notices.filter(row => row.month === (formMode === "create" ? snapshot.month : editing?.month)) : notices}
             notice={formMode === "edit" ? editing : null}
+            template={formMode === "copy" ? editing : null}
             month={snapshot.month}
+            initialCountry={region === "all" ? "KR" : region}
             busy={busy}
             error={error}
             onSubmit={save}

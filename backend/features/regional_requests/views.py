@@ -2,7 +2,7 @@ import mimetypes
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, OuterRef, Subquery
+from django.db.models import Count, Min, OuterRef, Subquery
 from django.db.models.functions import Coalesce
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
@@ -17,6 +17,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.avatars import with_avatars
+from core.models import UserActivity
 from core.roles import CanWrite, can_modify_owned_record, display_name, record_activity
 from reporting.months import request_month
 from reporting.services import bump, check_record_version, lock_state, record_log
@@ -24,6 +26,7 @@ from reporting.history import capture_history
 
 from .models import RegionalRequest, RegionalRequestComment, RegionalRequestImage
 from .serializers import RegionalRequestCommentSerializer, RegionalRequestImageSerializer, RegionalRequestSerializer
+from .slack import enqueue_request_notification
 
 
 ASSIGNMENT_FIELDS = {"status", "assignee_regions", "assignee_name"}
@@ -44,7 +47,7 @@ def request_queryset():
         .values("total")
     )
     return (
-        RegionalRequest.objects.select_related("author").prefetch_related("images")
+        RegionalRequest.objects.select_related("author", "numbering").prefetch_related("images")
         .annotate(comment_count=Coalesce(Subquery(comment_count), 0))
     )
 
@@ -103,8 +106,21 @@ def ticket_snapshot(ticket):
     }
 
 
+def serialize_rows(rows, request):
+    data = RegionalRequestSerializer(rows, many=True, context={"request": request}).data
+    # requested_at is editable. Use the registration event for the creation date.
+    registrations = UserActivity.objects.filter(
+        action="create", target_type="regional_request", target_id__in=[str(row.pk) for row in rows],
+    ).values("target_id").annotate(created=Min("created_at"))
+    dates = {event["target_id"]: event["created"] for event in registrations}
+    for item in data:
+        created = dates.get(str(item["id"]))
+        item["created_at"] = created.isoformat() if created else None
+    return with_avatars(request, rows, data)
+
+
 def serialize(ticket, request):
-    return RegionalRequestSerializer(ticket, context={"request": request}).data
+    return serialize_rows([ticket], request)[0]
 
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -121,7 +137,7 @@ class RegionalRequestListCreateView(APIView):
             tickets = [ticket for ticket in tickets if region in ticket.assignee_regions]
         now = timezone.now()
         tickets.sort(key=lambda ticket: (abs((ticket.schedule_start - now).total_seconds()), ticket.schedule_start, ticket.pk))
-        return Response(RegionalRequestSerializer(tickets, many=True, context={"request": request}).data)
+        return Response(serialize_rows(tickets, request))
 
     @transaction.atomic
     def post(self, request):
@@ -139,8 +155,9 @@ class RegionalRequestListCreateView(APIView):
         ticket = request_queryset().get(pk=ticket.pk)
         after = ticket_snapshot(ticket)
         bump(state)
-        record_log(request, "regional_requests", "create", f"요청작업 등록 · {ticket.title}", after=after, month=ticket.period_month)
-        record_activity(request, "create", f"권역 요청작업 #{ticket.pk} 등록: {ticket.title}", "regional_request", ticket.pk, after=after)
+        record_log(request, "regional_requests", "create", f"요청 작업 등록 · {ticket.title}", after=after, month=ticket.period_month)
+        record_activity(request, "create", f"권역 요청 작업 #{ticket.pk} 등록: {ticket.title}", "regional_request", ticket.pk, after=after)
+        enqueue_request_notification(ticket)
         return Response({"revision": state.revision, "row": serialize(ticket, request)}, status=status.HTTP_201_CREATED)
 
 
@@ -179,8 +196,8 @@ class RegionalRequestDetailView(APIView):
         ticket = request_queryset().get(pk=ticket.pk)
         after = ticket_snapshot(ticket)
         bump(state)
-        record_log(request, "regional_requests", "update", f"요청작업 수정 · {ticket.title}", before=before, after=after, month=ticket.period_month)
-        record_activity(request, "update", f"권역 요청작업 #{ticket.pk} 수정: {ticket.title}", "regional_request", ticket.pk, before=before, after=after)
+        record_log(request, "regional_requests", "update", f"요청 작업 수정 · {ticket.title}", before=before, after=after, month=ticket.period_month)
+        record_activity(request, "update", f"권역 요청 작업 #{ticket.pk} 수정: {ticket.title}", "regional_request", ticket.pk, before=before, after=after)
         return Response({"revision": state.revision, "row": serialize(ticket, request)})
 
     @transaction.atomic
@@ -188,7 +205,7 @@ class RegionalRequestDetailView(APIView):
         state = lock_state()
         ticket = self.get_ticket(pk, lock=True)
         if not can_modify_owned_record(request.user, ticket.author_id):
-            raise PermissionDenied("작성자 또는 관리자만 요청작업을 삭제할 수 있습니다.")
+            raise PermissionDenied("작성자 또는 관리자만 요청 작업을 삭제할 수 있습니다.")
         check_record_version(request, 'regional_requests', ticket)
         before = ticket_snapshot(ticket)
         period_month = ticket.period_month
@@ -196,8 +213,8 @@ class RegionalRequestDetailView(APIView):
         capture_history(request, 'regional_requests')
         ticket.delete()
         bump(state)
-        record_log(request, "regional_requests", "delete", f"요청작업 삭제 · {title}", before=before, month=period_month)
-        record_activity(request, "delete", f"권역 요청작업 #{pk} 삭제: {title}", "regional_request", pk, before=before)
+        record_log(request, "regional_requests", "delete", f"요청 작업 삭제 · {title}", before=before, month=period_month)
+        record_activity(request, "delete", f"권역 요청 작업 #{pk} 삭제: {title}", "regional_request", pk, before=before)
         return Response({"revision": state.revision})
 
 
@@ -207,7 +224,8 @@ class RegionalRequestCommentsView(APIView):
 
     def get(self, request, pk):
         ticket = get_object_or_404(RegionalRequest, pk=pk)
-        return Response(RegionalRequestCommentSerializer(ticket.comments.all(), many=True).data)
+        comments = ticket.comments.all()
+        return Response(with_avatars(request, comments, RegionalRequestCommentSerializer(comments, many=True).data))
 
     @transaction.atomic
     def post(self, request, pk):
@@ -218,10 +236,11 @@ class RegionalRequestCommentsView(APIView):
         capture_history(request, "regional_requests")
         comment = serializer.save(request=ticket, author_name=display_name(request.user))
         bump(state)
-        summary = f"요청작업 코멘트 등록 · {ticket.title}"
+        summary = f"요청 작업 코멘트 등록 · {ticket.title}"
         record_log(request, "regional_requests", "create", summary, after=serializer.data, month=ticket.period_month)
         record_activity(request, "create", summary, "regional_request_comment", comment.pk, after=serializer.data)
-        return Response({"comment": serializer.data, "comment_count": ticket.comments.count()}, status=status.HTTP_201_CREATED)
+        data = with_avatars(request, [comment], [dict(serializer.data)])[0]
+        return Response({"comment": data, "comment_count": ticket.comments.count()}, status=status.HTTP_201_CREATED)
 
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -255,7 +274,7 @@ class ImageUploadView(APIView):
         cutoff = timezone.now() - timedelta(days=1)
         lock_state()
         for orphan in RegionalRequestImage.objects.filter(uploader=request.user, request__isnull=True, created_at__lt=cutoff):
-            record_log(request, "regional_requests", "delete", "요청작업 미첨부 이미지 정리",
+            record_log(request, "regional_requests", "delete", "요청 작업 미첨부 이미지 정리",
                        before={"id": orphan.pk, "original_name": orphan.original_name})
             orphan.delete()
         image = RegionalRequestImage.objects.create(
@@ -263,7 +282,7 @@ class ImageUploadView(APIView):
             file=upload,
             original_name=upload.name[:255],
         )
-        record_log(request, "regional_requests", "create", "요청작업 이미지 업로드", after={"id": image.pk, "original_name": image.original_name})
+        record_log(request, "regional_requests", "create", "요청 작업 이미지 업로드", after={"id": image.pk, "original_name": image.original_name})
         return Response(RegionalRequestImageSerializer(image).data, status=status.HTTP_201_CREATED)
 
 

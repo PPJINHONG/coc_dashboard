@@ -22,7 +22,7 @@ interface AuthContextValue {
   login: (name: string, password: string) => Promise<User>;
   register: (data: Registration) => Promise<void>;
   changePassword: (password: string, confirmPassword: string) => Promise<User>;
-  updateProfile: (profile: Pick<User, "id" | "name" | "username" | "email">) => void;
+  updateProfile: (profile: Pick<User, "id" | "name" | "username" | "email" | "avatar">) => void;
   logout: () => Promise<void>;
 }
 
@@ -101,8 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [toAnon]);
 
-  const updateProfile = useCallback(({ id, name, username, email }: Pick<User, "id" | "name" | "username" | "email">) => {
-    setUser(current => current?.id === id ? { ...current, name, username, email } : current);
+  const updateProfile = useCallback(({ id, name, username, email, avatar }: Pick<User, "id" | "name" | "username" | "email" | "avatar">) => {
+    setUser(current => current?.id === id ? { ...current, name, username, email, avatar: avatar ?? current.avatar } : current);
   }, []);
 
   const value = useMemo<AuthContextValue>(

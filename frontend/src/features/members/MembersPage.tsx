@@ -7,6 +7,8 @@ import Panel from "../../shared/components/Panel";
 import ErrorMessage from "../../shared/components/ErrorMessage";
 import { errorMessage } from "../../shared/errors";
 import { deleteMember, getMembers, resetMemberPassword, saveMember, type Member, type MemberList } from "./api";
+import ProfileAvatar from "../../shared/components/ProfileAvatar";
+import AvatarPicker from "../../shared/components/AvatarPicker";
 import MemberProfileEdit from "./MemberProfileEdit";
 
 const ROLES = { admin: "관리자", user: "사용자", readonly: "옵저버" } satisfies Record<AccountRole, string>;
@@ -32,7 +34,8 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   const [deleteError, setDeleteError] = useState("");
   const [editingProfile, setEditingProfile] = useState(false);
   const isAdmin = Boolean(user?.is_staff);
-  const allowed = isAdmin || user?.role === "user";
+  const allowed = isAdmin;
+  const editing = result.accounts.find(member => member.id === draft?.id);
 
   async function load() {
     setLoading(true);
@@ -115,16 +118,7 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
   return <div className="members-page report-sections">
     <header className="section-head"><div><span className="eyebrow">MEMBERS</span><h1>회원정보</h1><p className="section-sub">{isAdmin ? "이름 로그인·이메일·역할·계정 상태 관리" : "회원 목록을 조회하고 내 계정 정보를 관리하세요."}</p></div>
       {isAdmin && <button className="btn btn-primary" disabled={loading || saving} onClick={() => open()}>회원 추가</button>}</header>
-    {user && <Panel title="내 정보">
-      <div className="members-profile">
-        <dl>
-          <div><dt>이름 (로그인)</dt><dd>{user.name}</dd></div>
-          <div><dt>이메일</dt><dd>{user.email || "미등록"}</dd></div>
-          <div><dt>역할</dt><dd>{ROLES[user.role ?? (isAdmin ? "admin" : "user")]}</dd></div>
-        </dl>
-        <button type="button" className="btn btn-primary" disabled={saving} onClick={() => setEditingProfile(true)}>내 정보 수정</button>
-      </div>
-    </Panel>}
+
     <ErrorMessage message={error} />
     <Panel title="필터"><div className="members-filters">
       <label>이름 / 이메일<input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="회원 검색" /></label>
@@ -136,7 +130,7 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
       {loading ? <p className="members-empty" role="status">회원 불러오는 중…</p> : <div className="report-table-scroll" role="region" aria-label="회원 목록" tabIndex={0}><table className="report-table members-table">
         <thead><tr>{["이름 (로그인)", "이메일", "역할", "계정 상태", ...(isAdmin ? ["비밀번호", "로그인 상태", "최근 로그인"] : []), "관리"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
         <tbody>{visible.map((member) => <tr key={member.id}>
-          <td><button className="members-account-link" onClick={() => open(member)}>{member.name}</button></td>
+          <td><button className="members-account-link" onClick={() => open(member)}><ProfileAvatar name={member.name} value={member.avatar} size={26} />{member.name}</button></td>
           <td data-label="이메일">{member.email}</td><td data-label="역할">{ROLES[member.role]}</td>
           <td data-label="계정 상태"><span className="report-badge" data-active={member.is_active}>{member.is_active ? "활성" : "비활성"}</span></td>
           {isAdmin && <><td data-label="비밀번호">{member.must_change_password ? "변경 필요" : "설정 완료"}</td>
@@ -174,6 +168,9 @@ export default function MembersPage({ user, refresh, setBusy, setDirty }: Featur
     </Modal>}
 
     {draft && <Modal title={draft.id ? "회원 정보" : "회원 추가"} className="members-modal" onClose={close}>
+      {editing?.can_edit && <AvatarPicker account={editing} disabled={saving} setBusy={setBusy}
+        onSaved={avatar => setResult(current => ({ ...current, accounts: current.accounts.map(member =>
+          member.id === editing.id ? { ...member, avatar } : member) }))} />}
       <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="members-form">
         <fieldset disabled={saving || !draft.can_edit} className="members-fields">
           <label>이름 (로그인 이름)<input value={draft.name} required maxLength={150} placeholder="고유한 이름" onChange={(event) => change({ name: event.target.value })} /></label>

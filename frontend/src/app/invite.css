@@ -100,8 +100,8 @@
   color: var(--text);
 }
 .invite-active .invite-status {
-  background: #e7f5ec;
-  color: #1d6b3a;
+  background: var(--dark-selected-soft, #e7f5ec);
+  color: var(--dark-success, #1d6b3a);
 }
 .invite-item:not(.invite-active) {
   opacity: 0.7;

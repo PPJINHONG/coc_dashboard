@@ -16,7 +16,7 @@
   gap: 8px;
   min-height: 36px;
   padding: 8px 13px;
-  background: #fff;
+  background: var(--dark-canvas, #fff);
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text);
@@ -32,8 +32,8 @@
 }
 .btn:hover:not(:disabled),
 .icon-button:hover:not(:disabled) {
-  background: #f5f8fa;
-  border-color: #bdc9d4;
+  background: var(--dark-surface, #f5f8fa);
+  border-color: var(--dark-border, #bdc9d4);
 }
 .btn-primary {
   background: var(--accent);
@@ -44,13 +44,28 @@
   background: var(--teal-hover);
   border-color: var(--teal-hover);
 }
+@media screen {
+  .btn-primary {
+    --primary-action-bg: var(--primary-action);
+    background: var(--primary-action-bg);
+    border-color: #1f232826;
+  }
+  .btn-primary:hover:not(:disabled) {
+    --primary-action-bg: var(--primary-action-hover);
+    background: var(--primary-action-bg);
+    border-color: #1f232826;
+  }
+  .btn-primary:active:not(:disabled) {
+    --primary-action-bg: var(--primary-action-pressed);
+  }
+}
 .btn-danger {
-  color: #bc4350;
+  color: var(--dark-danger, #bc4350);
   border-color: var(--border);
-  background: #fff;
+  background: var(--dark-canvas, #fff);
 }
 .btn-danger:hover:not(:disabled) {
-  background: #fff4f4;
+  background: var(--dark-danger-soft, #fff4f4);
   border-color: #dca6ad;
 }
 .btn-sm {
@@ -94,7 +109,7 @@ select {
   width: 100%;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--dark-canvas, #fff);
   color: var(--text-strong);
   padding: 9px 11px;
   font-size: 12px;
@@ -110,19 +125,19 @@ textarea::placeholder {
 input:hover:not(:disabled),
 select:hover:not(:disabled),
 textarea:hover:not(:disabled) {
-  border-color: #bac7d2;
+  border-color: var(--dark-border, #bac7d2);
 }
 input:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: #7288aa;
-  box-shadow: 0 0 0 3px #dde3ec;
+  border-color: var(--dark-muted, #7288aa);
+  box-shadow: 0 0 0 3px var(--dark-border, #dde3ec);
 }
 input:disabled,
 textarea:disabled,
 select:disabled {
-  background: #f5f7f9;
+  background: var(--dark-surface, #f5f7f9);
   color: var(--muted);
   cursor: not-allowed;
 }
@@ -140,8 +155,8 @@ textarea {
 .error {
   padding: 10px 12px;
   border-radius: 6px;
-  color: #af3b48;
-  background: #fff4f4;
+  color: var(--dark-danger, #af3b48);
+  background: var(--dark-danger-soft, #fff4f4);
   font-size: 12px;
   margin: 0;
 }
@@ -205,7 +220,7 @@ textarea {
   display: flex;
   gap: 3px;
   padding: 4px;
-  background: #f1f4f6;
+  background: var(--dark-surface, #f1f4f6);
   border-radius: 7px;
 }
 .auth-switch button {
@@ -223,7 +238,7 @@ textarea {
   color: var(--text-strong);
 }
 .auth-switch button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--dark-canvas, #fff);
   color: var(--text-strong);
   border-color: var(--border);
   box-shadow: 0 1px 3px #17242f07;
@@ -265,13 +280,13 @@ textarea {
   padding: 0 11px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--dark-canvas, #fff);
   color: var(--muted);
   font-weight: 400;
 }
 .search-control:focus-within {
-  border-color: #8a9db9;
-  box-shadow: 0 0 0 3px #edf0f5;
+  border-color: var(--dark-muted, #8a9db9);
+  box-shadow: 0 0 0 3px var(--dark-hover, #edf0f5);
 }
 .search-control input {
   border: 0;

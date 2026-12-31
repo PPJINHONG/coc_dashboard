@@ -1,0 +1,33 @@
+@media screen and (width > 800px) {
+  .app-shell:not(.mobile-workspace) .report-main[data-management] {
+    :is(.members-page, .members-modal) {
+      --text: var(--dark-fg, #1f2328);
+      --muted: var(--dark-muted, #59636e);
+      --border: var(--dark-border, #d1d9e0);
+      --border-soft: var(--dark-border, #d8dee4);
+      --member-danger: var(--dark-danger, #cf222e);
+      --member-danger-soft: var(--dark-danger-soft, #ffebe9);
+      --grid-head: var(--panel-2);
+      --grid-label: var(--muted);
+    }
+    .members-page { gap: 16px; }
+    .members-profile .btn-primary:enabled { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+    .members-profile .btn-primary:enabled:hover { background: var(--dark-hover, #eff2f5); }
+    .members-filters label { font-size: 12px; font-weight: 600; }
+    .members-table .members-account-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      &:hover { color: var(--dark-link, #0550ae); text-decoration: underline; }
+    }
+    .members-table :is(th, td):last-child { text-align: right; }
+    .members-row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    :is(.members-form, .members-profile-editor) { padding: 0; gap: 16px; }
+    .members-fields { padding: 0; border: none; gap: 16px; }
+    .members-fields label { font-weight: 600; }
+    .members-fields :is(input, select) { font-weight: 400; }
+    .member-password-reset { border-radius: 6px; background: var(--dark-canvas, white); border-color: #ff8182; }
+  }
+}

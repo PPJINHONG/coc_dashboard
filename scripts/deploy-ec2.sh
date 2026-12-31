@@ -154,6 +154,10 @@ printf '백업 완료 · %s\n' "$backup_dir"
 backend_stopped=false
 "${compose[@]}" up -d --no-deps --wait --wait-timeout 180 backend || fail "백엔드를 반영하지 못했습니다."
 check_image backend "$backend_image"
+"${compose[@]}" up -d --no-deps --wait --wait-timeout 180 slack-worker || fail "Slack 알림 워커를 반영하지 못했습니다."
+check_image slack-worker "$backend_image"
+"${compose[@]}" up -d --no-deps --wait --wait-timeout 180 resource-month-worker || fail "인프라 월별 복사 워커를 반영하지 못했습니다."
+check_image resource-month-worker "$backend_image"
 "${compose[@]}" up -d --no-deps --wait --wait-timeout 180 frontend || fail "프런트엔드를 반영하지 못했습니다."
 check_image frontend "$frontend_image"
 

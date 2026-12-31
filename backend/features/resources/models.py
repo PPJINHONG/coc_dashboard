@@ -39,3 +39,12 @@ class InfrastructureResource(CurrentRow):
             models.UniqueConstraint(fields=['period_month', 'region', 'service'], name='unique_monthly_resource_service'),
             month_first_day_check('resource_month_first_day'),
         ]
+
+
+class ResourceMonthStart(models.Model):
+    """모든 행을 삭제해도 같은 달을 다시 초기화하지 않도록 기록합니다."""
+
+    period_month = models.DateField(primary_key=True)
+
+    class Meta:
+        db_table = 'infra_resource_month_starts'

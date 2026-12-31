@@ -1,0 +1,49 @@
+@media screen and (width > 800px) {
+  .app-shell:not(.mobile-workspace) .report-main[data-management] {
+    :is(.db-workspace, .db-layout, .db-content) { gap: 16px; }
+    .db-table-list { padding: 12px 8px; gap: 12px; }
+    :is(.db-table-list, .db-query) label { font-size: 12px; font-weight: 600; color: var(--text); }
+    .db-table-list nav { gap: 2px; }
+    .db-table-button {
+      gap: 2px;
+      padding: 8px 12px;
+      overflow-wrap: anywhere;
+      strong { color: var(--text); font-size: 14px; }
+      span, small { font-size: 12px; }
+      &:hover { background: var(--dark-hover, var(--panel-2)); }
+      &:focus-visible { outline-offset: -2px; }
+      &.selected { background: var(--dark-hover, #eaeef2); border-color: transparent; box-shadow: inset 3px 0 var(--dark-border, var(--accent)); }
+      &.selected strong { font-weight: 600; }
+    }
+    .db-table-heading h2 { font-size: 16px; font-weight: 600; }
+    :is(.db-table-heading p, .db-pagination, .db-pk, .db-constraints) { font-size: 12px; }
+    .db-mode-switch {
+      display: flex;
+      align-self: stretch;
+      gap: 8px;
+      padding: 0;
+      background: var(--dark-canvas, white);
+      border: none;
+      border-radius: 0;
+      border-bottom: 1px solid var(--border);
+      button {
+        flex: none;
+        height: 40px;
+        padding: 0 12px;
+        font-size: 14px;
+        font-weight: 400;
+        background: transparent;
+        color: var(--text);
+        border: none;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        box-shadow: none;
+        &:hover { background: var(--dark-hover, var(--panel-2)); }
+        &[aria-pressed=true] { border-bottom-color: #fd8c73; font-weight: 600; }
+      }
+    }
+    .db-query { padding: 12px 16px; gap: 8px; }
+    .db-query .btn { min-height: 32px; }
+    .db-data-table td { font-variant-numeric: tabular-nums; }
+  }
+}

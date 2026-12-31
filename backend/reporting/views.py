@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.roles import is_report_reader
+from features.resources.rollover import initialize_resources
 
 from . import registry
 from .models import Region, StaffMember
@@ -65,6 +66,7 @@ class SnapshotView(ReportingView):
     def get(self, request):
         month = request_month(request)
         state = lock_state()
+        initialize_resources(month, state)
         if is_report_reader(request.user):
             sections = registry.sections()
             payload = {'revision': state.revision, 'updated_at': state.updated_at, 'month': month_label(month),

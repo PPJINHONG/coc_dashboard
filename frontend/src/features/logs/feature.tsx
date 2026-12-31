@@ -1,5 +1,6 @@
 import homeLogo from "./home-logo.svg";
 import "./logs.css";
+import "./logs.desktop.css";
 import type { FeatureDefinition } from "../../shared/feature";
 import LogsPage from "./LogsPage";
 

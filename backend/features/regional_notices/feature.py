@@ -19,7 +19,7 @@ def totals(month):
 
 FEATURE = Feature(
     tabs=("regional_notices",),
-    tables={"ops_regional_notices": "권역별 작업공지"},
+    tables={"ops_regional_notices": "권역별 작업 공지"},
     histories=(History(key="regional_notices", models=(RegionalNotice,), scope=history_scope),),
     totals=totals,
 )

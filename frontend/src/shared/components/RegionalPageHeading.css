@@ -1,0 +1,33 @@
+@media screen and (width > 800px) {
+  html:has(.regional-page-heading) { scrollbar-gutter: stable; }
+  header.regional-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    color: var(--dark-fg, #1f2328);
+    font-family: "Pretendard Variable", sans-serif;
+  }
+  header.regional-page-heading h1 {
+    margin: 0;
+    color: inherit;
+    font: 650 26px/1.3 "Pretendard Variable", sans-serif;
+    letter-spacing: -.03em;
+  }
+  header.regional-page-heading button.btn.btn-primary {
+    min-height: 34px;
+    padding: 6px 13px;
+    gap: 8px;
+    border: 1px solid #1f232826;
+    border-radius: 6px;
+    background: var(--primary-action-bg);
+    color: white;
+    box-shadow: 0 1px 0 #1f23280a;
+    font: 600 14px/normal "Pretendard Variable", sans-serif;
+    letter-spacing: normal;
+  }
+  header.regional-page-heading button.btn.btn-primary:hover:enabled { background: var(--primary-action-bg); border-color: #1f232826; }
+  header.regional-page-heading button.btn.btn-primary:focus-visible { outline: 2px solid var(--dark-link, #0969da); outline-offset: 2px; }
+  header.regional-page-heading button.btn > span { margin: 0; font-size: 18px; line-height: 1; }
+}

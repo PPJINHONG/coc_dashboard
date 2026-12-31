@@ -62,7 +62,7 @@ function toApiError(status: number, data: unknown): ApiError {
 
 export async function request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
 
   if (method !== 'GET') {
     let token = getCookie('csrftoken');
@@ -79,7 +79,7 @@ export async function request<T>(method: HttpMethod, path: string, body?: unknow
       method,
       credentials: 'include',
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, MSG_SERVER);

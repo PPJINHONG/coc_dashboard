@@ -1,7 +1,17 @@
 .new-report-page {
-  --new-report-chart-dark: #1c2638;
-  --new-report-chart-mid: #65758b;
-  --new-report-chart-light: #a0aec2;
+  --report-kr: #0088ed;
+  --report-na: #00b8bf;
+  --report-eu: #8250df;
+}
+
+.new-report-sheet [data-area="KR"] { --report-area: var(--report-kr); }
+.new-report-sheet [data-area="NA"] { --report-area: var(--report-na); }
+.new-report-sheet [data-area="EU"] { --report-area: var(--report-eu); }
+
+.new-report-sheet :is(.new-report-trends-gauge-segment, .new-report-resource-share > span) {
+  background: color-mix(in srgb, var(--report-area) 76%, black);
+  color: white;
+  border-radius: 3px;
 }
 
 .new-report-toolbar {
@@ -9,6 +19,24 @@
   justify-content: flex-end;
   max-width: calc(297mm * var(--report-preview-scale, 1));
   margin: 0 auto 16px;
+}
+
+/* A4 본문은 화면 테마와 관계없이 인쇄용 색상을 유지한다. */
+@media screen {
+  :root .new-report-sheet {
+    color-scheme: light;
+    --text: #142536;
+    --text-strong: #111d25;
+    --muted: #1d334a;
+    --accent: #272b2f;
+    --border: #c6d2de;
+    --border-soft: #d6e0e9;
+    --panel: #fff;
+    --panel-2: #f7f9fb;
+    --teal-soft: #f0f1f2;
+
+    a { color: var(--accent); }
+  }
 }
 
 @media screen {
@@ -204,6 +232,12 @@
 }
 
 @media print {
+  .new-report-page,
+  .new-report-sheet {
+    color-scheme: light;
+    background: #fff;
+  }
+
   html:has(.new-report-page),
   body:has(.new-report-page),
   #root:has(.new-report-page),

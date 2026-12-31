@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1248 526" width="1248" height="526" role="img" aria-labelledby="title">
+<title id="title">알림함의 검색, 상태별 행과 페이지 이동 예시</title>
+<rect width="1248" height="526" fill="white"/>
+<g font-family="Pretendard Variable, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<rect x="24" y="24" width="136" height="32" rx="6" fill="#e6ebef" stroke="none"/>
+<rect x="24" y="24" width="58" height="32" rx="6" fill="white" stroke="#d1d9e0"/>
+<text x="40" y="45" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">전체</text>
+<text x="99" y="45" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">안 읽음</text>
+<rect x="168" y="24" width="737" height="32" rx="6" fill="white" stroke="#d1d9e0"/>
+<circle cx="184" cy="38" r="6" fill="none" stroke="#59636e"/>
+<path transform="translate(188 42)" fill="none" stroke="#59636e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M0 0l5 5"/>
+<text x="201" y="45" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">제목, 작업 번호, 요청자로 검색</text>
+<rect x="913" y="24" width="154" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="926" y="45" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">정렬</text>
+<text x="963" y="45" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">최신순</text>
+<path transform="translate(1043 39)" fill="none" stroke="#59636e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M0 0l4 4 4-4"/>
+<rect x="1075" y="24" width="149" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="1088" y="45" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">그룹</text>
+<text x="1125" y="45" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">날짜별</text>
+<path transform="translate(1200 39)" fill="none" stroke="#59636e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M0 0l4 4 4-4"/>
+<rect x="24" y="80" width="1200" height="88" rx="6" fill="white" stroke="#d1d9e0"/>
+<path transform="translate(45 103)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M0 3h40v14H0z M5 10h7 M17 10h16 M0 22h26 M0 22v14h19 M6 29h7 M33 27v6l4 2"/>
+<circle cx="78" cy="136" r="10" fill="none" stroke="#0969da"/>
+<text x="112" y="115" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">읽은 알림 정리</text>
+<text x="112" y="139" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">확인이 끝난 알림은 보관해 두고, 새로 도착한 요청부터 살펴보세요.</text>
+<rect x="1020" y="100" width="66" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="1053" y="121" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">닫기</text>
+<rect x="1094" y="100" width="113" height="32" rx="6" fill="#0969da" stroke="#1f2328" stroke-opacity=".15"/><text x="1150.5" y="121" font-size="14" font-weight="600" fill="white" text-anchor="middle">보관함 열기</text>
+<rect x="24" y="184" width="1200" height="274" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="72" y="214" font-size="12" font-weight="600" fill="#1f2328" text-anchor="start">전체 선택</text>
+<rect x="48" y="202" width="13" height="13" rx="2" fill="white" stroke="#818b98"/>
+<text x="937" y="214" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">알림 유형</text>
+<text x="1041" y="214" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">참여자</text>
+<text x="1162" y="214" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">날짜</text>
+<g transform="translate(0 234)">
+<rect x="25" y="0" width="1198" height="56" fill="#ddf4ff"/>
+<rect x="25" y="0" width="2" height="56" fill="#0969da"/>
+<path d="M24 0H1224" stroke="#d8dee4"/>
+<rect x="48" y="13" width="13" height="13" rx="2" fill="white" stroke="#818b98"/>
+<path transform="translate(74 12)" fill="none" stroke="#8250df" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M1 3h14v12H1z M1 7h14 M5 1v4 M11 1v4"/>
+<text x="100" y="21" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">요청 작업  #202612-04</text>
+<text x="100" y="42" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">정기 점검 일정이 변경되었습니다.</text>
+<text x="937" y="33" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">일정 변경</text>
+<text x="1208" y="33" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">12월 17일</text>
+<circle cx="1053" cy="28" r="12" fill="#ddf4ff" stroke="white"/>
+<text x="1053" y="32" font-size="11" font-weight="600" fill="#344353" text-anchor="middle">인</text>
+<circle cx="1071" cy="28" r="12" fill="#dafbe1" stroke="white"/>
+<text x="1071" y="32" font-size="11" font-weight="600" fill="#344353" text-anchor="middle">운</text>
+</g>
+<g transform="translate(0 290)">
+<path d="M24 0H1224" stroke="#d8dee4"/>
+<rect x="48" y="13" width="13" height="13" rx="2" fill="white" stroke="#818b98"/>
+<path transform="translate(74 12)" fill="none" stroke="#0969da" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M1 6h4l9-4v12l-9-4H1z M5 10l1 5"/>
+<text x="100" y="21" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">작업 공지  /  KR</text>
+<text x="100" y="42" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">야간 작업 공지가 등록되었습니다.</text>
+<text x="937" y="33" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">신규 공지</text>
+<text x="1208" y="33" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">12월 17일</text>
+<circle cx="1053" cy="28" r="12" fill="#dafbe1" stroke="white"/>
+<text x="1053" y="32" font-size="11" font-weight="600" fill="#344353" text-anchor="middle">운</text>
+</g>
+<g transform="translate(0 346)">
+<rect x="25" y="0" width="1198" height="56" rx="0" fill="white" stroke="none"/>
+<circle cx="36" cy="20" r="4" fill="#0969da" stroke="none"/>
+<path d="M24 0H1224" stroke="#d8dee4"/>
+<rect x="48" y="13" width="13" height="13" rx="2" fill="white" stroke="#818b98"/>
+<path transform="translate(74 12)" fill="none" stroke="#8250df" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M1 2h14v10H7l-4 3v-3H1Z"/>
+<text x="100" y="21" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">요청 작업  #202612-02</text>
+<text x="100" y="42" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">서비스 상태 확인 요청에 코멘트가 등록되었습니다.</text>
+<text x="937" y="33" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">코멘트</text>
+<text x="1208" y="33" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">12월 16일</text>
+<circle cx="1053" cy="28" r="12" fill="#ddf4ff" stroke="white"/>
+<text x="1053" y="32" font-size="11" font-weight="600" fill="#344353" text-anchor="middle">인</text>
+<circle cx="1071" cy="28" r="12" fill="#fbefff" stroke="white"/>
+<text x="1071" y="32" font-size="11" font-weight="600" fill="#344353" text-anchor="middle">네</text>
+</g>
+<g transform="translate(0 402)">
+<path d="M24 0H1224" stroke="#d8dee4"/>
+<rect x="48" y="13" width="13" height="13" rx="2" fill="white" stroke="#818b98"/>
+<path transform="translate(74 12)" fill="none" stroke="#1a7f37" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M2 8l4 4 8-9"/>
+<text x="100" y="21" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">요청 작업  #202612-01</text>
+<text x="100" y="42" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">정기 점검 결과 확인을 완료했습니다.</text>
+<text x="937" y="33" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">상태 변경</text>
+<text x="1208" y="33" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">12월 16일</text>
+<circle cx="1053" cy="28" r="12" fill="#dafbe1" stroke="white"/>
+<text x="1053" y="32" font-size="11" font-weight="600" fill="#344353" text-anchor="middle">운</text>
+</g>
+<text x="24" y="495" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">파란 점은 아직 읽지 않은 알림입니다.</text>
+<text x="1044" y="495" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">1–4 / 12</text>
+<rect x="1110" y="474" width="114" height="32" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+<path d="M1167 474v32" stroke="#d8dee4"/>
+<text x="1125" y="495" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">이전</text>
+<text x="1182" y="495" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">다음</text>
+</g>
+</svg>

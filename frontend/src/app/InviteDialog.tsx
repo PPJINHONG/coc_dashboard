@@ -177,7 +177,7 @@ export default function InviteDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="팀원 초대" onClose={() => !busy && onClose()}>
+    <Modal className="management-dialog" title="팀원 초대" onClose={() => !busy && onClose()}>
       <p className="invite-intro">
         관리자 초대 링크를 팀원에게 전달하면 이름·이메일·비밀번호로 가입 가능
       </p>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import StaffSuggestion from "./StaffSuggestion";
+import { useEffect, useRef, useState } from "react";
 import { sectionRows, type DataRow } from "../../shared/api/operations";
 import { ApiError } from "../../shared/api/client";
 import ErrorMessage from "../../shared/components/ErrorMessage";
@@ -42,12 +43,26 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
     catch { return {}; }
   });
   const [draftWidths, setDraftWidths] = useState(widths);
-  const [region, setRegion] = useState("");
+  const [region, setRegion] = useState(() => window.matchMedia("screen and (width > 800px)").matches ? "KR" : "");
   const [search, setSearch] = useState("");
   const catalogFields: Field[] = [...staffFields(),...options.items.map(item=>({key:item.key,label:item.label}))];
   const order = options.column_order ?? catalogFields.map((field) => field.key);
   const allColumns = order.flatMap((key) => catalogFields.filter((field) => field.key === key));
   const [hidden, setHidden] = useState<string[]>([]);
+  const columnPicker = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // A label click can blur the summary before the checkbox receives focus.
+    function closeOutside(event: Event) {
+      const picker = columnPicker.current;
+      if (picker?.open && !event.composedPath().includes(picker)) picker.open = false;
+    }
+    document.addEventListener("pointerdown", closeOutside, true);
+    document.addEventListener("focusin", closeOutside, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside, true);
+      document.removeEventListener("focusin", closeOutside, true);
+    };
+  }, []);
   const columns = allColumns.filter((field) => !hidden.includes(field.key));
   const personBeingEdited = draft?.id == null ? undefined : rows.find(person => person.id === draft.id);
   const canRename = Boolean(user?.is_staff || !personBeingEdited?.account || personBeingEdited.account === user?.id);
@@ -66,8 +81,8 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
     }),
   ];
   const fields = order.flatMap((key) => inputFields.filter((field) => field.key === key));
-  const filtered = sortStaff(rows.filter((person) => (!region || person.country_code === region)
-    && String(person.staff_name ?? "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
+  const matches = rows.filter((person) => String(person.staff_name ?? "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const filtered = sortStaff(matches.filter((person) => !region || person.country_code === region));
   const groupCounts = filtered.reduce<Record<string, number>>((result, person) => ({ ...result, [String(person.country_code)]: (result[String(person.country_code)] ?? 0) + 1 }), {});
   const pages = Math.max(1, Math.ceil(filtered.length / 30));
   const current = Math.min(page, pages);
@@ -105,9 +120,12 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
       setBusy(false);
     }
   }
+  const dateRequired = (key: string) => !draft?.id || hasOngoing(key) || Boolean(personBeingEdited?.[key]);
   async function save() {
     if (!draft || saving) return;
     if (canRename && !String(draft.staff_name ?? "").trim()) { setError("성명을 입력해 주세요."); return; }
+    const missing = dates.find(field => dateRequired(field.key) && !draft[field.key]);
+    if (missing) { setError(`${missing.label} 날짜를 선택해 주세요.`); return; }
     const person: DataRow = { ...draft };
     if (!canRename) delete person.staff_name;
     person.custom_values = Object.fromEntries(customItems.map(item => [item.key, String(draft[item.key] ?? "")]));
@@ -124,11 +142,11 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
   }
   return (
     <div className="report-sections staff-page staff-overview">
+      <ErrorMessage message={refreshError} />
       <header className="section-head">
         <div><h1>{section.label}</h1><p className="section-sub">KR · EU · NA 현지 날짜 기준 오늘의 인력 현황</p></div>
         <div className="actions">{options.can_manage_choices && <button className="btn" onClick={() => setChoicesOpen(true)}>항목 관리</button>}{canAddStaff && <button className="btn btn-primary" onClick={() => open()}>운영 인력 추가</button>}<button className="btn" onClick={() => exportCsv(section.key, columns, filtered)}>CSV 내보내기</button></div>
       </header>
-      <ErrorMessage message={refreshError} />
       <StaffResponsibilities rows={rows} options={options} countries={countries} revision={snapshot.revision} refresh={refresh} setBusy={setBusy} region={region} onRegion={(value) => { setRegion(value); setPage(1); }} />
       <Panel title="인력 현황" action={
         <div className="staff-toolbar" role="group" aria-label="인력 현황 도구">
@@ -136,9 +154,7 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
             <Icon name="search" size={15} />
             <input type="search" aria-label="이름 검색" value={search} placeholder="이름 검색" onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
           </label>
-          <details className="staff-column-picker" onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-          }} onKeyDown={(event) => {
+          <details ref={columnPicker} className="staff-column-picker" onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.currentTarget.open = false;
               event.currentTarget.querySelector("summary")?.focus();
@@ -146,7 +162,10 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
           }}>
             <summary className="btn"><Icon name="panel" size={15} />표시 컬럼<Icon name="chevron" size={12} /></summary>
             <div>{allColumns.map((field) => <label key={field.key}>
-              <input type="checkbox" checked={!hidden.includes(field.key)} disabled={["country_code", "staff_name"].includes(field.key)} onChange={(event) => setHidden(event.target.checked ? hidden.filter((key) => key !== field.key) : [...hidden, field.key])} />
+              <input type="checkbox" checked={!hidden.includes(field.key)} disabled={["country_code", "staff_name"].includes(field.key)} onChange={(event) => {
+                const visible = event.currentTarget.checked;
+                setHidden(previous => visible ? previous.filter(key => key !== field.key) : [...previous, field.key]);
+              }} />
               {field.label}
             </label>)}</div>
           </details>
@@ -165,7 +184,15 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
         </div>
       }>
         <div className="staff-role-legend" aria-label="표 구분 범례">
-          <span className="staff-legend-group">리전</span>{Object.entries(REGIONS).map(([code, label]) => <button type="button" key={code} className={`staff-legend-country staff-country-${code.toLowerCase()}`} aria-pressed={region === code} onClick={() => { setRegion(region === code ? "" : code); setPage(1); }}><i aria-hidden="true" />{code} {label}</button>)}
+          <span className="staff-legend-group">리전</span>
+          {[["", "전체"], ...Object.entries(REGIONS)].map(([code, label]) => (
+            <button type="button" key={code} className={`staff-legend-country ${code ? "staff-country-" + code.toLowerCase() : "staff-filter-all"}`}
+              aria-pressed={region === code} onClick={() => { setRegion(region === code ? "" : code); setPage(1); }}>
+              {code && <i aria-hidden="true" />}
+              {code ? `${code} ${label}` : label}
+              <span className="staff-filter-count">{code ? matches.filter(person => person.country_code === code).length : matches.length}</span>
+            </button>
+          ))}
         </div>
         <StaffTable rows={filtered.slice((current - 1) * 30, current * 30)} counts={groupCounts} columns={columns} data={data} widths={resizingColumns ? draftWidths : widths} onWidth={resizingColumns ? (key, width) => setDraftWidths((previous) => ({ ...previous, [key]: width })) : undefined} onEdit={editing ? open : undefined} />
         <div className="staff-pagination"><span>{filtered.length}명{region || search ? ` · 전체 ${rows.length}명 중` : ""}</span><div className="actions"><button className="btn btn-sm" disabled={current <= 1} onClick={() => setPage(current - 1)}>이전</button><span>{current} / {pages}</span><button className="btn btn-sm" disabled={current >= pages} onClick={() => setPage(current + 1)}>다음</button></div></div>
@@ -186,20 +213,19 @@ export default function StaffDirectory(props: StaffPageProps & { options: StaffO
           <fieldset disabled={saving} className="staff-person-fields">
             {fields.map((field) => dates.some((item) => item.key === field.key)
               ? <StaffDateInput key={field.key} fieldKey={field.key} label={field.label} value={String(draft[field.key] ?? "")}
-                  required={!draft.id || hasOngoing(field.key) || Boolean(personBeingEdited?.[field.key])}
+                  required={dateRequired(field.key)}
                   onChange={(value) => { setDraft({ ...draft, [field.key]: value }); setDirty(true); }} />
+              : !field.type && field.options
+              ? <StaffSuggestion key={field.key} label={field.label} value={String(draft[field.key] ?? "")}
+                  options={field.options.map(option => String(option.value))}
+                  onChange={value => { setDraft({ ...draft, [field.key]: value }); setDirty(true); }} />
               : <label key={field.key}>
               <span>{field.label}{["staff_name", "country_code"].includes(field.key) && " *"}</span>
-              {!field.type && field.options ? <>
-                <input type="text" aria-label={field.label} list={`staff-values-${field.key}`} maxLength={150}
-                  value={String(draft[field.key] ?? "")} placeholder={field.options.length ? "선택 또는 직접 입력" : "직접 입력"}
-                  onChange={(event) => { setDraft({ ...draft, [field.key]: event.target.value }); setDirty(true); }} />
-                <datalist id={`staff-values-${field.key}`}>{field.options.map(({ value }) => <option key={value} value={value} />)}</datalist>
-              </> : <FieldInput field={field} value={draft[field.key]} label={field.label} selectClassName="select-picker"
+              <FieldInput field={field} value={draft[field.key]} label={field.label} selectClassName="select-picker"
                 disabled={field.key === "staff_name" && !canRename} onChange={(value) => {
                 setDraft({ ...draft, [field.key]: value });
                 setDirty(true);
-              }} />}
+              }} />
               {field.key === "staff_name" && !canRename && <small className="field-hint">다른 회원의 로그인 이름과 연결되어 있습니다.</small>}
             </label>)}
           </fieldset>

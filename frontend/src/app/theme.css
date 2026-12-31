@@ -1,0 +1,222 @@
+@media screen {
+  .access-theme { position: fixed; top: 16px; right: 16px; z-index: 5; }
+  .access-theme .theme-toggle { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+  .access-theme .theme-toggle:hover { background: var(--panel-3); }
+
+  /* GitHub Primer dark-tritanopia. Keep existing light values as fallbacks. */
+  :root[data-theme="dark-tritanopia"] {
+    color-scheme: dark;
+    --dark-inset: var(--dark-canvas);
+    --dark-canvas: #121212;
+    --dark-surface: var(--dark-canvas);
+    --dark-interaction: #303030;
+    --dark-hover: var(--dark-interaction);
+    --dark-pressed: var(--dark-interaction);
+    --dark-selected-hover: var(--dark-interaction);
+    --dark-region-kr-soft: #14243b;
+    --dark-region-na-soft: #102c1c;
+    --dark-border: #292929;
+    --dark-control-shadow: none;
+    --dark-fg: #f5f5f5;
+    --dark-muted: #a3a3a3;
+    --dark-link: #4493f8;
+    --dark-action: #1f6feb;
+    --dark-action-hover: #2a7aef;
+    --dark-action-pressed: #3685f3;
+    --dark-selected: var(--dark-interaction);
+    --dark-selected-soft: #14243b;
+    --dark-success: #58a6ff;
+    --dark-done: #ab7df8;
+    --dark-done-soft: #251f39;
+    --dark-warning: #d29922;
+    --dark-warning-soft: #272219;
+    --dark-danger: #f85149;
+    --dark-danger-strong: #da3633;
+    --dark-done-strong: #8957e5;
+    --dark-danger-soft: #301b20;
+    --gain-fg: #79b8ff;
+    --loss-fg: #ff938a;
+    --gain-bg: color-mix(in srgb, var(--gain-fg) 10%, var(--dark-canvas));
+    --loss-bg: color-mix(in srgb, var(--loss-fg) 10%, var(--dark-canvas));
+    --gain-border: color-mix(in srgb, var(--gain-fg) 32%, var(--dark-canvas));
+    --loss-border: color-mix(in srgb, var(--loss-fg) 32%, var(--dark-canvas));
+    --panel-shadow: 0 4px 16px #00000080;
+
+    @media (width <= 800px) {
+      /* Only neutral controls share the interaction palette. */
+      :is(.nav-item, .sidebar-subitem, .sidebar-admin-toggle, .account-trigger,
+          .btn:not(.btn-primary, .btn-danger), .icon-button, .home-card,
+          button[aria-pressed], .request-row, .incident-summary, .handover-card-toggle,
+          .staff-region, .nw-event, [role="menuitem"], [role="tab"], .handover-region-card,
+          .handover-sort-button, .account-menu button, .notice-resources > :is(a, button)):not(:disabled, [aria-disabled="true"]) {
+        &:hover:not(:active) { background-color: var(--dark-hover); }
+        &:is(.active, .is-active, [aria-pressed="true"], [aria-current="true"]):not(:active):not(:has(+ .sidebar-subnav .active)) {
+          background-color: var(--dark-selected);
+          &:hover { background-color: var(--dark-selected-hover); }
+        }
+        &:active { background-color: var(--dark-pressed); }
+      }
+    }
+    :is(.notice-tags > span:first-child, .nw-badge, .country-tag, .staff-legend-country) { color: var(--dark-fg); }
+
+    .topbar .breadcrumbs,
+    .topbar .breadcrumbs :is(button, strong),
+    .topbar .month-picker :is(select:enabled, option, option:checked) { color: #fff; }
+
+    .staff-movement-plus { color: var(--gain-fg); }
+    .staff-movement-minus { color: var(--loss-fg); }
+
+    .regional-notice-page .notice-period-filter button {
+      background: transparent;
+      border-color: var(--dark-border);
+      color: #fff;
+      font-weight: 500;
+      &:hover:enabled { background: var(--dark-hover); border-color: var(--dark-muted); }
+      &[aria-pressed="true"] {
+        background: var(--dark-selected);
+        border-color: var(--dark-border);
+        font-weight: 600;
+      }
+    }
+
+    @media (width <= 800px) {
+      :is(.report-main, .topbar, .sidebar) :is(select:enabled, option, summary, [role="option"]):hover,
+      .report-main :is(.logs-row, .inventory-grid tbody tr, .staff-table tbody tr, .members-table tbody tr):hover {
+        background-color: var(--dark-hover);
+      }
+    }
+    .home-card {
+      --ink: var(--dark-fg);
+      --surface: var(--dark-surface);
+      border-color: var(--dark-border);
+    }
+    .home-card:hover { box-shadow: none; }
+    :is(input, select, textarea, [contenteditable="true"]):focus:not([aria-invalid="true"]) {
+      outline-color: var(--dark-border);
+    }
+    :is(input, select, textarea, [contenteditable="true"]):focus-visible {
+      outline: 1px solid var(--dark-muted);
+      outline-offset: -1px;
+    }
+    :focus-visible { outline-color: var(--dark-muted) !important; }
+    .access-company-logo { background: #f4f8fb; border-radius: 8px; padding: 8px; }
+    :is(.topbar, .sidebar, .access-panel) { --accent: var(--dark-success); }
+    :is(input, textarea)::placeholder { color: var(--dark-muted); }
+    :is(dialog, [popover]) { color: var(--dark-fg); background-color: var(--dark-surface); }
+    :is(dialog, [popover]):modal::backdrop { background: #000000aa; }
+    a { color: var(--dark-success); }
+  }
+}
+
+/* Keep the workspace frame independent of the sidebar's expanded/collapsed width. */
+@media screen and (width > 800px) {
+  :root:not([data-theme="dark-tritanopia"]) {
+    --workspace-gray: #fafafa;
+    --dark-surface: var(--workspace-gray);
+    --dark-hover: var(--workspace-gray);
+    --dark-selected: var(--workspace-gray);
+    --dark-pressed: var(--workspace-gray);
+
+    .staff-workspace .staff-region > .btn:enabled {
+      background: #fbfbfb;
+      border-color: #dedede;
+      &:hover, &:active { background: var(--workspace-gray); }
+    }
+  }
+
+  :root[data-theme="dark-tritanopia"] {
+    --workspace-bg: #121212;
+    --workspace-line: #2d2d2d;
+    --dark-card: #171717;
+    --dark-canvas: var(--workspace-bg);
+    --dark-surface: var(--dark-card);
+    --dark-border: var(--workspace-line);
+    --dark-interaction: var(--dark-card);
+  }
+
+  .app-shell.report-shell {
+    --primary-action-hover: var(--primary-action);
+    --primary-action-pressed: var(--primary-action);
+    --workspace-frame-height: 18px;
+    --edge-tone: var(--dark-fg, #59636e);
+    --edge-base: var(--workspace-line, #d1d9e0);
+
+    > .sidebar { border-right: 0; }
+    > .main-wrap {
+      margin: 8px;
+      border: 1px solid var(--edge-base);
+      border-radius: 12px;
+      background: var(--workspace-bg, white);
+    }
+    .main-wrap > .topbar {
+      border-radius: 12px 12px 0 0;
+      padding-inline: 16px;
+    }
+    .main-wrap > .report-main { border-radius: 0 0 12px 12px; }
+
+    [data-region="KR"], .staff-country-kr, .nw-event.is-kr { --edge-tone: var(--region-kr); }
+    [data-region="EU"], .staff-country-eu, .nw-event.is-eu { --edge-tone: var(--region-eu); }
+    [data-region="NA"], .staff-country-na, .nw-event.is-na { --edge-tone: var(--region-na); }
+
+    /* A real border for cards, an inset stroke for borderless rows and tabs. */
+    :is(button, .staff-region, .handover-card, .logs-row, .btn, .nw-actions label,
+        .notice-resources a, .inventory-grid tbody tr, .staff-table tbody tr, .members-table tbody tr) {
+      --edge-color: color-mix(in srgb, var(--tone, var(--edge-tone)) 32%, var(--edge-base));
+      &:is([aria-pressed="true"], [aria-current="true"], [aria-selected="true"], .active, .is-active, .selected, [data-selected=true]) {
+        --edge-color: color-mix(in srgb, var(--tone, var(--edge-tone)) 44%, var(--edge-base));
+        &:hover:not(:active) { --edge-color: color-mix(in srgb, var(--tone, var(--edge-tone)) 52%, var(--edge-base)); }
+      }
+      &:active:enabled, &:active:not(button) { --edge-color: color-mix(in srgb, var(--tone, var(--edge-tone)) 62%, var(--edge-base)); }
+    }
+    :is(.account-trigger,.account-menu button,
+        .request-row,.notice-feed-row,.logs-row,
+        .request-status-tabs button,
+        .db-table-list button,[role=menuitem],[role=tab],.icon-button,button[aria-pressed]:not(.incident-summary,.request-summaries button,.staff-region-select,.regional-notice-controls button),
+        .inventory-grid tbody tr,.staff-table tbody tr,.members-table tbody tr):not(:disabled,[aria-disabled=true]):not(:has(+ .sidebar-subnav .active)) {
+      &:is(:hover,:active,.active,.is-active,.selected,[aria-pressed=true],[aria-selected=true],[aria-current=true],[data-selected=true]):not(:focus-visible) {
+        box-shadow: inset 0 0 0 1px var(--edge-color);
+      }
+    }
+    :is(.home-card,.request-summaries button,.incident-summary,.nw-event,.staff-region,
+        .resource-compare-metrics button,.regional-notice-controls button,
+        .nw-actions label,.notice-resources a,.notice-resources button,.btn,
+        .handover-card):not(:disabled):is(:hover,:active,.is-active,[aria-pressed=true],:has(> .handover-card-toggle[aria-expanded=true])) {
+      border-color: var(--edge-color);
+      box-shadow: none;
+    }
+    .sidebar :is(.nav-item,.sidebar-subitem).active::before { display: none; }
+    .home-card:hover:not(:focus-visible) .home-card-arrow { transform: rotate(-45deg); }
+    .request-row:hover .request-row-title strong { color: var(--text); text-decoration: none; }
+    .sidebar .account-trigger {
+      background-color: transparent;
+    }
+    .report-main :is(.incident-summary,.request-summaries button,.staff-region,.handover-card,.handover-card-toggle,
+        .request-row,.notice-feed-row,.nw-event,.regional-notice-controls button,.resource-compare-metrics button):not(:disabled) {
+      background-color: var(--dark-card, white);
+    }
+    :is(.incident-summary[aria-pressed=true] strong,.notice-feed-row:hover .notice-feed-title,
+        .nw-event:hover strong,.handover-card-toggle:hover .incident-name strong) { color: var(--text); }
+  }
+
+  :root[data-theme="dark-tritanopia"] .app-shell.report-shell {
+    :is(.panel,.home-card,.request-summaries button,.request-list,.incident-summary,.handover-card,
+        .notice-split,.nw-event,.staff-region,.resource-map,.resource-visual-panel,
+        .resource-period-bar,.resource-comparison-message,.resource-compare-metrics button) {
+      --dark-canvas: var(--dark-card);
+      --panel: var(--dark-card);
+      background-color: var(--dark-card);
+    }
+    :is(.account-trigger,
+        .icon-button.borderless,
+        .request-status-tabs button,
+        .incident-filters button,.db-table-list button,
+        .account-menu button, .notice-menu button) {
+      background-color: transparent;
+    }
+    :is(.request-row,.notice-feed-row,.handover-card-toggle,.logs-row,
+        .regional-notice-controls button,.request-today,.handover-sort-button) {
+      background-color: var(--dark-card);
+    }
+    .regional-notice-controls button[aria-pressed=true] { color: var(--text); }
+  }
+}
