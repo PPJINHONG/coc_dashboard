@@ -41,7 +41,40 @@
   .regional-notice-page:has(> .error) { grid-template-rows: auto auto minmax(0, 1fr); }
   .regional-notice-page > * { grid-column: 1 / -1; min-width: 0; }
   .regional-notice-page > .regional-page-heading { grid-area: 1 / 2; margin: 0 0 8px; }
-  .regional-notice-page > .regional-notice-controls { grid-area: 1 / 1; align-self: center; }
+  .notice-view-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 40px;
+    margin-right: auto;
+  }
+  .regional-notice-page > .notice-view-tabs { grid-area: 1 / 1; margin-bottom: 8px; }
+  .regional-notice-page .notice-view-tabs button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    height: 40px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .notice-view-tabs button:hover:enabled { background: var(--notice-surface); color: var(--text); }
+  .notice-view-tabs button[aria-current="page"] { color: var(--text); font-weight: 600; }
+  .notice-view-tabs button[aria-current="page"]::after {
+    position: absolute;
+    content: "";
+    inset: auto 4px 0;
+    height: 2px;
+    border-radius: 2px;
+    background: #fd8c73;
+  }
+  .notice-list-card { display: contents; }
   .regional-notice-page .btn, .regional-notice-page .icon-button {
     min-height: 32px;
     padding: 5px 12px;
@@ -68,66 +101,75 @@
 
   /* 리전 필터와 패널 머리글 */
   @media (width > 800px) {
-    .regional-notice-controls {
+    .notice-list-card {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-height: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--panel);
+    }
+    .notice-list-card .notice-split { border: 0; border-radius: 0; min-height: 0; }
+    .notice-list-card .regional-notice-controls {
       container-type: inline-size;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px 20px;
-      margin: 0 12px 10px 0;
-      padding: 0;
+      justify-content: space-between;
+      gap: 4px 16px;
+      min-height: 40px;
+      margin: 0;
+      padding: 6px 10px;
       border: 0;
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--notice-surface);
     }
     .regional-notice-controls > div {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 3px;
-      > span {
-        min-width: 48px;
-        margin-right: 3px;
-        font-size: 10px;
-        letter-spacing: .1em;
-        color: var(--muted);
-      }
+      gap: 2px;
     }
     .regional-notice-page .regional-notice-controls > div button {
+      appearance: none;
+      transition: border-color 150ms;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      min-height: 34px;
-      padding: 5px 10px;
+      gap: 6px;
+      min-height: 26px;
+      padding: 3px 7px;
       border: 1px solid transparent;
-      border-radius: 8px;
+      border-radius: 6px;
       background: transparent;
       color: var(--muted);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 500;
-      line-height: 20px;
+      line-height: 18px;
       white-space: nowrap;
       cursor: pointer;
       box-shadow: none;
       &[aria-pressed=true] {
         color: var(--text);
         background: var(--dark-card, white);
-        border-color: var(--dark-border, #dedfe1);
+        border-color: var(--dark-muted, #d1d9e0);
+        font-weight: 600;
       }
       &:hover:enabled { border-color: var(--dark-muted, #afb7c0); }
       &:focus-visible { outline-offset: 1px; }
       > span:not(.request-state-mark) { flex: none; font: inherit; }
       > span small { display: none; }
+      > .request-state-mark { width: 14px; height: 14px; }
       > i { width: 8px; height: 8px; }
-      > .request-state-mark { color: inherit; transform: scale(.9); }
       > b {
         display: inline-grid;
         place-items: center;
-        min-width: 20px;
-        min-height: 16px;
+        min-width: 18px;
         height: 16px;
         padding: 0 5px;
         border: 0;
         border-radius: 10px;
-        background: var(--dark-hover, #818b9812);
+        background: #818b981f;
         color: inherit;
         font-size: 11px;
         line-height: 16px;
@@ -143,7 +185,6 @@
     }
     @container (max-width: 490px) {
       .regional-notice-controls > div { gap: 1px; }
-      .regional-notice-controls > div > span { display: none; }
       .regional-notice-page .regional-notice-controls > div button {
         gap: 4px;
         font-size: 12px;
