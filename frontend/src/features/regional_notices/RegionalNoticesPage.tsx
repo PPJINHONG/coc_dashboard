@@ -277,7 +277,6 @@ export default function RegionalNoticesPage({
           onClose={closeForm}
         >
           <NoticeForm
-            notices={calendar ? notices.filter(row => row.month === (formMode === "create" ? snapshot.month : editing?.month)) : notices}
             notice={formMode === "edit" ? editing : null}
             template={formMode === "copy" ? editing : null}
             month={snapshot.month}

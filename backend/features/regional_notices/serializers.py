@@ -2,14 +2,35 @@ from rest_framework import serializers
 
 from core.regional_time import REGION_ZONES, regional_instant
 from core.roles import is_admin
+from features.regional_handovers.models import RegionalHandover
+from features.regional_requests.models import RegionalRequest
 from reporting.serializers import month_field
 
 from .models import NOTICE_COUNTRIES, RegionalNotice
 
 
+class InlineImageSerializer(serializers.Serializer):
+    offset = serializers.IntegerField(min_value=0)
+    id = serializers.CharField(required=False, max_length=32)
+
+
 class RegionalNoticeSerializer(serializers.ModelSerializer):
     month = month_field()
+    inline_images = InlineImageSerializer(many=True, required=False, write_only=True, max_length=10)
     related_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), required=False, max_length=50)
+
+    related_request_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), required=False, max_length=50)
+    related_incident_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), required=False, max_length=50)
+
+    def validate_related_request_ids(self, ids):
+        if RegionalRequest.objects.filter(pk__in=ids).count() != len(ids):
+            raise serializers.ValidationError("연결할 요청 작업을 확인하세요.")
+        return ids
+
+    def validate_related_incident_ids(self, ids):
+        if RegionalHandover.objects.filter(category="issue", pk__in=ids).count() != len(ids):
+            raise serializers.ValidationError("연결할 장애 현황을 확인하세요.")
+        return ids
 
     def validate_related_ids(self, ids):
         if self.instance and self.instance.pk in ids:
@@ -36,7 +57,7 @@ class RegionalNoticeSerializer(serializers.ModelSerializer):
         fields = [
             "id", "month", "region", "region_name", "country_code", "scheduled_at", "scheduled_local",
             "scheduled_end_at", "scheduled_end_local",
-            "attachments", "related_ids", "related_url",
+            "attachments", "inline_images", "related_ids", "related_request_ids", "related_incident_ids", "related_url",
             "title", "content", "category", "author", "can_edit", "can_delete", "created_at", "updated_at",
         ]
         read_only_fields = ["attachments", "id", "month", "region_name", "author", "can_edit", "can_delete", "updated_at"]
@@ -44,7 +65,7 @@ class RegionalNoticeSerializer(serializers.ModelSerializer):
             "region": {"allow_null": False},
             "scheduled_at": {"required": False},
             "title": {"allow_blank": False},
-            "content": {"allow_blank": False},
+            "content": {"allow_blank": True, "trim_whitespace": False},
             "category": {"allow_blank": False},
         }
 
@@ -57,7 +78,7 @@ class RegionalNoticeSerializer(serializers.ModelSerializer):
         return bool(request and obj.can_delete(request.user))
 
     def validate(self, data):
-        for field in ("title", "content", "category"):
+        for field in ("title", "category"):
             value = data.get(field)
             if isinstance(value, str):
                 data[field] = value.strip()

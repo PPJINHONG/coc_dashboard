@@ -1,3 +1,5 @@
+import { RelatedLinks } from "./NoticeRelated";
+import NoticeBody from "./NoticeBody";
 import StatusMark from "../../shared/components/StatusMark";
 import { PersonAvatar } from "../../shared/components/ProfileAvatar";
 import { regionalInput, scheduleZoneLabel, type ScheduleRegion } from "../../shared/regionalTime";
@@ -155,7 +157,7 @@ export function NoticePreview({ active, notices, now, zone = "KR", onCopy, onRel
       </header>
       <div key={active.id} className="notice-preview-scroll" tabIndex={0}>
         <article>
-          <div className="notice-content">{active.content}</div>
+          <div className="notice-content"><NoticeBody notice={active} /></div>
           <section className="notice-resources notice-files">
             <h3>Attachment</h3>
             {active.attachments?.length ? active.attachments.map(file =>
@@ -169,15 +171,7 @@ export function NoticePreview({ active, notices, now, zone = "KR", onCopy, onRel
                   : file.size >= 1024 ? Math.ceil(file.size / 1024) + " KB" : file.size + " B"}</small>
               </a>) : <span>none</span>}
           </section>
-          <section className="notice-resources notice-related">
-            <h3>Related</h3>
-            {notices.filter(row => active.related_ids?.includes(row.id)).map(row =>
-              <button type="button" key={row.id} className={`is-${row.country_code.toLowerCase()}`} onClick={() => onRelated(row)}>
-                <strong>{row.title}</strong><small>{schedule(row)} · {row.region_name}</small>
-              </button>)}
-            {active.related_url && <a href={active.related_url} target="_blank" rel="noopener noreferrer">{active.related_url}</a>}
-            {!active.related_url && !notices.some(row => active.related_ids?.includes(row.id)) && <span>none</span>}
-          </section>
+          <RelatedLinks key={active.id} notice={active} notices={notices} onRelated={onRelated} />
           <footer className="notice-author">
             Created by <strong><PersonAvatar name={active.author} value={active.author_avatar} />{active.author}</strong>
             {active.created_at && <time dateTime={active.created_at}>{creationDate.format(Date.parse(active.created_at))} KST</time>}

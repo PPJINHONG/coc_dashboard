@@ -260,3 +260,97 @@ def test_calendar_includes_overlapping_notices(admin_client):
     assert not admin_client.get(url + "?month=2026-11").data
     rows = admin_client.get(url + "?month=2026-11&calendar=1").data
     assert [row["title"] for row in rows] == ["09-01", "10-31", "12-02"]
+
+
+def test_notice_body_spacing_and_inline_images(admin_client, settings, tmp_path):
+    import json
+    from io import BytesIO
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    settings.MEDIA_ROOT = tmp_path
+    url = "/api/operations/regional_notices/"
+    text = "  📌  안내\n\n\n  세부  내용  \n"
+    payload = {
+        "country_code": "KR", "scheduled_at": "2026-11-13T14:00:00+09:00",
+        "category": "점검", "title": "사진 공지", "content": text,
+        "inline_images": [{"offset": 3}],
+    }
+    def create(data):
+        return admin_client.post(url, {
+            "payload": json.dumps(payload),
+            "inline_files": SimpleUploadedFile("photo.png", data, content_type="image/png"),
+        }, format="multipart")
+
+    assert create(b"not a png").status_code == 400
+    stream = BytesIO()
+    Image.new("RGB", (2, 2)).save(stream, "PNG")
+    result = create(stream.getvalue())
+    assert result.status_code == 201, result.data
+    row = result.data["row"]
+    assert row["content"] == text
+    item, = row["attachments"]
+    assert item["offset"] == 3
+    detail = f'{url}{row["id"]}/'
+    photo = f'{detail}files/{item["id"]}/'
+    response = admin_client.get(photo)
+    assert response["Content-Type"] == "image/png"
+    assert response["Content-Disposition"].startswith("inline")
+    assert b"".join(response.streaming_content) == stream.getvalue()
+
+    moved = {"content": "\n" + text, "inline_images": [{"id": item["id"], "offset": 4}]}
+    assert admin_client.patch(detail, moved, format="json").status_code == 200
+    saved = admin_client.get(detail).data
+    assert saved["content"] == moved["content"]
+    assert saved["attachments"] == [{**item, "offset": 4}]
+    assert admin_client.post(url, {**payload, **moved}, format="json").status_code == 400
+    assert admin_client.patch(detail, {"inline_images": []}, format="json").status_code == 200
+    assert admin_client.get(photo).status_code == 404
+    assert admin_client.patch(detail, {"content": " \n "}, format="json").status_code == 400
+
+
+def test_notice_related_across_months(admin_client):
+    from datetime import date, datetime, timedelta, timezone
+
+    from features.regional_handovers.models import RegionalHandover
+    from features.regional_requests.models import RegionalRequest
+
+    url = "/api/operations/regional_notices/"
+    start = datetime(2027, 1, 2, tzinfo=timezone.utc)
+    ticket = RegionalRequest.objects.create(
+        period_month=date(2026, 12, 1), region="EU", title="유럽 요청", requester="운영팀",
+        schedule_timezone="UTC", schedule_start=start, schedule_end=start + timedelta(hours=1),
+    )
+    incident = RegionalHandover.objects.create(
+        handover_date=date(2027, 1, 3), period_month=date(2026, 12, 1), region="NA", title="장애",
+    )
+    other = RegionalHandover.objects.create(handover_date=date(2027, 1, 3), region="KR", category="notice")
+    values = {
+        "country_code": "KR", "scheduled_at": "2026-11-13T14:00:00+09:00",
+        "category": "정기점검", "title": "네트워크 장비 점검", "content": "점검 안내",
+    }
+    notice = admin_client.post(url, values, format="json").data["row"]
+    options = url + "related/"
+    for month, kind, target in [
+        ("2026-11", "notice", notice["id"]), ("2026-12", "request", ticket.pk), ("2027-01", "incident", incident.pk),
+    ]:
+        rows = admin_client.get(options, {"month": month}).data
+        assert [(row["kind"], row["id"], row["month"]) for row in rows] == [(kind, target, month)]
+
+    payload = {
+        **values, "scheduled_at": "2027-02-01T09:00:00+09:00",
+        "related_ids": [notice["id"]], "related_request_ids": [ticket.pk], "related_incident_ids": [incident.pk],
+    }
+    created = admin_client.post(url, payload, format="json")
+    assert created.status_code == 201, created.data
+    row = created.data["row"]
+    assert [item["title"] for item in row["related_items"]] == [notice["title"], ticket.title, incident.title]
+    assert admin_client.get(url, {"month": "2027-02"}).data[0]["related_items"] == row["related_items"]
+    detail = f'{url}{row["id"]}/'
+    for invalid in [{"related_ids": [row["id"]]}, {"related_incident_ids": [other.pk]},
+                    {"related_request_ids": [ticket.pk, ticket.pk]}, {"related_request_ids": [ticket.pk + 100]}]:
+        assert admin_client.patch(detail, invalid, format="json").status_code == 400
+    changed = admin_client.patch(detail, {"related_incident_ids": []}, format="json").data["row"]
+    assert changed["related_items"] == row["related_items"][:2]
+    assert admin_client.get(detail).data["related_items"] == changed["related_items"]

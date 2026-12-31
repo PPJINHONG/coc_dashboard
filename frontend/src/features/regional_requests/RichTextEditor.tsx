@@ -6,6 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Icon from "../../shared/components/Icon";
 import { uploadImage } from "./api";
 
+const parseOptions = { preserveWhitespace: "full" } as const;
 
 export default function RichTextEditor({
   value,
@@ -31,12 +32,13 @@ export default function RichTextEditor({
       Image.configure({ allowBase64: false, inline: false }),
       TableKit.configure({ table: { resizable: true } }),
     ],
+    parseOptions,
     content: value || "<p></p>",
     onUpdate: ({ editor: instance }) => onChange(instance.getHTML()),
   });
 
   useEffect(() => {
-    if (editor && editor.getHTML() !== value) editor.commands.setContent(value || "<p></p>", { emitUpdate: false });
+    if (editor && editor.getHTML() !== value) editor.commands.setContent(value || "<p></p>", { emitUpdate: false, parseOptions });
   }, [editor, value]);
   useEffect(() => {
     editor?.setEditable(!disabled, false);

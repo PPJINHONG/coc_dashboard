@@ -13,12 +13,10 @@ from features.regional_requests import slack
 from features.regional_requests.models import RegionalRequestSlackNotification
 
 
-@pytest.mark.django_db
-def test_request_creation_enqueues_slack_notification(settings, monkeypatch):
+@pytest.fixture
+def request_creation(settings):
     settings.SLACK_REQUEST_NOTIFICATIONS_ENABLED = True
     settings.SLACK_REQUEST_DASHBOARD_URL = "https://dashboard.example"
-    webhook = Mock()
-    monkeypatch.setattr(slack, "post_webhook", webhook)
     client = APIClient()
     client.force_authenticate(get_user_model().objects.create_user(username="slack-request-author"))
     register_staff("운영팀")
@@ -32,6 +30,29 @@ def test_request_creation_enqueues_slack_notification(settings, monkeypatch):
         "schedule_end_local": "2026-12-16T04:00",
     }
 
+    return client, url, payload
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", ["in_progress", "completed"])
+def test_non_open_creation_and_later_reopening_skip_slack(request_creation, status):
+    client, url, payload = request_creation
+    result = client.post(url, {**payload, "status": status}, format="json")
+    assert result.status_code == 201
+    row = result.data["row"]
+    assert row["status"] == status
+    assert not RegionalRequestSlackNotification.objects.exists()
+
+    reopened = client.patch(f"{url}{row['id']}/", {"status": "open"}, format="json")
+    assert reopened.status_code == 200
+    assert not RegionalRequestSlackNotification.objects.exists()
+
+
+@pytest.mark.django_db
+def test_request_creation_enqueues_slack_notification(request_creation, settings, monkeypatch):
+    client, url, payload = request_creation
+    webhook = Mock()
+    monkeypatch.setattr(slack, "post_webhook", webhook)
     with transaction.atomic():
         result = client.post(url, payload, format="json")
         assert result.status_code == 201
@@ -39,7 +60,7 @@ def test_request_creation_enqueues_slack_notification(settings, monkeypatch):
         transaction.set_rollback(True)
     assert not RegionalRequestSlackNotification.objects.exists()
 
-    result = client.post(url, payload, format="json")
+    result = client.post(url, {**payload, "status": "open"}, format="json")
     assert result.status_code == 201
     row = result.data["row"]
     assert client.get(f"{url}{row['id']}/").data["id"] == row["id"]

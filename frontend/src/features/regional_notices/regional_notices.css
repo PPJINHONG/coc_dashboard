@@ -1207,3 +1207,36 @@
   .mobile-workspace button.regional-notice-month-item { border-radius: 11px; box-shadow: none; }
   .mobile-workspace .regional-notice-month-board-anchor { scroll-margin-top: calc(var(--mobile-header-height) + 8px); }
 }
+
+.notice-body-field { display: grid; gap: 6px; min-width: 0; }
+.notice-body-field > span { color: var(--text); font-size: 14px; font-weight: 600; line-height: 20px; }
+.notice-body-field > span::after { content: " *"; color: var(--notice-red); }
+.notice-body-field small { color: var(--muted); font-size: 12px; }
+.notice-body-field [role="alert"] { color: var(--notice-red); margin: 0; }
+.notice-body-editor { min-width: 0; }
+.notice-body-editor .tiptap, .notice-body-text {
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 23px;
+}
+.notice-body-editor .tiptap {
+  min-height: 150px;
+  max-height: 48vh;
+  overflow: auto;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--notice-field, var(--panel-2));
+  cursor: text;
+}
+.notice-body-editor .tiptap p { margin: 0; }
+.notice-body-editor .tiptap[contenteditable="true"]:hover { border-color: var(--muted); }
+.notice-body-editor .tiptap:focus { outline: 2px solid var(--notice-link, #0969da); outline-offset: -1px; background: var(--panel); }
+.notice-body-editor .tiptap[contenteditable="false"] { opacity: .65; cursor: default; }
+.regional-notice-form :is(input, .tiptap, .tiptap *)::selection { background-color: #0969da; color: #fff; }
+:is(.notice-body-editor, .notice-body-text) img { max-width: 100%; height: auto; vertical-align: middle; border-radius: 4px; }
+.notice-body-editor img.ProseMirror-selectednode { outline: 2px solid #0969da; }
+.notice-body-text::after { content: "\200b"; }
