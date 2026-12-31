@@ -1,11 +1,12 @@
+import { RelatedPicker } from "./NoticeRelated";
+import NoticeEditor from "./NoticeEditor";
 import RegionalDateTime from "../../shared/components/RegionalDateTime";
 import { useEffect, useState, type FormEvent } from "react";
 import { changeScheduleRegion, nextHour, regionalInput } from "../../shared/regionalTime";
-import { NOTICE_COUNTRIES, noticeTimeRegion, type NoticeCountry, type RegionalNotice, type RegionalNoticeInput } from "./api";
+import { noticeImages, NOTICE_COUNTRIES, noticeTimeRegion, type NoticeCountry, type RegionalNotice, type RegionalNoticeInput } from "./api";
 
 
 export default function NoticeForm({
-  notices,
   notice,
   template,
   month,
@@ -16,7 +17,6 @@ export default function NoticeForm({
   onCancel,
   onDirty,
 }: {
-  notices: RegionalNotice[];
   notice: RegionalNotice | null;
   template?: RegionalNotice | null;
   month: string;
@@ -39,15 +39,17 @@ export default function NoticeForm({
       scheduled_end_local: source?.scheduled_end_at ? regionalInput(source.scheduled_end_at, timeRegion) : "",
       title: source?.title ?? "",
       content: source?.content ?? "",
+      images: noticeImages(notice),
       category: source?.category ?? "",
-      ...({ related_ids: source?.related_ids ?? [], files: [], remove_files: [] }),
+      related_items: source?.related_items ?? [], files: [], remove_files: [],
     };
   });
   const [values, setValues] = useState(initial);
   const timeRegion = noticeTimeRegion(values.country_code);
-  const { files = [], remove_files: removed = [], related_ids: related = [] } = values;
-  const kept = notice?.attachments?.filter(file => !removed.includes(file.id)) ?? [];
-  const fileError = files.length + kept.length > 10 || files.reduce((sum, file) => sum + file.size, 0) > 20 * 1024 * 1024;
+  const { images = [], files = [], remove_files: removed = [], related_items: related = [] } = values;
+  const kept = notice?.attachments?.filter(file => file.offset === undefined && !removed.includes(file.id)) ?? [];
+  const uploads = [...files, ...images.flatMap(image => image.file ? [image.file] : [])];
+  const fileError = files.length + kept.length + images.length > 10 || uploads.reduce((sum, file) => sum + file.size, 0) > 20 * 1024 * 1024;
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   useEffect(() => {
     onDirty(dirty);
@@ -71,7 +73,7 @@ export default function NoticeForm({
         {!notice && <p>작성자는 로그인한 계정의 이름으로 기록됩니다.</p>}
       </div>
 
-      {template && <p className="notice-copy-info">공지 #{template.id}의 내용을 복사했습니다. 일정을 확인하고 첨부파일은 새로 선택해 주세요.</p>}
+      {template && <p className="notice-copy-info">공지 #{template.id}의 내용을 복사했습니다. 일정을 확인하고 본문 사진과 첨부파일은 다시 추가해 주세요.</p>}
       {error && <p className="error">{error}</p>}
 
       <fieldset disabled={busy}>
@@ -130,16 +132,11 @@ export default function NoticeForm({
               placeholder="작업 목적이 드러나는 제목을 입력하세요"
             />
           </label>
-          <label className="regional-notice-form-wide">
+          <div className="regional-notice-form-wide notice-body-field">
             <span>작업 내용</span>
-            <textarea
-              required
-              rows={8}
-              value={values.content}
-              onChange={(event) => update("content", event.target.value)}
-              placeholder="영향 범위와 작업 내용을 입력하세요"
-            />
-          </label>
+            <NoticeEditor content={initial.content} images={initial.images ?? []} disabled={busy}
+              onChange={(content, images) => setValues(current => ({ ...current, content, images }))} />
+          </div>
           <div className="notice-optional">
             <strong>ATTACHMENTS <small>선택 · 최대 10개, 한 번에 20MB</small></strong>
             <input aria-label="첨부파일 추가" type="file" multiple onChange={event => {
@@ -153,22 +150,15 @@ export default function NoticeForm({
             {files.map((file, index) => <div key={index}>{file.name}
               <button type="button" className="btn" onClick={() => update("files", files.filter((_, i) => i !== index))}>제외</button>
             </div>)}
-            <strong>RELATED <small>선택</small></strong>
-            <select aria-label="관련 공지 추가" value="" onChange={event => update("related_ids", [...related, Number(event.target.value)])}>
-              <option value="" disabled>같은 달의 작업 공지 연결</option>
-              {notices.filter(row => row.id !== notice?.id && !related.includes(row.id)).map(row =>
-                <option key={row.id} value={row.id}>#{row.id} {row.title}</option>)}
-            </select>
-            {related.map(id => <div key={id}>#{id} {notices.find(row => row.id === id)?.title}
-              <button type="button" className="btn" onClick={() => update("related_ids", related.filter(key => key !== id))}>연결 해제</button>
-            </div>)}
+            <RelatedPicker month={notice?.month ?? month} noticeId={notice?.id} selected={related}
+              onChange={items => update("related_items", items)} />
           </div>
         </div>
       </fieldset>
 
       <div className="regional-notice-form-actions">
         <button type="button" className="btn" disabled={busy} onClick={onCancel}>취소</button>
-        <button type="submit" className="btn btn-primary" disabled={busy || fileError || (!dirty && !template) || !values.scheduled_local || !values.scheduled_end_local}>
+        <button type="submit" className="btn btn-primary" disabled={busy || fileError || (!values.content.trim() && !images.length) || (!dirty && !template) || !values.scheduled_local || !values.scheduled_end_local}>
           {busy ? "저장 중…" : notice ? "수정사항 저장" : "작업 공지 등록"}
         </button>
       </div>

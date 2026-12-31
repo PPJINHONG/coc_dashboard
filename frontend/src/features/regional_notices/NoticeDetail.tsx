@@ -1,3 +1,4 @@
+import NoticeBody from "./NoticeBody";
 import { regionalInput, scheduleZoneLabel, type ScheduleRegion } from "../../shared/regionalTime";
 import Icon from "../../shared/components/Icon";
 import { COUNTRY_LABELS, type RegionalNotice } from "./api";
@@ -35,7 +36,7 @@ export default function NoticeDetail(props: NoticeActionsProps & { zone?: Schedu
 
       <section className="regional-notice-detail-content">
         <header><h3>작업 내용</h3><span>NOTICE DETAIL</span></header>
-        <div>{notice.content}</div>
+        <div><NoticeBody notice={notice} /></div>
       </section>
 
       <NoticeActions {...props} />

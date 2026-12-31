@@ -567,6 +567,10 @@
 .regional-request-toolbar-divider { width: 1px; height: 18px; margin: 0 3px; background: var(--border); }
 .regional-request-editor-expand { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
 .regional-request-editor .tiptap { min-height: 246px; padding: 14px 16px; outline: 0; overflow-wrap: anywhere; color: var(--text); font-size: 14px; line-height: 1.65; }
+.regional-request-form :is(input, textarea, .tiptap, .tiptap *)::selection {
+  background-color: #0969da;
+  color: #fff;
+}
 .regional-request-editor .tiptap p:first-child { margin-top: 0; }
 .regional-request-editor .tiptap img,
 .regional-request-rich-content img { display: block; max-width: min(100%, 900px); height: auto; margin: 14px 0; border: 1px solid var(--border); }
@@ -637,7 +641,11 @@
 .regional-request-comment-form { display: grid; gap: 8px; }
 .regional-request-comment-form textarea { width: 100%; resize: vertical; }
 .regional-request-comment-form .btn { justify-self: end; }
-.regional-request-rich-content { min-height: 128px; padding: 16px; overflow-x: auto; overflow-wrap: anywhere; font-size: var(--request-font-body); line-height: 1.7; }
+.regional-request-rich-content { min-height: 128px; padding: 16px; overflow-x: auto; white-space: break-spaces; overflow-wrap: anywhere; font-size: var(--request-font-body); line-height: 1.7; }
+/* TipTap adds a trailing break in the editor but omits it from saved HTML. */
+.regional-request-rich-content :is(p, h2, h3):is(:empty, :has(> br:last-child))::after {
+  content: "\200b";
+}
 .regional-request-rich-content > :first-child { margin-top: 0; }
 .regional-request-rich-content > :last-child { margin-bottom: 0; }
 .regional-request-rich-content a { text-decoration: underline; }

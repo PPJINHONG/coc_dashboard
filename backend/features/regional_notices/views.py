@@ -16,6 +16,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.upload_images import validate_image_upload
 from core.models import UserActivity
 from core.avatars import with_avatars
 from core.roles import CanWrite, display_name, record_activity
@@ -25,6 +26,7 @@ from reporting.permissions import ReportingPermission
 from reporting.services import bump, check_record_version, lock_state, record_log
 
 from .models import NOTICE_COUNTRIES, RegionalNotice
+from .related import RELATED_FIELDS, add_related_items, related_rows
 from .serializers import RegionalNoticeSerializer
 
 
@@ -59,13 +61,14 @@ def notice_snapshot(notice):
         "category": notice.category,
         "author": notice.author,
         "attachments": notice.attachments,
-        "related_ids": notice.related_ids,
+        **{field: getattr(notice, field) for field in RELATED_FIELDS.values()},
         "related_url": notice.related_url,
     }
 
 
 def serialize_rows(rows, request):
     data = RegionalNoticeSerializer(rows, many=True, context={"request": request}).data
+    add_related_items(data, request.user.is_authenticated)
     return with_avatars(request, rows, data, author_key="author_user_id")
 
 
@@ -88,17 +91,54 @@ def input_data(request):
     return values
 
 
-def attachment_values(request, notice=None):
+def attachment_values(request, validated, notice=None):
     files = request.FILES.getlist("files")
+    uploads = request.FILES.getlist("inline_files")
     removed = set(request.POST.getlist("remove_files"))
     kept = [item for item in (notice.attachments if notice else []) if item["id"] not in removed]
-    if len(files) + len(kept) > 10 or sum(file.size for file in files) > 20 * 1024 * 1024:
+    content = validated.get("content", notice.content if notice else "")
+    positions = validated.pop("inline_images", None)
+    pending = [(file, {}) for file in files]
+    if positions is not None:
+        existing = {item["id"]: item for item in kept if "offset" in item}
+        kept = [item for item in kept if "offset" not in item]
+        last = 0
+        for order, position in enumerate(positions):
+            offset = position["offset"]
+            if not last <= offset <= len(content):
+                raise ValidationError({"content": "본문 이미지 위치를 확인하세요."})
+            last = offset
+            metadata = {"offset": offset, "order": order}
+            if "id" in position:
+                item = existing.pop(position["id"], None)
+                if not item:
+                    raise ValidationError({"content": "기존 본문 이미지를 확인하세요."})
+                kept.append({**item, **metadata})
+            elif uploads:
+                upload = uploads.pop(0)
+                pending.append((upload, {**metadata, "mime": validate_image_upload(upload)}))
+            else:
+                raise ValidationError({"content": "본문 이미지 파일이 누락되었습니다."})
+    if uploads:
+        raise ValidationError({"content": "본문 이미지 위치가 누락되었습니다."})
+    if not content.strip() and not (positions or any("offset" in item for item in kept)):
+        raise ValidationError({"content": "작업 내용을 입력하세요."})
+    if len(pending) + len(kept) > 10 or sum(file.size for file, _ in pending) > 20 * 1024 * 1024:
         raise ValidationError({"files": "첨부는 최대 10개, 한 번에 총 20MB까지 가능합니다."})
-    for file in files:
+    for file, metadata in pending:
         key = uuid4().hex
         default_storage.save(f"notices/{key}", file)
-        kept.append({"id": key, "name": file.name, "size": file.size})
+        kept.append({"id": key, "name": file.name, "size": file.size, **metadata})
     return kept
+
+
+class NoticeRelatedOptionsView(APIView):
+    permission_classes = [CanWrite]
+
+    def get(self, request):
+        month = request_month(request)
+        items = [item for kind in RELATED_FIELDS for item in related_rows(kind, month=month)]
+        return Response(sorted(items, key=lambda item: (item["date"], item["id"]), reverse=True))
 
 
 class NoticeDownloadView(APIView):
@@ -113,7 +153,9 @@ class NoticeDownloadView(APIView):
             stream = default_storage.open(f"notices/{key}", "rb")
         except FileNotFoundError:
             raise Http404
-        response = FileResponse(stream, as_attachment=True, filename=item["name"], content_type="application/octet-stream")
+        mime = item.get("mime")
+        response = FileResponse(stream, as_attachment=not mime, filename=item["name"], content_type=mime or "application/octet-stream")
+        response["X-Content-Type-Options"] = "nosniff"
         response["Cache-Control"] = "private, no-store"
         return response
 
@@ -157,7 +199,7 @@ class RegionalNoticeListCreateView(APIView):
             period_month=notice_month(serializer.validated_data["scheduled_at"]),
             author=display_name(request.user),
             author_user=request.user,
-            attachments=attachment_values(request),
+            attachments=attachment_values(request, serializer.validated_data),
         )
         notice = notice_queryset(request.user).get(pk=notice.pk)
         after = notice_snapshot(notice)
@@ -200,7 +242,7 @@ class RegionalNoticeDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         scheduled_at = serializer.validated_data.get("scheduled_at", notice.scheduled_at)
         capture_history(request, "regional_notices")
-        notice = serializer.save(period_month=notice_month(scheduled_at), attachments=attachment_values(request, notice))
+        notice = serializer.save(period_month=notice_month(scheduled_at), attachments=attachment_values(request, serializer.validated_data, notice))
         notice = notice_queryset(request.user).get(pk=notice.pk)
         after = notice_snapshot(notice)
         bump(state)

@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from .models import RegionalRequestSlackNotification
+from .models import RegionalRequest, RegionalRequestSlackNotification
 
 
 logger = logging.getLogger(__name__)
@@ -73,7 +73,7 @@ def request_notification_payload(ticket):
 
 
 def enqueue_request_notification(ticket):
-    if not settings.SLACK_REQUEST_NOTIFICATIONS_ENABLED:
+    if not settings.SLACK_REQUEST_NOTIFICATIONS_ENABLED or ticket.status != RegionalRequest.STATUS_OPEN:
         return
     RegionalRequestSlackNotification.objects.create(
         request_id=ticket.pk,

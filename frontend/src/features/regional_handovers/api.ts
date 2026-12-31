@@ -57,6 +57,7 @@ const root = "/api/operations/regional_handovers";
 
 export const listHandovers = (month?: string) =>
   request<HandoverListResponse>("GET", `${root}/${month ? `?month=${encodeURIComponent(month)}` : ""}`);
+export const getHandover = (id: number) => request<RegionalHandover>("GET", `${root}/${id}/`);
 export const createHandover = (values: RegionalHandoverInput) =>
   request<{ revision: number; row: RegionalHandover }>("POST", `${root}/`, values);
 export const updateHandover = (id: number, values: RegionalHandoverInput) =>
